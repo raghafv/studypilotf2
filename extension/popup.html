@@ -18,10 +18,23 @@
         <h1>Welcome back.</h1>
         <p>Sign in with the same StudyPilot account you use on the website.</p>
       </section>
+      <section class="panel stack">
+        <button id="googleSignIn" class="button wide" type="button">Continue with Google</button>
+        <button id="browserSignIn" class="button wide" type="button">Sign in to StudyPilot in the browser</button>
+        <p class="settings-copy">We open StudyPilot in a tab. Sign in there and the extension connects itself.</p>
+        <p id="handoffNote" class="muted hidden">Waiting for the browser tab… keep this popup closed while you sign in, then open it again.</p>
+      </section>
+      <div class="divider"><span></span>or<span></span></div>
       <form id="loginForm" class="panel stack">
         <label>Email<input id="email" type="email" autocomplete="email" required /></label>
-        <label>Password<input id="password" type="password" autocomplete="current-password" minlength="6" required /></label>
+        <label>Password
+          <span class="pw">
+            <input id="password" type="password" autocomplete="current-password" minlength="6" required />
+            <button id="togglePassword" class="reveal" type="button" aria-label="Show password" title="Show password">👁</button>
+          </span>
+        </label>
         <button id="loginButton" class="button primary" type="submit">Sign in</button>
+        <button id="forgotPassword" class="text-button" type="button">Forgot password?</button>
         <button id="openHome" class="text-button" type="button">Create account on StudyPilot</button>
         <p id="loginError" class="error"></p>
       </form>

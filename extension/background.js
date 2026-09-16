@@ -10,7 +10,13 @@ function cleanHost(value) {
   return String(value || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
 }
 
-function notify(title, message) {
+async function settingOn(key) {
+  const state = await chrome.storage.local.get({ [key]: true });
+  return state[key] !== false;
+}
+
+async function notify(title, message) {
+  if (!(await settingOn("notificationsEnabled"))) return;
   chrome.notifications.create(`studypilot-${Date.now()}`, { type: "basic", iconUrl: ICON, title, message, priority: 2 });
 }
 
@@ -63,7 +69,8 @@ async function updateTimerForDistraction(entering, mode, seconds = 60) {
 
 async function syncDistractionVisit() {
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-  const state = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED, focusMode: "pause", activeDistraction: "" });
+  const state = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED, focusMode: "pause", activeDistraction: "", guardEnabled: true });
+  if (state.guardEnabled === false) state.focusMode = "off";
   let hostname = "";
   try { hostname = new URL(tab?.url || "").hostname.replace(/^www\./, ""); } catch { hostname = ""; }
   const matched = state.focusMode === "off" ? "" : state.blockedSites.find((site) => hostname === site || hostname.endsWith(`.${site}`)) || "";
@@ -91,7 +98,17 @@ function todayKey() {
   return new Date().toLocaleDateString("en-CA");
 }
 
+async function clearLimitRules() {
+  const current = await chrome.declarativeNetRequest.getDynamicRules();
+  const removeRuleIds = current.filter((rule) => rule.id >= 3000 && rule.id < 4000).map((rule) => rule.id);
+  if (removeRuleIds.length) await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds });
+}
+
 async function syncLimitRules() {
+  if (!(await settingOn("limitsEnabled"))) {
+    await clearLimitRules();
+    return;
+  }
   const { dailyLimits = {}, dailyUsage = {}, limitNotified = {} } = await chrome.storage.local.get([
     "dailyLimits", "dailyUsage", "limitNotified",
   ]);
@@ -118,6 +135,7 @@ async function syncLimitRules() {
 }
 
 async function countActiveUse() {
+  if (!(await settingOn("limitsEnabled"))) return;
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   if (!tab?.url || !/^https?:/.test(tab.url)) return;
   let hostname;
@@ -158,6 +176,7 @@ async function syncNuclear() {
 }
 
 async function beginNuclear(minutes) {
+  if (!(await settingOn("nuclearEnabled"))) return { ok: false, reason: "disabled" };
   const allowed = await chrome.permissions.request({ origins: ["<all_urls>"] });
   if (!allowed) return { ok: false, reason: "permission" };
   const safeMinutes = Math.min(24 * 60, Math.max(1, Math.round(Number(minutes) || 0)));
@@ -205,6 +224,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
   if (message?.type === "nuclear.status") {
     syncNuclear().then(sendResponse);
+    return true;
+  }
+  if (message?.type === "session.adopt") {
+    const incoming = message.session;
+    if (!incoming?.access_token || !incoming?.user?.id) {
+      sendResponse({ ok: false });
+      return true;
+    }
+    chrome.storage.local.set({ authSession: incoming }).then(() => sendResponse({ ok: true }));
     return true;
   }
   if (message?.type === "settings.changed") {
