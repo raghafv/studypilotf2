@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>StudyPilot Focus</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div><div class="brand">Study<span>Pilot</span></div><div id="identity" class="muted">Focus extension</div></div>
+      <button id="settingsButton" class="icon" title="Focus settings" aria-label="Focus settings">⚙</button>
+    </header>
+
+    <main id="loginView" class="view">
+      <section class="intro">
+        <p class="eyebrow">One account, everywhere</p>
+        <h1>Welcome back.</h1>
+        <p>Sign in with the same StudyPilot account you use on the website.</p>
+      </section>
+      <form id="loginForm" class="panel stack">
+        <label>Email<input id="email" type="email" autocomplete="email" required /></label>
+        <label>Password<input id="password" type="password" autocomplete="current-password" minlength="6" required /></label>
+        <button id="loginButton" class="button primary" type="submit">Sign in</button>
+        <button id="openHome" class="text-button" type="button">Create account on StudyPilot</button>
+        <p id="loginError" class="error"></p>
+      </form>
+    </main>
+
+    <main id="appView" class="view hidden">
+      <section id="nuclearCard" class="nuclear panel">
+        <div class="nuclear-head"><div><p class="eyebrow">Nuclear Mode</p><h2 id="nuclearTitle">Lock distractions</h2></div><span id="nuclearStatus" class="status">Ready</span></div>
+        <p id="nuclearCopy">Choose a duration. Once started, the session cannot be stopped inside StudyPilot.</p>
+        <div id="durationRow" class="duration-row">
+          <button class="duration active" data-minutes="25">25m</button>
+          <button class="duration" data-minutes="50">50m</button>
+          <button class="duration" data-minutes="90">90m</button>
+          <input id="customMinutes" type="number" min="1" max="1440" placeholder="Custom" aria-label="Custom minutes" />
+        </div>
+        <button id="nuclearStart" class="button danger wide">Start Nuclear Mode</button>
+      </section>
+
+      <section class="panel timer-panel">
+        <div class="section-head"><span class="eyebrow">Count up</span><select id="subject" aria-label="Subject"></select></div>
+        <div id="clock" class="clock">00:00:00</div>
+        <div class="actions">
+          <button id="timerStart" class="button primary">Start</button>
+          <button id="timerPause" class="button">Pause</button>
+          <button id="timerSave" class="button">Save</button>
+          <button id="timerReset" class="icon" title="Reset timer" aria-label="Reset timer">↺</button>
+        </div>
+        <p id="timerNote" class="muted">Synced to your StudyPilot account.</p>
+      </section>
+
+      <section class="panel">
+        <p class="eyebrow">Open in StudyPilot</p>
+        <div class="link-grid">
+          <button data-path="/dashboard">Dashboard</button><button data-path="/planner">Planner</button>
+          <button data-path="/track">Track time</button><button data-path="/canvas">Canvas</button>
+          <button data-path="/minitools">Minitools</button><button data-path="/competitions">Competitions</button>
+        </div>
+      </section>
+      <button id="signOut" class="text-button footer-action">Sign out of extension</button>
+    </main>
+
+    <main id="settingsView" class="view hidden">
+      <div class="view-title"><button class="icon back" aria-label="Back">←</button><h2>Focus settings</h2></div>
+      <section class="panel stack">
+        <div class="toggle-list">
+          <label class="toggle-row"><span><strong>Distraction guard</strong><small>Use your distracting-sites list</small></span><input id="guardEnabled" type="checkbox" /></label>
+          <label class="toggle-row"><span><strong>Browser notifications</strong><small>Timer and limit updates</small></span><input id="notificationsEnabled" type="checkbox" /></label>
+          <label class="toggle-row"><span><strong>Daily limits</strong><small>Block sites after their allowance</small></span><input id="limitsEnabled" type="checkbox" /></label>
+          <label class="toggle-row"><span><strong>Nuclear Mode</strong><small>Allow irreversible timed sessions</small></span><input id="nuclearEnabled" type="checkbox" /></label>
+        </div>
+        <label>Regular focus behavior<select id="focusMode"><option value="off">Off</option><option value="pause">Pause timer</option><option value="subtract">Subtract study time</option></select></label>
+        <div><p class="eyebrow">Distracting websites</p><div id="siteList" class="sites"></div></div>
+        <div class="inline"><input id="siteInput" placeholder="instagram.com" /><button id="siteAdd" class="button">Add</button></div>
+        <div>
+          <p class="eyebrow">Daily site limits</p>
+          <p class="settings-copy">Count active use and block a site after its daily allowance.</p>
+          <div id="limitList" class="limits"></div>
+        </div>
+        <div class="limit-add">
+          <input id="limitSite" placeholder="youtube.com" aria-label="Website for daily limit" />
+          <input id="limitMinutes" type="number" min="1" max="1440" placeholder="Minutes" aria-label="Daily minutes" />
+          <button id="limitAdd" class="button">Add</button>
+        </div>
+        <button id="settingsSave" class="button primary wide">Save settings</button>
+      </section>
+    </main>
+
+    <dialog id="warningDialog">
+      <p class="eyebrow">Final warning</p>
+      <h2>There is no stop button.</h2>
+      <p id="warningText">Distracting sites will be locked until this session ends.</p>
+      <div class="dialog-actions"><button id="warningCancel" class="button">Go back</button><button id="warningConfirm" class="button danger">I understand, start</button></div>
+    </dialog>
+    <div id="toast" class="toast"></div>
+    <script src="config.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

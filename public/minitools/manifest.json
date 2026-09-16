@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "MiniTools ✨",
+  "short_name": "MiniTools",
+  "version": "2.0.0",
+  "description": "Your all-in-one toolkit: converters, calculator, translator, notes, AI tools, dev utils & more!",
+
+  "action": {
+    "default_title": "MiniTools",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16":  "icons/icon16.png",
+      "48":  "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+
+  "background": {
+    "service_worker": "background.js"
+  },
+
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications"
+  ],
+
+  "host_permissions": [
+    "https://open.er-api.com/*",
+    "https://api.mymemory.translated.net/*",
+    "https://api.dictionaryapi.dev/*",
+    "https://api.openai.com/*"
+  ],
+
+  "icons": {
+    "16":  "icons/icon16.png",
+    "48":  "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
+}

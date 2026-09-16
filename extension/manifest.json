@@ -1,0 +1,35 @@
+{
+  "manifest_version": 3,
+  "name": "StudyPilot Focus",
+  "short_name": "StudyPilot",
+  "version": "4.0.0",
+  "description": "Your StudyPilot timer, plan and distraction protection in the browser.",
+  "permissions": ["tabs", "storage", "alarms", "notifications", "declarativeNetRequest"],
+  "optional_host_permissions": ["<all_urls>"],
+  "host_permissions": [
+    "http://localhost:8080/*",
+    "https://*.supabase.co/*",
+    "https://*.lovable.app/*",
+    "https://*.lovableproject.com/*"
+  ],
+  "action": {
+    "default_title": "StudyPilot",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+  },
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://studypilotf.lovable.app/*",
+        "https://*.lovable.app/*",
+        "http://localhost:8080/*",
+        "https://*.lovableproject.com/*"
+      ],
+      "js": ["detector.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'self'" }
+}

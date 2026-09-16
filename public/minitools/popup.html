@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MiniTools ✨</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo">
+        <img class="logo-mark" src="icons/icon48.png" alt="" width="24" height="24">
+        <span class="logo-text">MiniTools</span>
+        <span class="logo-sparkle">✨</span>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="favoritesBtn" title="Favorites">⭐</button>
+        <button class="icon-btn" id="miniModeBtn" title="Mini Mode">🪟</button>
+      </div>
+    </header>
+
+    <!-- Smart Search Bar -->
+    <div class="search-container">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="smartSearch" placeholder="Try: '10 cm to inch', 'hello in japanese', 'md5 hello'..." autocomplete="off" spellcheck="false">
+        <button class="search-clear" id="searchClear">✕</button>
+      </div>
+      <div class="search-suggestions" id="searchSuggestions"></div>
+      <div class="search-result" id="searchResult"></div>
+    </div>
+
+    <!-- Category Pills -->
+    <div class="category-tabs">
+      <button class="cat-tab active" data-cat="home">🏠 Home</button>
+      <button class="cat-tab" data-cat="convert">⚡ Convert</button>
+      <button class="cat-tab" data-cat="text">📝 Text</button>
+      <button class="cat-tab" data-cat="notes">📌 Notes</button>
+      <button class="cat-tab" data-cat="ai">🤖 AI</button>
+      <button class="cat-tab" data-cat="dev">💻 Dev</button>
+      <button class="cat-tab" data-cat="gen">🎲 Gen</button>
+      <button class="cat-tab" data-cat="student">🎓 Study</button>
+      <button class="cat-tab" data-cat="fun">🎉 Fun</button>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="content-area" id="contentArea">
+
+      <!-- HOME -->
+      <div class="panel active" id="panel-home">
+        <div class="quick-tools-grid" id="favoritesGrid">
+          <!-- Favorites section -->
+          <div class="section-label">⭐ Pinned Tools</div>
+          <div class="pinned-tools" id="pinnedTools">
+            <div class="empty-pins">Click ⭐ on any tool to pin it here!</div>
+          </div>
+          <div class="section-label">🕐 Recent</div>
+          <div class="recent-tools" id="recentTools">
+            <div class="empty-pins">No recent tools yet</div>
+          </div>
+          <div class="section-label">⚡ Quick Access</div>
+          <div class="quick-grid">
+            <button class="quick-tool-btn" data-tool="calculator">🧮 Calc</button>
+            <button class="quick-tool-btn" data-tool="translator">🌐 Translate</button>
+            <button class="quick-tool-btn" data-tool="notepad">📝 Note</button>
+            <button class="quick-tool-btn" data-tool="pomodoro">🍅 Pomodoro</button>
+            <button class="quick-tool-btn" data-tool="password-gen">🔑 Password</button>
+            <button class="quick-tool-btn" data-tool="json-fmt">{ } JSON</button>
+            <button class="quick-tool-btn" data-tool="unit-conv">📏 Units</button>
+            <button class="quick-tool-btn" data-tool="color-picker">🎨 Color</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONVERTERS -->
+      <div class="panel" id="panel-convert">
+        <div class="tool-tabs">
+          <button class="tool-tab active" data-subtool="unit-conv">📏 Unit</button>
+          <button class="tool-tab" data-subtool="currency-conv">💰 Currency</button>
+          <button class="tool-tab" data-subtool="timezone-conv">🕐 Timezone</button>
+          <button class="tool-tab" data-subtool="percent-conv">% Percent</button>
+          <button class="tool-tab" data-subtool="timestamp-conv">📅 Date</button>
+          <button class="tool-tab" data-subtool="age-calc">🎂 Age</button>
+        </div>
+
+        <!-- Unit Converter -->
+        <div class="subtool active" id="subtool-unit-conv">
+          <div class="tool-header">📏 Unit Converter <button class="pin-btn" data-tool="unit-conv">⭐</button></div>
+          <select class="cute-select" id="unitCategory">
+            <option value="length">📏 Length</option>
+            <option value="weight">⚖️ Weight</option>
+            <option value="temp">🌡️ Temperature</option>
+            <option value="speed">💨 Speed</option>
+          </select>
+          <div class="converter-row">
+            <div class="conv-group">
+              <input type="number" class="cute-input" id="unitFrom" placeholder="Value" value="1">
+              <select class="cute-select" id="unitFromUnit"></select>
+            </div>
+            <button class="swap-btn" id="unitSwap">⇄</button>
+            <div class="conv-group">
+              <input type="number" class="cute-input" id="unitTo" placeholder="Result" readonly>
+              <select class="cute-select" id="unitToUnit"></select>
+            </div>
+          </div>
+          <div class="result-chip" id="unitResult"></div>
+        </div>
+
+        <!-- Currency Converter -->
+        <div class="subtool" id="subtool-currency-conv">
+          <div class="tool-header">💰 Currency Converter <button class="pin-btn" data-tool="currency-conv">⭐</button></div>
+          <div class="info-row">
+            <span class="info-note" id="currRateSource">📌 Loading rates…</span>
+            <button class="icon-btn sm" id="currRefresh" title="Refresh live rates">↻</button>
+          </div>
+          <div class="converter-row">
+            <div class="conv-group">
+              <input type="number" class="cute-input" id="currFrom" placeholder="Amount" value="1">
+              <select class="cute-select" id="currFromCurr">
+                <option value="USD">🇺🇸 USD</option><option value="EUR">🇪🇺 EUR</option>
+                <option value="GBP">🇬🇧 GBP</option><option value="JPY">🇯🇵 JPY</option>
+                <option value="INR">🇮🇳 INR</option><option value="CAD">🇨🇦 CAD</option>
+                <option value="AUD">🇦🇺 AUD</option><option value="CHF">🇨🇭 CHF</option>
+                <option value="CNY">🇨🇳 CNY</option><option value="KRW">🇰🇷 KRW</option>
+              </select>
+            </div>
+            <button class="swap-btn" id="currSwap">⇄</button>
+            <div class="conv-group">
+              <input type="number" class="cute-input" id="currTo" placeholder="Result" readonly>
+              <select class="cute-select" id="currToCurr">
+                <option value="EUR">🇪🇺 EUR</option><option value="USD">🇺🇸 USD</option>
+                <option value="GBP">🇬🇧 GBP</option><option value="JPY">🇯🇵 JPY</option>
+                <option value="INR">🇮🇳 INR</option><option value="CAD">🇨🇦 CAD</option>
+                <option value="AUD">🇦🇺 AUD</option><option value="CHF">🇨🇭 CHF</option>
+                <option value="CNY">🇨🇳 CNY</option><option value="KRW">🇰🇷 KRW</option>
+              </select>
+            </div>
+          </div>
+          <div class="result-chip" id="currResult"></div>
+        </div>
+
+        <!-- Timezone Converter -->
+        <div class="subtool" id="subtool-timezone-conv">
+          <div class="tool-header">🕐 Timezone Converter <button class="pin-btn" data-tool="timezone-conv">⭐</button></div>
+          <div class="conv-group full">
+            <input type="datetime-local" class="cute-input" id="tzInput">
+            <select class="cute-select" id="tzFrom">
+              <option value="America/New_York">🇺🇸 New York (EST)</option>
+              <option value="America/Los_Angeles">🇺🇸 LA (PST)</option>
+              <option value="Europe/London">🇬🇧 London (GMT)</option>
+              <option value="Europe/Paris">🇫🇷 Paris (CET)</option>
+              <option value="Asia/Tokyo">🇯🇵 Tokyo (JST)</option>
+              <option value="Asia/Kolkata">🇮🇳 India (IST)</option>
+              <option value="Asia/Shanghai">🇨🇳 Shanghai (CST)</option>
+              <option value="Australia/Sydney">🇦🇺 Sydney (AEDT)</option>
+            </select>
+          </div>
+          <div class="arrow-down">↓</div>
+          <div class="conv-group full">
+            <select class="cute-select" id="tzTo">
+              <option value="Asia/Tokyo">🇯🇵 Tokyo (JST)</option>
+              <option value="America/New_York">🇺🇸 New York (EST)</option>
+              <option value="America/Los_Angeles">🇺🇸 LA (PST)</option>
+              <option value="Europe/London">🇬🇧 London (GMT)</option>
+              <option value="Europe/Paris">🇫🇷 Paris (CET)</option>
+              <option value="Asia/Kolkata">🇮🇳 India (IST)</option>
+              <option value="Asia/Shanghai">🇨🇳 Shanghai (CST)</option>
+              <option value="Australia/Sydney">🇦🇺 Sydney (AEDT)</option>
+            </select>
+          </div>
+          <div class="result-chip" id="tzResult"></div>
+        </div>
+
+        <!-- Percentage -->
+        <div class="subtool" id="subtool-percent-conv">
+          <div class="tool-header">% Percentage Calculator <button class="pin-btn" data-tool="percent-conv">⭐</button></div>
+          <div class="percent-grid">
+            <div class="percent-card">
+              <label>X% of Y</label>
+              <div class="inline-row">
+                <input type="number" class="cute-input sm" id="pctX" placeholder="X">
+                <span>% of</span>
+                <input type="number" class="cute-input sm" id="pctY" placeholder="Y">
+                <span>=</span>
+                <span class="pct-res" id="pctRes1">?</span>
+              </div>
+            </div>
+            <div class="percent-card">
+              <label>X is what % of Y?</label>
+              <div class="inline-row">
+                <input type="number" class="cute-input sm" id="pctA" placeholder="X">
+                <span>is what % of</span>
+                <input type="number" class="cute-input sm" id="pctB" placeholder="Y">
+                <span>=</span>
+                <span class="pct-res" id="pctRes2">?</span>
+              </div>
+            </div>
+            <div class="percent-card">
+              <label>% change from X to Y</label>
+              <div class="inline-row">
+                <input type="number" class="cute-input sm" id="pctC" placeholder="From">
+                <span>→</span>
+                <input type="number" class="cute-input sm" id="pctD" placeholder="To">
+                <span>=</span>
+                <span class="pct-res" id="pctRes3">?</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timestamp/Date -->
+        <div class="subtool" id="subtool-timestamp-conv">
+          <div class="tool-header">📅 Timestamp / Date <button class="pin-btn" data-tool="timestamp-conv">⭐</button></div>
+          <div class="ts-section">
+            <label>Unix Timestamp → Date</label>
+            <div class="inline-row">
+              <input type="number" class="cute-input" id="tsInput" placeholder="e.g. 1700000000">
+              <button class="cute-btn sm" id="tsConvert">Convert</button>
+            </div>
+            <div class="result-chip" id="tsResult"></div>
+          </div>
+          <div class="ts-section">
+            <label>Now as timestamp</label>
+            <div class="result-chip clickable" id="nowTs" title="Click to copy"></div>
+          </div>
+        </div>
+
+        <!-- Age Calculator -->
+        <div class="subtool" id="subtool-age-calc">
+          <div class="tool-header">🎂 Age Calculator <button class="pin-btn" data-tool="age-calc">⭐</button></div>
+          <label>Your Birthday</label>
+          <input type="date" class="cute-input full" id="ageInput">
+          <button class="cute-btn full" id="ageCalc">Calculate 🎉</button>
+          <div class="age-result" id="ageResult"></div>
+        </div>
+      </div>
+
+      <!-- TEXT TOOLS -->
+      <div class="panel" id="panel-text">
+        <div class="tool-tabs scrollable">
+          <button class="tool-tab active" data-subtool="case-change">Aa Case</button>
+          <button class="tool-tab" data-subtool="word-count">🔢 Count</button>
+          <button class="tool-tab" data-subtool="translator">🌐 Translate</button>
+          <button class="tool-tab" data-subtool="synonyms">📖 Dict</button>
+          <button class="tool-tab" data-subtool="emoji-picker">😊 Emoji</button>
+          <button class="tool-tab" data-subtool="url-codec">🔗 URL</button>
+          <button class="tool-tab" data-subtool="grammar-fix">✏️ Grammar</button>
+        </div>
+
+        <!-- Case Change -->
+        <div class="subtool active" id="subtool-case-change">
+          <div class="tool-header">Aa Case Changer <button class="pin-btn" data-tool="case-change">⭐</button></div>
+          <textarea class="cute-textarea" id="caseInput" placeholder="Type or paste text here..."></textarea>
+          <div class="btn-grid">
+            <button class="cute-btn xs" data-case="upper">UPPER</button>
+            <button class="cute-btn xs" data-case="lower">lower</button>
+            <button class="cute-btn xs" data-case="title">Title Case</button>
+            <button class="cute-btn xs" data-case="sentence">Sentence</button>
+            <button class="cute-btn xs" data-case="camel">camelCase</button>
+            <button class="cute-btn xs" data-case="snake">snake_case</button>
+            <button class="cute-btn xs" data-case="kebab">kebab-case</button>
+            <button class="cute-btn xs" data-case="toggle">tOgGlE</button>
+          </div>
+          <div class="result-area" id="caseResult"></div>
+          <button class="cute-btn accent sm" id="caseCopy" style="display:none">📋 Copy</button>
+        </div>
+
+        <!-- Word Count -->
+        <div class="subtool" id="subtool-word-count">
+          <div class="tool-header">🔢 Word & Char Counter <button class="pin-btn" data-tool="word-count">⭐</button></div>
+          <textarea class="cute-textarea" id="wcInput" placeholder="Paste your text here..."></textarea>
+          <div class="stats-grid">
+            <div class="stat-card"><span id="wcWords">0</span><label>Words</label></div>
+            <div class="stat-card"><span id="wcChars">0</span><label>Chars</label></div>
+            <div class="stat-card"><span id="wcCharsNoSpace">0</span><label>No Spaces</label></div>
+            <div class="stat-card"><span id="wcSentences">0</span><label>Sentences</label></div>
+            <div class="stat-card"><span id="wcParagraphs">0</span><label>Paragraphs</label></div>
+            <div class="stat-card"><span id="wcReadTime">0s</span><label>Read Time</label></div>
+          </div>
+        </div>
+
+        <!-- Translator -->
+        <div class="subtool" id="subtool-translator">
+          <div class="tool-header">🌐 Translator <button class="pin-btn" data-tool="translator">⭐</button></div>
+          <div class="info-note">⚠️ Uses MyMemory free API</div>
+          <div class="conv-group full">
+            <select class="cute-select" id="translateTo">
+              <option value="ja">🇯🇵 Japanese</option>
+              <option value="es">🇪🇸 Spanish</option>
+              <option value="fr">🇫🇷 French</option>
+              <option value="de">🇩🇪 German</option>
+              <option value="zh">🇨🇳 Chinese</option>
+              <option value="ko">🇰🇷 Korean</option>
+              <option value="pt">🇧🇷 Portuguese</option>
+              <option value="it">🇮🇹 Italian</option>
+              <option value="ru">🇷🇺 Russian</option>
+              <option value="ar">🇸🇦 Arabic</option>
+              <option value="hi">🇮🇳 Hindi</option>
+              <option value="en">🇬🇧 English</option>
+            </select>
+          </div>
+          <textarea class="cute-textarea" id="translateInput" placeholder="Type text to translate..."></textarea>
+          <button class="cute-btn full accent" id="translateBtn">🌐 Translate</button>
+          <div class="result-area" id="translateResult"></div>
+          <button class="cute-btn sm" id="translateCopy" style="display:none">📋 Copy</button>
+        </div>
+
+        <!-- Synonyms / Dictionary -->
+        <div class="subtool" id="subtool-synonyms">
+          <div class="tool-header">📖 Dictionary & Synonyms <button class="pin-btn" data-tool="synonyms">⭐</button></div>
+          <div class="inline-row">
+            <input type="text" class="cute-input" id="dictWord" placeholder="Enter a word...">
+            <button class="cute-btn accent" id="dictLookup">Look up</button>
+          </div>
+          <div class="dict-result" id="dictResult"></div>
+        </div>
+
+        <!-- Emoji Picker -->
+        <div class="subtool" id="subtool-emoji-picker">
+          <div class="tool-header">😊 Emoji Picker <button class="pin-btn" data-tool="emoji-picker">⭐</button></div>
+          <input type="text" class="cute-input full" id="emojiSearch" placeholder="Search emojis...">
+          <div class="emoji-categories" id="emojiCats"></div>
+          <div class="emoji-grid" id="emojiGrid"></div>
+          <div class="emoji-selected" id="emojiSelected">
+            <span id="selectedEmojis"></span>
+            <button class="cute-btn sm accent" id="emojiCopy">📋 Copy</button>
+            <button class="cute-btn sm" id="emojiClear">Clear</button>
+          </div>
+        </div>
+
+        <!-- URL Encode/Decode -->
+        <div class="subtool" id="subtool-url-codec">
+          <div class="tool-header">🔗 URL Encode / Decode <button class="pin-btn" data-tool="url-codec">⭐</button></div>
+          <textarea class="cute-textarea sm" id="urlInput" placeholder="Enter text or URL..."></textarea>
+          <div class="btn-row">
+            <button class="cute-btn accent" id="urlEncode">Encode →</button>
+            <button class="cute-btn" id="urlDecode">← Decode</button>
+          </div>
+          <div class="result-area" id="urlResult"></div>
+          <button class="cute-btn sm" id="urlCopy" style="display:none">📋 Copy</button>
+        </div>
+
+        <!-- Grammar Fix -->
+        <div class="subtool" id="subtool-grammar-fix">
+          <div class="tool-header">✏️ Grammar Checker <button class="pin-btn" data-tool="grammar-fix">⭐</button></div>
+          <div class="info-note">🤖 Basic grammar rules applied locally</div>
+          <textarea class="cute-textarea" id="grammarInput" placeholder="Paste text to check grammar..."></textarea>
+          <button class="cute-btn full accent" id="grammarCheck">✏️ Fix Grammar</button>
+          <div class="result-area" id="grammarResult"></div>
+          <button class="cute-btn sm" id="grammarCopy" style="display:none">📋 Copy</button>
+        </div>
+      </div>
+
+      <!-- NOTES -->
+      <div class="panel" id="panel-notes">
+        <div class="tool-tabs">
+          <button class="tool-tab active" data-subtool="notepad">📝 Notepad</button>
+          <button class="tool-tab" data-subtool="todo">✅ To-Do</button>
+          <button class="tool-tab" data-subtool="clipboard-hist">📋 Clipboard</button>
+          <button class="tool-tab" data-subtool="md-preview">⬇️ Markdown</button>
+          <button class="tool-tab" data-subtool="templates">📄 Templates</button>
+        </div>
+
+        <!-- Notepad -->
+        <div class="subtool active" id="subtool-notepad">
+          <div class="tool-header">📝 Notepad <span class="autosave-badge">● Auto-saved</span></div>
+          <textarea class="cute-textarea lg" id="notepadInput" placeholder="Start typing... auto-saves as you go 💾"></textarea>
+          <div class="notes-footer">
+            <span id="notepadCount">0 chars</span>
+            <div>
+              <button class="cute-btn sm" id="notepadClear">🗑️ Clear</button>
+              <button class="cute-btn sm accent" id="notepadCopy">📋 Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- To-Do -->
+        <div class="subtool" id="subtool-todo">
+          <div class="tool-header">✅ To-Do List</div>
+          <div class="todo-add">
+            <input type="text" class="cute-input" id="todoInput" placeholder="Add a task... ✏️">
+            <button class="cute-btn accent" id="todoAdd">Add</button>
+          </div>
+          <div class="todo-list" id="todoList"></div>
+          <div class="todo-footer">
+            <span id="todoCount">0 tasks</span>
+            <button class="cute-btn sm" id="todoClearDone">Clear done</button>
+          </div>
+        </div>
+
+        <!-- Clipboard History -->
+        <div class="subtool" id="subtool-clipboard-hist">
+          <div class="tool-header">📋 Clipboard History</div>
+          <div class="info-note">🔒 Saved when you paste into search bar</div>
+          <div class="clipboard-list" id="clipboardList"></div>
+          <button class="cute-btn sm" id="clipClear">🗑️ Clear History</button>
+        </div>
+
+        <!-- Markdown Preview -->
+        <div class="subtool" id="subtool-md-preview">
+          <div class="tool-header">⬇️ Markdown Preview</div>
+          <textarea class="cute-textarea md" id="mdInput" placeholder="# Hello World&#10;Write **markdown** here..."></textarea>
+          <div class="md-preview" id="mdPreview"></div>
+          <div class="btn-row">
+            <button class="cute-btn sm" id="mdCopy">📋 Copy Markdown</button>
+            <button class="cute-btn sm" id="mdClear">Clear</button>
+          </div>
+        </div>
+
+        <!-- Templates -->
+        <div class="subtool" id="subtool-templates">
+          <div class="tool-header">📄 Quick Templates</div>
+          <div class="template-grid" id="templateGrid"></div>
+        </div>
+      </div>
+
+      <!-- AI TOOLS -->
+      <div class="panel" id="panel-ai">
+        <div class="tool-header">🤖 AI Actions <span class="info-note">Needs API key</span></div>
+        <div class="ai-key-row">
+          <input type="password" class="cute-input" id="aiKey" placeholder="OpenAI API Key (sk-...)">
+          <button class="cute-btn sm" id="aiKeySave">Save 🔑</button>
+        </div>
+        <textarea class="cute-textarea md" id="aiInput" placeholder="Paste or type text for AI to process..."></textarea>
+        <div class="ai-actions-grid">
+          <button class="ai-btn" data-action="explain">💡 Explain</button>
+          <button class="ai-btn" data-action="summarize">📋 Summarize</button>
+          <button class="ai-btn" data-action="simplify">🍭 Simplify</button>
+          <button class="ai-btn" data-action="grammar">✏️ Fix Grammar</button>
+          <button class="ai-btn" data-action="reply">💬 Gen Reply</button>
+          <button class="ai-btn" data-action="bullet">• Bullet Points</button>
+        </div>
+        <div class="ai-result" id="aiResult"></div>
+        <button class="cute-btn sm" id="aiCopy" style="display:none">📋 Copy</button>
+      </div>
+
+      <!-- DEV TOOLS -->
+      <div class="panel" id="panel-dev">
+        <div class="tool-tabs scrollable">
+          <button class="tool-tab active" data-subtool="json-fmt">{ } JSON</button>
+          <button class="tool-tab" data-subtool="base64">B64</button>
+          <button class="tool-tab" data-subtool="hash-tool">🔒 Hash</button>
+          <button class="tool-tab" data-subtool="regex-test">🔎 Regex</button>
+          <button class="tool-tab" data-subtool="uuid-gen">🆔 UUID</button>
+          <button class="tool-tab" data-subtool="color-picker">🎨 Color</button>
+        </div>
+
+        <!-- JSON Formatter -->
+        <div class="subtool active" id="subtool-json-fmt">
+          <div class="tool-header">{ } JSON Formatter <button class="pin-btn" data-tool="json-fmt">⭐</button></div>
+          <textarea class="cute-textarea sm mono" id="jsonInput" placeholder='{"paste": "your json here"}'></textarea>
+          <div class="btn-row">
+            <button class="cute-btn accent" id="jsonFormat">✨ Format</button>
+            <button class="cute-btn" id="jsonMinify">Minify</button>
+            <button class="cute-btn" id="jsonValidate">✅ Validate</button>
+          </div>
+          <div class="result-area mono" id="jsonResult"></div>
+          <button class="cute-btn sm" id="jsonCopy" style="display:none">📋 Copy</button>
+        </div>
+
+        <!-- Base64 -->
+        <div class="subtool" id="subtool-base64">
+          <div class="tool-header">Base64 Encode/Decode <button class="pin-btn" data-tool="base64">⭐</button></div>
+          <textarea class="cute-textarea sm mono" id="b64Input" placeholder="Enter text or base64..."></textarea>
+          <div class="btn-row">
+            <button class="cute-btn accent" id="b64Encode">Encode →</button>
+            <button class="cute-btn" id="b64Decode">← Decode</button>
+          </div>
+          <div class="result-area mono" id="b64Result"></div>
+          <button class="cute-btn sm" id="b64Copy" style="display:none">📋 Copy</button>
+        </div>
+
+        <!-- Hash -->
+        <div class="subtool" id="subtool-hash-tool">
+          <div class="tool-header">🔒 Hash Generator <button class="pin-btn" data-tool="hash-tool">⭐</button></div>
+          <textarea class="cute-textarea sm" id="hashInput" placeholder="Enter text to hash..."></textarea>
+          <div class="hash-results" id="hashResults">
+            <div class="hash-row"><label>MD5</label><span id="hashMD5" class="mono">—</span><button class="copy-mini" data-target="hashMD5">📋</button></div>
+            <div class="hash-row"><label>SHA-1</label><span id="hashSHA1" class="mono">—</span><button class="copy-mini" data-target="hashSHA1">📋</button></div>
+            <div class="hash-row"><label>SHA-256</label><span id="hashSHA256" class="mono">—</span><button class="copy-mini" data-target="hashSHA256">📋</button></div>
+          </div>
+        </div>
+
+        <!-- Regex Tester -->
+        <div class="subtool" id="subtool-regex-test">
+          <div class="tool-header">🔎 Regex Tester <button class="pin-btn" data-tool="regex-test">⭐</button></div>
+          <div class="inline-row">
+            <span class="mono">/</span>
+            <input type="text" class="cute-input mono" id="regexPattern" placeholder="pattern">
+            <span class="mono">/</span>
+            <input type="text" class="cute-input xs mono" id="regexFlags" placeholder="gi" value="g">
+          </div>
+          <textarea class="cute-textarea sm" id="regexTest" placeholder="Test string..."></textarea>
+          <div class="regex-info" id="regexInfo"></div>
+          <div class="result-area" id="regexResult"></div>
+        </div>
+
+        <!-- UUID Generator -->
+        <div class="subtool" id="subtool-uuid-gen">
+          <div class="tool-header">🆔 UUID Generator <button class="pin-btn" data-tool="uuid-gen">⭐</button></div>
+          <div class="uuid-list" id="uuidList"></div>
+          <div class="btn-row">
+            <button class="cute-btn accent" id="uuidGen">Generate New</button>
+            <button class="cute-btn" id="uuidBulk">Bulk (5)</button>
+          </div>
+        </div>
+
+        <!-- Color Picker -->
+        <div class="subtool" id="subtool-color-picker">
+          <div class="tool-header">🎨 Color Picker <button class="pin-btn" data-tool="color-picker">⭐</button></div>
+          <div class="color-picker-wrap">
+            <input type="color" id="colorWheel" value="#ff6b9d">
+            <div class="color-values">
+              <div class="color-val-row">
+                <label>HEX</label>
+                <input type="text" class="cute-input mono sm" id="colorHex" value="#ff6b9d">
+                <button class="copy-mini" data-target="colorHex">📋</button>
+              </div>
+              <div class="color-val-row">
+                <label>RGB</label>
+                <input type="text" class="cute-input mono sm" id="colorRgb" value="rgb(255, 107, 157)">
+                <button class="copy-mini" data-target="colorRgb">📋</button>
+              </div>
+              <div class="color-val-row">
+                <label>HSL</label>
+                <input type="text" class="cute-input mono sm" id="colorHsl" value="hsl(339, 100%, 71%)">
+                <button class="copy-mini" data-target="colorHsl">📋</button>
+              </div>
+            </div>
+          </div>
+          <div class="color-preview" id="colorPreview"></div>
+          <div class="palette-section">
+            <label>Saved palette</label>
+            <div class="saved-palette" id="savedPalette"></div>
+            <button class="cute-btn sm accent" id="colorSave">+ Save Color</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- GENERATORS -->
+      <div class="panel" id="panel-gen">
+        <div class="tool-tabs">
+          <button class="tool-tab active" data-subtool="password-gen">🔑 Password</button>
+          <button class="tool-tab" data-subtool="qr-gen">📱 QR</button>
+          <button class="tool-tab" data-subtool="random-gen">🎲 Random</button>
+          <button class="tool-tab" data-subtool="name-gen">👤 Name</button>
+        </div>
+
+        <!-- Password Generator -->
+        <div class="subtool active" id="subtool-password-gen">
+          <div class="tool-header">🔑 Password Generator <button class="pin-btn" data-tool="password-gen">⭐</button></div>
+          <div class="pwd-options">
+            <div class="option-row">
+              <label>Length: <span id="pwdLenVal">16</span></label>
+              <input type="range" id="pwdLen" min="4" max="64" value="16">
+            </div>
+            <div class="checkbox-grid">
+              <label class="check-label"><input type="checkbox" id="pwdUpper" checked> A-Z</label>
+              <label class="check-label"><input type="checkbox" id="pwdLower" checked> a-z</label>
+              <label class="check-label"><input type="checkbox" id="pwdNums" checked> 0-9</label>
+              <label class="check-label"><input type="checkbox" id="pwdSyms"> !@#$</label>
+            </div>
+          </div>
+          <div class="pwd-result" id="pwdResult">Click Generate!</div>
+          <div class="btn-row">
+            <button class="cute-btn accent" id="pwdGen">Generate 🎲</button>
+            <button class="cute-btn" id="pwdCopy">📋 Copy</button>
+          </div>
+          <div class="strength-bar">
+            <div class="strength-fill" id="strengthFill"></div>
+          </div>
+          <div class="strength-label" id="strengthLabel"></div>
+        </div>
+
+        <!-- QR Generator -->
+        <div class="subtool" id="subtool-qr-gen">
+          <div class="tool-header">📱 QR Code Generator <button class="pin-btn" data-tool="qr-gen">⭐</button></div>
+          <input type="text" class="cute-input full" id="qrInput" placeholder="Enter URL or text...">
+          <button class="cute-btn full accent" id="qrGen">Generate QR 📱</button>
+          <div class="qr-output" id="qrOutput"></div>
+        </div>
+
+        <!-- Random Number/String -->
+        <div class="subtool" id="subtool-random-gen">
+          <div class="tool-header">🎲 Random Generator <button class="pin-btn" data-tool="random-gen">⭐</button></div>
+          <div class="random-section">
+            <label>Random Number</label>
+            <div class="inline-row">
+              <input type="number" class="cute-input sm" id="randMin" value="1" placeholder="Min">
+              <span>to</span>
+              <input type="number" class="cute-input sm" id="randMax" value="100" placeholder="Max">
+              <button class="cute-btn accent" id="randNum">Roll 🎲</button>
+            </div>
+            <div class="result-chip lg" id="randNumResult">?</div>
+          </div>
+        </div>
+
+        <!-- Name Generator -->
+        <div class="subtool" id="subtool-name-gen">
+          <div class="tool-header">👤 Name Generator <button class="pin-btn" data-tool="name-gen">⭐</button></div>
+          <div class="btn-row">
+            <select class="cute-select" id="nameStyle">
+              <option value="fantasy">🧙 Fantasy</option>
+              <option value="sci-fi">🚀 Sci-Fi</option>
+              <option value="japanese">🎌 Japanese</option>
+              <option value="medieval">⚔️ Medieval</option>
+              <option value="cute">🌸 Cute</option>
+            </select>
+            <button class="cute-btn accent" id="nameGen">Generate ✨</button>
+          </div>
+          <div class="name-results" id="nameResults"></div>
+        </div>
+      </div>
+
+      <!-- STUDENT TOOLS -->
+      <div class="panel" id="panel-student">
+        <div class="tool-tabs">
+          <button class="tool-tab active" data-subtool="gpa-calc">📊 GPA</button>
+          <button class="tool-tab" data-subtool="equation-solver">🔢 Equation</button>
+          <button class="tool-tab" data-subtool="flashcards">🃏 Flashcards</button>
+          <button class="tool-tab" data-subtool="formula-cheat">📐 Formulas</button>
+        </div>
+
+        <!-- GPA Calculator -->
+        <div class="subtool active" id="subtool-gpa-calc">
+          <div class="tool-header">📊 GPA Calculator</div>
+          <div class="gpa-courses" id="gpaCourses"></div>
+          <button class="cute-btn sm" id="gpaAddCourse">+ Add Course</button>
+          <div class="result-chip lg" id="gpaResult"></div>
+        </div>
+
+        <!-- Equation Solver -->
+        <div class="subtool" id="subtool-equation-solver">
+          <div class="tool-header">🔢 Equation Solver</div>
+          <input type="text" class="cute-input full mono" id="equationInput" placeholder="e.g. 2x + 5 = 13, x^2 = 16">
+          <button class="cute-btn full accent" id="equationSolve">Solve ✨</button>
+          <div class="result-area" id="equationResult"></div>
+        </div>
+
+        <!-- Flashcards -->
+        <div class="subtool" id="subtool-flashcards">
+          <div class="tool-header">🃏 Flashcards</div>
+          <div class="flashcard-creator">
+            <input type="text" class="cute-input full" id="fcFront" placeholder="Front (question)">
+            <input type="text" class="cute-input full" id="fcBack" placeholder="Back (answer)">
+            <button class="cute-btn accent" id="fcAdd">+ Add Card</button>
+          </div>
+          <div class="flashcard-display" id="fcDisplay">
+            <div class="flashcard" id="fcCard">
+              <div class="fc-front"><span id="fcFrontText">No cards yet!</span></div>
+              <div class="fc-back"><span id="fcBackText">Add some cards above</span></div>
+            </div>
+          </div>
+          <div class="fc-controls">
+            <button class="cute-btn" id="fcPrev">← Prev</button>
+            <span id="fcCounter">0/0</span>
+            <button class="cute-btn" id="fcNext">Next →</button>
+            <button class="cute-btn accent" id="fcFlip">Flip 🔄</button>
+            <button class="cute-btn" id="fcDelete">Delete</button>
+          </div>
+        </div>
+
+        <!-- Formula Cheat Sheet -->
+        <div class="subtool" id="subtool-formula-cheat">
+          <div class="tool-header">📐 Formula Cheat Sheet</div>
+          <div class="formula-cats">
+            <button class="cat-pill active" data-fcat="geometry">📐 Geometry</button>
+            <button class="cat-pill" data-fcat="algebra">🔢 Algebra</button>
+            <button class="cat-pill" data-fcat="physics">⚡ Physics</button>
+          </div>
+          <div class="formula-list" id="formulaList"></div>
+        </div>
+      </div>
+
+      <!-- FUN / PRODUCTIVITY -->
+      <div class="panel" id="panel-fun">
+        <div class="tool-tabs">
+          <button class="tool-tab active" data-subtool="pomodoro">🍅 Pomodoro</button>
+          <button class="tool-tab" data-subtool="habit-tracker">🌱 Habits</button>
+          <button class="tool-tab" data-subtool="calculator">🧮 Calc</button>
+          <button class="tool-tab" data-subtool="quotes">💬 Quotes</button>
+          <button class="tool-tab" data-subtool="facts">🧠 Facts</button>
+          <button class="tool-tab" data-subtool="coin-dice">🎲 Coin/Dice</button>
+        </div>
+
+        <!-- Pomodoro -->
+        <div class="subtool active" id="subtool-pomodoro">
+          <div class="tool-header">🍅 Pomodoro Timer</div>
+          <div class="pomo-timer">
+            <div class="pomo-ring" id="pomoRing">
+              <svg viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="42" class="ring-bg"/>
+                <circle cx="50" cy="50" r="42" class="ring-fill" id="pomoCircle"/>
+              </svg>
+              <div class="pomo-time" id="pomoTime">25:00</div>
+              <div class="pomo-mode" id="pomoMode">Focus 🍅</div>
+            </div>
+          </div>
+          <div class="pomo-controls">
+            <button class="cute-btn" id="pomoReset">↺ Reset</button>
+            <button class="cute-btn accent lg" id="pomoStart">▶ Start</button>
+            <button class="cute-btn" id="pomoSkip">Skip →</button>
+          </div>
+          <div class="pomo-sessions">
+            <span>Sessions today: <strong id="pomoSessions">0</strong> 🍅</span>
+          </div>
+        </div>
+
+        <!-- Habit Tracker -->
+        <div class="subtool" id="subtool-habit-tracker">
+          <div class="tool-header">🌱 Habit Tracker</div>
+          <div class="habit-add">
+            <input type="text" class="cute-input" id="habitInput" placeholder="New habit...">
+            <button class="cute-btn accent" id="habitAdd">Add</button>
+          </div>
+          <div class="habit-list" id="habitList"></div>
+        </div>
+
+        <!-- Calculator -->
+        <div class="subtool" id="subtool-calculator">
+          <div class="tool-header">🧮 Calculator <button class="pin-btn" data-tool="calculator">⭐</button></div>
+          <div class="calc-display">
+            <div class="calc-expr" id="calcExpr"></div>
+            <div class="calc-val" id="calcVal">0</div>
+          </div>
+          <div class="calc-grid">
+            <button class="calc-btn fn span2" data-val="C">C</button>
+            <button class="calc-btn fn" data-val="⌫">⌫</button>
+            <button class="calc-btn op" data-val="/">÷</button>
+            <button class="calc-btn" data-val="7">7</button>
+            <button class="calc-btn" data-val="8">8</button>
+            <button class="calc-btn" data-val="9">9</button>
+            <button class="calc-btn op" data-val="*">×</button>
+            <button class="calc-btn" data-val="4">4</button>
+            <button class="calc-btn" data-val="5">5</button>
+            <button class="calc-btn" data-val="6">6</button>
+            <button class="calc-btn op" data-val="-">−</button>
+            <button class="calc-btn" data-val="1">1</button>
+            <button class="calc-btn" data-val="2">2</button>
+            <button class="calc-btn" data-val="3">3</button>
+            <button class="calc-btn op" data-val="+">+</button>
+            <button class="calc-btn" data-val="0">0</button>
+            <button class="calc-btn" data-val=".">.</button>
+            <button class="calc-btn fn" data-val="(">( )</button>
+            <button class="calc-btn eq" data-val="=">=</button>
+            <button class="calc-btn sci" data-val="sqrt(">√</button>
+            <button class="calc-btn sci" data-val="**2">x²</button>
+            <button class="calc-btn sci" data-val="Math.PI">π</button>
+            <button class="calc-btn sci" data-val="%">%</button>
+          </div>
+        </div>
+
+        <!-- Quotes -->
+        <div class="subtool" id="subtool-quotes">
+          <div class="tool-header">💬 Daily Quotes</div>
+          <div class="quote-card" id="quoteCard">
+            <div class="quote-text" id="quoteText"></div>
+            <div class="quote-author" id="quoteAuthor"></div>
+          </div>
+          <button class="cute-btn accent full" id="newQuote">New Quote ✨</button>
+        </div>
+
+        <!-- Fun Facts -->
+        <div class="subtool" id="subtool-facts">
+          <div class="tool-header">🧠 Random Facts</div>
+          <div class="fact-card" id="factCard">
+            <div class="fact-text" id="factText"></div>
+          </div>
+          <button class="cute-btn accent full" id="newFact">New Fact 🎲</button>
+        </div>
+
+        <!-- Coin / Dice -->
+        <div class="subtool" id="subtool-coin-dice">
+          <div class="tool-header">🎲 Coin & Dice</div>
+          <div class="coin-dice-wrap">
+            <div class="cd-section">
+              <div class="cd-icon" id="coinResult">🪙</div>
+              <button class="cute-btn accent" id="coinFlip">Flip Coin</button>
+            </div>
+            <div class="divider-v"></div>
+            <div class="cd-section">
+              <div class="cd-icon" id="diceResult">🎲</div>
+              <div class="inline-row">
+                <select class="cute-select sm" id="diceType">
+                  <option value="4">d4</option>
+                  <option value="6" selected>d6</option>
+                  <option value="8">d8</option>
+                  <option value="10">d10</option>
+                  <option value="12">d12</option>
+                  <option value="20">d20</option>
+                  <option value="100">d100</option>
+                </select>
+                <button class="cute-btn accent" id="diceRoll">Roll</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Toast notification -->
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <!-- Vendored libraries keep the extension Manifest V3 compliant and offline-friendly. -->
+  <script src="js/qrcode.min.js"></script>
+  <script src="js/marked.min.js"></script>
+  <!-- Main entry point (ES module) -->
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

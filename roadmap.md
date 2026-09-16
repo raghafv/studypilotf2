@@ -1,0 +1,21 @@
+# StudyPilot roadmap
+
+## In progress
+- [x] Public experience — permanent dark presentation and authentication embedded only on the home page
+- [x] Extension rebuild — direct StudyPilot account sign-in, reliable synced data/actions, and packaged install flow
+- [x] Extension Nuclear Mode — timed blocking for the chosen distraction list with a one-time irreversible-session warning
+- [x] Extension daily site limits — per-site minute/hour budgets, one alert per visit, and blocking when a limit is reached
+- [ ] Extension settings — toggles for distraction handling, notifications, daily limits, and Nuclear Mode
+- [x] Fix intermittent `removeChild` crash on first load (theme bootstrap script moved into managed head scripts)
+- [x] Move "Fix today's study time" (TimeCorrection) from the Dashboard to the Track Time page
+- [ ] Canvas — infinite whiteboard notepad
+  - [x] Boards + categories, items table, private image storage
+  - [x] Paste images/text (Ctrl+V), sticky notes, drag / resize / rotate
+  - [x] Infinite pan + zoom
+  - [x] Left sidebar structured view of all items
+  - [x] Flashcard mode (hidden hint/solution behind an item)
+  - [x] Export board to PDF at a chosen page size
+  - [ ] Polish pass: multi-select, undo/redo
+
+## Backlog
+- [ ] Daily guardian email digest (PDF/summary mailed to a parent address)
