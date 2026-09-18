@@ -3,13 +3,15 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const input = z.object({
+  access_token: z.string().min(10).max(8192),
   refresh_token: z.string().min(10).max(4096),
 });
 
 /**
  * Creates a short-lived, single-use pairing code for the browser extension.
- * The raw session tokens never leave the server/extension channel; the page only
- * ever sees (and postMessages) the opaque code.
+ * The raw session tokens never appear in a page-level broadcast; the page only
+ * ever sees (and postMessages) the opaque code, which the extension redeems
+ * once over HTTPS.
  */
 export const createPairingCode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -20,14 +22,13 @@ export const createPairingCode = createServerFn({ method: "POST" })
     const code = `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, "");
     const expiresAt = new Date(Date.now() + 60_000).toISOString();
 
-    // drop any stale codes for this user, plus globally expired ones
     await supabaseAdmin.from("extension_pairings").delete().eq("user_id", context.userId);
     await supabaseAdmin.from("extension_pairings").delete().lt("expires_at", new Date().toISOString());
 
     const { error } = await supabaseAdmin.from("extension_pairings").insert({
       code,
       user_id: context.userId,
-      access_token: context.claims ? (context as { accessToken?: string }).accessToken ?? "" : "",
+      access_token: data.access_token,
       refresh_token: data.refresh_token,
       email: (context.claims as { email?: string } | null)?.email ?? null,
       expires_at: expiresAt,
