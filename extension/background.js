@@ -20,6 +20,26 @@ async function notify(title, message) {
   chrome.notifications.create(`studypilot-${Date.now()}`, { type: "basic", iconUrl: ICON, title, message, priority: 2 });
 }
 
+async function redeemPairingCode(code) {
+  if (typeof code !== "string" || !/^[a-f0-9]{64}$/.test(code)) return { ok: false };
+  try {
+    const response = await fetch(`${globalThis.STUDYPILOT_CONFIG.appOrigin}/api/public/extension-pair`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
+    if (!response.ok) return { ok: false };
+    const payload = await response.json();
+    const session = payload?.session;
+    if (!session?.access_token || !session?.user?.id) return { ok: false };
+    await chrome.storage.local.set({ authSession: session });
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
+
 async function accountRequest(path, options = {}) {
   const stored = await chrome.storage.local.get("authSession");
   const session = stored.authSession;
