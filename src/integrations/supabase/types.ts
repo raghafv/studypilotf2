@@ -178,6 +178,36 @@ export type Database = {
         }
         Relationships: []
       }
+      extension_pairings: {
+        Row: {
+          access_token: string
+          code: string
+          created_at: string
+          email: string | null
+          expires_at: string
+          refresh_token: string
+          user_id: string
+        }
+        Insert: {
+          access_token: string
+          code: string
+          created_at?: string
+          email?: string | null
+          expires_at: string
+          refresh_token: string
+          user_id: string
+        }
+        Update: {
+          access_token?: string
+          code?: string
+          created_at?: string
+          email?: string | null
+          expires_at?: string
+          refresh_token?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       habit_logs: {
         Row: {
           created_at: string
