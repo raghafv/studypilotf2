@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { createPairingCode } from "@/lib/extension-pairing.functions";
 import { AuthPanel } from "@/components/AuthPanel";
 import { Button } from "@/components/ui/button";
 
@@ -36,6 +38,9 @@ function ConnectExtension() {
   const autoGoogle = new URLSearchParams(search).get("provider") === "google";
   const [phase, setPhase] = useState<Phase>("checking");
   const [email, setEmail] = useState<string | null>(null);
+  const createPairing = useServerFn(createPairingCode);
+
+
 
   const handOff = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
@@ -46,6 +51,16 @@ function ConnectExtension() {
     }
     setEmail(session.user.email ?? null);
     setPhase("handing-off");
+
+    let pairing: { code: string };
+    try {
+      pairing = await createPairing({
+        data: { access_token: session.access_token, refresh_token: session.refresh_token },
+      });
+    } catch {
+      setPhase("no-extension");
+      return;
+    }
 
     let answered = false;
     const onMessage = (event: MessageEvent) => {
@@ -58,19 +73,11 @@ function ConnectExtension() {
     };
     window.addEventListener("message", onMessage);
 
+    // Only an opaque, single-use, 60-second pairing code is broadcast to the page —
+    // never the access or refresh token.
     const send = () =>
       window.postMessage(
-        {
-          source: APP_SOURCE,
-          type: "session",
-          session: {
-            access_token: session.access_token,
-            refresh_token: session.refresh_token,
-            expires_at: session.expires_at,
-            token_type: session.token_type,
-            user: { id: session.user.id, email: session.user.email },
-          },
-        },
+        { source: APP_SOURCE, type: "pairing-code", code: pairing.code },
         window.location.origin,
       );
 
@@ -85,7 +92,7 @@ function ConnectExtension() {
       window.clearTimeout(retry);
       window.clearTimeout(verdict);
     };
-  }, []);
+  }, [createPairing]);
 
   useEffect(() => {
     let cleanup: (() => void) | undefined;

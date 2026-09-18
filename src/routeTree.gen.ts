@@ -23,6 +23,7 @@ import { Route as AuthenticatedHabitsRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedMinitoolsRouteImport } from './routes/_authenticated/minitools'
 import { Route as AuthenticatedPlannerRouteImport } from './routes/_authenticated/planner'
 import { Route as AuthenticatedTrackRouteImport } from './routes/_authenticated/track'
+import { Route as ApiPublicExtensionPairRouteImport } from './routes/api/public/extension-pair'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -94,6 +95,11 @@ const AuthenticatedTrackRoute = AuthenticatedTrackRouteImport.update({
   path: '/track',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiPublicExtensionPairRoute = ApiPublicExtensionPairRouteImport.update({
+  id: '/api/public/extension-pair',
+  path: '/api/public/extension-pair',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -109,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/minitools': typeof AuthenticatedMinitoolsRoute
   '/planner': typeof AuthenticatedPlannerRoute
   '/track': typeof AuthenticatedTrackRoute
+  '/api/public/extension-pair': typeof ApiPublicExtensionPairRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -124,6 +131,7 @@ export interface FileRoutesByTo {
   '/minitools': typeof AuthenticatedMinitoolsRoute
   '/planner': typeof AuthenticatedPlannerRoute
   '/track': typeof AuthenticatedTrackRoute
+  '/api/public/extension-pair': typeof ApiPublicExtensionPairRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -141,6 +149,7 @@ export interface FileRoutesById {
   '/_authenticated/minitools': typeof AuthenticatedMinitoolsRoute
   '/_authenticated/planner': typeof AuthenticatedPlannerRoute
   '/_authenticated/track': typeof AuthenticatedTrackRoute
+  '/api/public/extension-pair': typeof ApiPublicExtensionPairRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -158,6 +167,7 @@ export interface FileRouteTypes {
     | '/minitools'
     | '/planner'
     | '/track'
+    | '/api/public/extension-pair'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -173,6 +183,7 @@ export interface FileRouteTypes {
     | '/minitools'
     | '/planner'
     | '/track'
+    | '/api/public/extension-pair'
   id:
     | '__root__'
     | '/'
@@ -189,6 +200,7 @@ export interface FileRouteTypes {
     | '/_authenticated/minitools'
     | '/_authenticated/planner'
     | '/_authenticated/track'
+    | '/api/public/extension-pair'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,6 +209,7 @@ export interface RootRouteChildren {
   ConnectExtensionRoute: typeof ConnectExtensionRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  ApiPublicExtensionPairRoute: typeof ApiPublicExtensionPairRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -299,6 +312,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTrackRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/extension-pair': {
+      id: '/api/public/extension-pair'
+      path: '/api/public/extension-pair'
+      fullPath: '/api/public/extension-pair'
+      preLoaderRoute: typeof ApiPublicExtensionPairRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -335,6 +355,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConnectExtensionRoute: ConnectExtensionRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  ApiPublicExtensionPairRoute: ApiPublicExtensionPairRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
