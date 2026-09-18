@@ -5,7 +5,9 @@
 - [x] Extension rebuild — direct StudyPilot account sign-in, reliable synced data/actions, and packaged install flow
 - [x] Extension Nuclear Mode — timed blocking for the chosen distraction list with a one-time irreversible-session warning
 - [x] Extension daily site limits — per-site minute/hour budgets, one alert per visit, and blocking when a limit is reached
-- [ ] Extension settings — toggles for distraction handling, notifications, daily limits, and Nuclear Mode
+- [x] Extension settings — toggles for distraction handling, notifications, daily limits, and Nuclear Mode
+- [x] Extension sign-in — password eye, Google, and browser hand-off page (`/connect-extension`)
+- [x] Password reset emails unblocked (hourly email limit raised)
 - [x] Fix intermittent `removeChild` crash on first load (theme bootstrap script moved into managed head scripts)
 - [x] Move "Fix today's study time" (TimeCorrection) from the Dashboard to the Track Time page
 - [ ] Canvas — infinite whiteboard notepad
