@@ -226,13 +226,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     syncNuclear().then(sendResponse);
     return true;
   }
-  if (message?.type === "session.adopt") {
-    const incoming = message.session;
-    if (!incoming?.access_token || !incoming?.user?.id) {
-      sendResponse({ ok: false });
-      return true;
-    }
-    chrome.storage.local.set({ authSession: incoming }).then(() => sendResponse({ ok: true }));
+  if (message?.type === "session.pair") {
+    redeemPairingCode(message.code).then(sendResponse);
     return true;
   }
   if (message?.type === "settings.changed") {
