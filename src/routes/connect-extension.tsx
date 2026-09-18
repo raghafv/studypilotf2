@@ -38,6 +38,9 @@ function ConnectExtension() {
   const autoGoogle = new URLSearchParams(search).get("provider") === "google";
   const [phase, setPhase] = useState<Phase>("checking");
   const [email, setEmail] = useState<string | null>(null);
+  const createPairing = useServerFn(createPairingCode);
+
+
 
   const handOff = useCallback(async () => {
     const { data } = await supabase.auth.getSession();
