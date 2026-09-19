@@ -238,12 +238,30 @@ async function syncNuclear() {
   }));
   await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
   chrome.alarms.create("nuclear-end", { when: nuclearUntil });
+  await closeOpenDistractions(hosts);
   return { active: true, until: nuclearUntil };
+}
+
+/** Rules only catch new navigations — send already-open distracting tabs to the block page. */
+async function closeOpenDistractions(hosts) {
+  try {
+    const tabs = await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] });
+    const blockPage = chrome.runtime.getURL("blocked.html");
+    for (const tab of tabs) {
+      let hostname = "";
+      try { hostname = new URL(tab.url).hostname.replace(/^www\./, ""); } catch { continue; }
+      if (hosts.some((host) => hostMatches(hostname, host))) {
+        await chrome.tabs.update(tab.id, { url: blockPage });
+      }
+    }
+  } catch {
+    /* no host access yet — rules still cover new navigations */
+  }
 }
 
 async function beginNuclear(minutes) {
   if (!(await settingOn("nuclearEnabled"))) return { ok: false, reason: "disabled" };
-  const allowed = await chrome.permissions.request({ origins: ["<all_urls>"] });
+  const allowed = await chrome.permissions.contains({ origins: ["<all_urls>"] });
   if (!allowed) return { ok: false, reason: "permission" };
   const safeMinutes = Math.min(24 * 60, Math.max(1, Math.round(Number(minutes) || 0)));
   const nuclearUntil = Date.now() + safeMinutes * 60_000;
