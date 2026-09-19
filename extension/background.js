@@ -310,6 +310,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     syncNuclear().then(sendResponse);
     return true;
   }
+  if (message?.type === "usage.report") {
+    usageReport().then(sendResponse);
+    return true;
+  }
   if (message?.type === "session.pair") {
     redeemPairingCode(message.code).then(sendResponse);
     return true;
