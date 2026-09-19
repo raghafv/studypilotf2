@@ -283,12 +283,97 @@ async function refreshTimerFromAccount() {
   }
 }
 
+/* ---------------------------------------------------------------- usage */
+
+function shortTime(seconds) {
+  const minutes = Math.round(Math.max(0, seconds) / 60);
+  if (minutes < 60) return `${minutes}m`;
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
+
+async function studySecondsToday() {
+  try {
+    const day = new Date().toLocaleDateString("en-CA");
+    const rows = await api(
+      `/rest/v1/study_sessions?user_id=eq.${encodeURIComponent(session.user.id)}&day=eq.${day}&select=seconds`,
+    );
+    const saved = (rows || []).reduce((total, row) => total + Number(row.seconds || 0), 0);
+    return saved + currentSeconds();
+  } catch {
+    return currentSeconds();
+  }
+}
+
+async function paintUsage() {
+  const report = await new Promise((resolve) => chrome.runtime.sendMessage({ type: "usage.report" }, resolve));
+  if (!report) return;
+  const { blockedSites = DEFAULT_BLOCKED } = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED });
+  const isDistraction = (host) => blockedSites.some((site) => host === site || host.endsWith(`.${site}`));
+
+  $("#usageTotal").textContent = shortTime(report.total);
+  $("#siteCount").textContent = String(report.sites.length);
+  $("#distractToday").textContent = shortTime(
+    report.sites.filter((item) => isDistraction(item.host)).reduce((total, item) => total + item.seconds, 0),
+  );
+  $("#studyToday").textContent = shortTime(await studySecondsToday());
+
+  const list = $("#usageList");
+  list.innerHTML = "";
+  const top = report.sites.slice(0, 5);
+  if (!top.length) {
+    const empty = document.createElement("p");
+    empty.className = "settings-copy";
+    empty.textContent = "No browsing tracked yet today.";
+    list.append(empty);
+  }
+  const peak = top[0]?.seconds || 1;
+  top.forEach((item) => {
+    const limit = report.limits.find((entry) => entry.host === item.host || item.host.endsWith(`.${entry.host}`));
+    const row = document.createElement("div");
+    row.className = `usage-row${isDistraction(item.host) ? " distracting" : ""}`;
+    const name = document.createElement("span");
+    name.className = "usage-host";
+    name.textContent = item.host;
+    const time = document.createElement("span");
+    time.className = "usage-time";
+    time.textContent = limit ? `${shortTime(item.seconds)} / ${limit.minutes}m` : shortTime(item.seconds);
+    const bar = document.createElement("div");
+    bar.className = "bar";
+    const fill = document.createElement("i");
+    fill.style.width = `${Math.max(4, Math.round((item.seconds / peak) * 100))}%`;
+    bar.append(fill);
+    row.append(name, time, bar);
+    list.append(row);
+  });
+
+  const week = $("#weekBars");
+  week.innerHTML = "";
+  const weekPeak = Math.max(1, ...report.week.map((day) => day.seconds));
+  report.week.forEach((day) => {
+    const column = document.createElement("div");
+    column.className = "week-col";
+    column.title = `${day.date}: ${shortTime(day.seconds)}`;
+    const bar = document.createElement("i");
+    bar.style.height = `${Math.max(3, Math.round((day.seconds / weekPeak) * 46))}px`;
+    const label = document.createElement("small");
+    label.textContent = new Date(`${day.date}T00:00:00`).toLocaleDateString(undefined, { weekday: "narrow" });
+    column.append(bar, label);
+    week.append(column);
+  });
+}
+
 /* -------------------------------------------------------------- nuclear */
 
 function chosenMinutes() {
   return Math.min(1440, Math.max(1, Number($("#customMinutes").value) || selectedMinutes));
 }
 async function startNuclear() {
+  // Chrome only grants host access from a user gesture, so ask here, not in the background.
+  const allowed = await chrome.permissions.request({ origins: ["<all_urls>"] });
+  if (!allowed) {
+    toast("Allow site access so StudyPilot can block sites");
+    return;
+  }
   const result = await new Promise((resolve) =>
     chrome.runtime.sendMessage({ type: "nuclear.start", minutes: chosenMinutes() }, resolve),
   );
