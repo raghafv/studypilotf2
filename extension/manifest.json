@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "StudyPilot Focus",
   "short_name": "StudyPilot",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Your StudyPilot timer, plan and distraction protection in the browser.",
   "permissions": ["tabs", "storage", "alarms", "notifications", "declarativeNetRequest"],
   "optional_host_permissions": ["<all_urls>"],
@@ -19,6 +19,12 @@
   },
   "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
   "background": { "service_worker": "background.js" },
+  "web_accessible_resources": [
+    {
+      "resources": ["blocked.html", "blocked.css", "blocked.js", "icons/icon128.png"],
+      "matches": ["<all_urls>"]
+    }
+  ],
   "content_scripts": [
     {
       "matches": [

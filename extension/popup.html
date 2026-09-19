@@ -65,7 +65,23 @@
         <p id="timerNote" class="muted">Synced to your StudyPilot account.</p>
       </section>
 
+      <section class="panel usage-panel">
+        <div class="section-head">
+          <span class="eyebrow">Screen time today</span>
+          <span id="usageTotal" class="status">0m</span>
+        </div>
+        <div class="stat-row">
+          <div class="stat"><span id="studyToday">0m</span><small>Studied</small></div>
+          <div class="stat"><span id="distractToday">0m</span><small>Distracting</small></div>
+          <div class="stat"><span id="siteCount">0</span><small>Sites</small></div>
+        </div>
+        <div id="usageList" class="usage-list"></div>
+        <div class="week"><p class="eyebrow">Last 7 days</p><div id="weekBars" class="week-bars"></div></div>
+        <p id="usageNote" class="muted">Tracked only while a tab is in focus. Nothing leaves your browser.</p>
+      </section>
+
       <section class="panel">
+
         <p class="eyebrow">Open in StudyPilot</p>
         <div class="link-grid">
           <button data-path="/dashboard">Dashboard</button><button data-path="/planner">Planner</button>
