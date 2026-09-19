@@ -118,6 +118,25 @@ function todayKey() {
   return new Date().toLocaleDateString("en-CA");
 }
 
+function dayKey(offset) {
+  const date = new Date();
+  date.setDate(date.getDate() - offset);
+  return date.toLocaleDateString("en-CA");
+}
+
+function hostMatches(hostname, site) {
+  return hostname === site || hostname.endsWith(`.${site}`);
+}
+
+/** Seconds spent today on a site (including its subdomains). */
+function usageForSite(dailyUsage, site, day = todayKey()) {
+  return Object.entries(dailyUsage).reduce((total, [key, seconds]) => {
+    const [entryDay, host] = [key.slice(0, 10), key.slice(11)];
+    if (entryDay !== day || !hostMatches(host, site)) return total;
+    return total + Number(seconds || 0);
+  }, 0);
+}
+
 async function clearLimitRules() {
   const current = await chrome.declarativeNetRequest.getDynamicRules();
   const removeRuleIds = current.filter((rule) => rule.id >= 3000 && rule.id < 4000).map((rule) => rule.id);
@@ -134,7 +153,7 @@ async function syncLimitRules() {
   ]);
   const day = todayKey();
   const exceeded = Object.entries(dailyLimits).filter(
-    ([host, minutes]) => (dailyUsage[`${day}:${host}`] || 0) >= Number(minutes) * 60,
+    ([host, minutes]) => usageForSite(dailyUsage, cleanHost(host), day) >= Number(minutes) * 60,
   );
   const current = await chrome.declarativeNetRequest.getDynamicRules();
   const removeRuleIds = current.filter((rule) => rule.id >= 3000 && rule.id < 4000).map((rule) => rule.id);
@@ -154,8 +173,8 @@ async function syncLimitRules() {
   await chrome.storage.local.set({ limitNotified });
 }
 
+/** Counts one minute of active use on the focused tab, for every website. */
 async function countActiveUse() {
-  if (!(await settingOn("limitsEnabled"))) return;
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   if (!tab?.url || !/^https?:/.test(tab.url)) return;
   let hostname;
@@ -164,15 +183,42 @@ async function countActiveUse() {
   } catch {
     return;
   }
-  const state = await chrome.storage.local.get({ dailyLimits: {}, dailyUsage: {} });
-  const host = Object.keys(state.dailyLimits).find((site) => hostname === site || hostname.endsWith(`.${site}`));
-  if (!host) return;
-  const key = `${todayKey()}:${host}`;
-  state.dailyUsage[key] = (state.dailyUsage[key] || 0) + 60;
-  const prefix = `${todayKey()}:`;
-  state.dailyUsage = Object.fromEntries(Object.entries(state.dailyUsage).filter(([entry]) => entry.startsWith(prefix)));
-  await chrome.storage.local.set({ dailyUsage: state.dailyUsage });
+  if (!hostname) return;
+  const { dailyUsage = {} } = await chrome.storage.local.get("dailyUsage");
+  const keep = new Set(Array.from({ length: 7 }, (_, index) => dayKey(index)));
+  const usage = Object.fromEntries(Object.entries(dailyUsage).filter(([key]) => keep.has(key.slice(0, 10))));
+  const key = `${todayKey()}:${hostname}`;
+  usage[key] = (usage[key] || 0) + 60;
+  await chrome.storage.local.set({ dailyUsage: usage });
   await syncLimitRules();
+}
+
+/** Screen-time summary for the popup dashboard. */
+async function usageReport() {
+  const { dailyUsage = {}, dailyLimits = {} } = await chrome.storage.local.get(["dailyUsage", "dailyLimits"]);
+  const day = todayKey();
+  const todayEntries = Object.entries(dailyUsage)
+    .filter(([key]) => key.slice(0, 10) === day)
+    .map(([key, seconds]) => ({ host: key.slice(11), seconds: Number(seconds || 0) }))
+    .sort((a, b) => b.seconds - a.seconds);
+  const week = Array.from({ length: 7 }, (_, index) => {
+    const date = dayKey(6 - index);
+    const seconds = Object.entries(dailyUsage)
+      .filter(([key]) => key.slice(0, 10) === date)
+      .reduce((total, [, value]) => total + Number(value || 0), 0);
+    return { date, seconds };
+  });
+  const limits = Object.entries(dailyLimits).map(([host, minutes]) => ({
+    host: cleanHost(host),
+    minutes: Number(minutes),
+    used: usageForSite(dailyUsage, cleanHost(host), day),
+  }));
+  return {
+    sites: todayEntries,
+    total: todayEntries.reduce((sum, item) => sum + item.seconds, 0),
+    week,
+    limits,
+  };
 }
 
 async function syncNuclear() {
