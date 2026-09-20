@@ -457,37 +457,57 @@ async function paintSettings() {
   });
 }
 
-async function saveSettings() {
-  const next = {
+function readToggles() {
+  return {
     guardEnabled: $("#guardEnabled").checked,
     notificationsEnabled: $("#notificationsEnabled").checked,
     limitsEnabled: $("#limitsEnabled").checked,
     nuclearEnabled: $("#nuclearEnabled").checked,
   };
-  const state = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED, dailyLimits: {} });
-  if (next.limitsEnabled && Object.keys(state.dailyLimits).length) {
-    const allowed = await chrome.permissions.request({ origins: ["<all_urls>"] });
-    if (!allowed) {
-      toast("Site access is needed for daily limits");
-      return;
-    }
-  }
+}
+
+/** Persist the current settings view. Toggles apply the moment they change. */
+async function persistSettings({ quiet = false } = {}) {
+  const next = readToggles();
   const focusMode = $("#focusMode").value;
   settings = next;
   await chrome.storage.local.set({ focusMode, ...next });
+  chrome.runtime.sendMessage({ type: "settings.changed" });
+  paintNuclear();
+
+  const state = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED, dailyLimits: {} });
   const prefs = {
-    ...(profile.planner_prefs || {}),
+    ...(profile?.planner_prefs || {}),
     blockedSites: state.blockedSites,
     distractionMode: focusMode,
     autoPauseDistractions: focusMode !== "off" && next.guardEnabled,
     dailySiteLimits: state.dailyLimits,
     extensionSettings: next,
   };
-  await patchProfile({ planner_prefs: prefs });
-  profile.planner_prefs = prefs;
-  chrome.runtime.sendMessage({ type: "settings.changed" });
+  const saved = await patchProfile({ planner_prefs: prefs }).catch(() => null);
+  if (saved === null) {
+    if (!quiet) toast("Saved on this device — could not sync to your account");
+    return false;
+  }
+  if (profile) profile.planner_prefs = prefs;
+  return true;
+}
+
+async function onToggleChanged(id) {
+  const label = {
+    guardEnabled: "Distraction guard",
+    notificationsEnabled: "Notifications",
+    limitsEnabled: "Daily limits",
+    nuclearEnabled: "Nuclear Mode",
+  }[id];
+  const on = $(`#${id}`).checked;
+  const synced = await persistSettings({ quiet: true });
+  toast(`${label} ${on ? "on" : "off"}${synced ? "" : " (this device only)"}`);
+}
+
+async function saveSettings() {
+  await persistSettings();
   show("#appView");
-  paintNuclear();
   toast("Focus settings saved");
 }
 
