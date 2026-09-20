@@ -142,6 +142,7 @@ function paintApp() {
   if (timer?.subject && subjects().includes(timer.subject)) select.value = timer.subject;
   paintTimer();
   paintNuclear();
+  void paintUsage();
 }
 function paintTimer() {
   const running = Boolean(timer?.startedAt);
@@ -527,6 +528,9 @@ async function boot() {
     paintNuclear();
   }, 1000);
   setInterval(() => void refreshTimerFromAccount(), 5000);
+  setInterval(() => {
+    if (session) void paintUsage();
+  }, 15000);
 }
 
 /* -------------------------------------------------------------- wiring */

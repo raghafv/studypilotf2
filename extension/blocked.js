@@ -1,4 +1,4 @@
-const APP_ORIGIN = "https://studypilotf.lovable.app";
+const APP_ORIGIN = "https://studypilotf2.lovable.app";
 const remaining = document.getElementById("remaining");
 
 function render() {
