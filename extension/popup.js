@@ -142,6 +142,7 @@ function paintApp() {
   if (timer?.subject && subjects().includes(timer.subject)) select.value = timer.subject;
   paintTimer();
   paintNuclear();
+  void paintUsage();
 }
 function paintTimer() {
   const running = Boolean(timer?.startedAt);
