@@ -528,6 +528,9 @@ async function boot() {
     paintNuclear();
   }, 1000);
   setInterval(() => void refreshTimerFromAccount(), 5000);
+  setInterval(() => {
+    if (session) void paintUsage();
+  }, 15000);
 }
 
 /* -------------------------------------------------------------- wiring */
