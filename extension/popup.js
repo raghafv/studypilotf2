@@ -589,9 +589,16 @@ $("#settingsButton").onclick = () => {
   paintSettings();
 };
 $(".back").onclick = () => show("#appView");
-$("#guardEnabled").onchange = () => {
-  $("#focusMode").disabled = !$("#guardEnabled").checked;
-};
+["guardEnabled", "notificationsEnabled", "limitsEnabled", "nuclearEnabled"].forEach((id) => {
+  $(`#${id}`).onchange = () => {
+    if (id === "guardEnabled") $("#focusMode").disabled = !$("#guardEnabled").checked;
+    if (id === "limitsEnabled" && $("#limitsEnabled").checked) {
+      chrome.permissions.request({ origins: ["<all_urls>"] }).catch(() => false);
+    }
+    onToggleChanged(id).catch((error) => toast(error.message));
+  };
+});
+$("#focusMode").onchange = () => void persistSettings({ quiet: true });
 $("#timerStart").onclick = () => startTimer();
 $("#timerPause").onclick = () => pauseTimer();
 $("#timerSave").onclick = () => saveTimer();
