@@ -168,7 +168,7 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--a
 .week{margin-top:16px}
 .week-bars{display:grid;grid-template-columns:repeat(7,1fr);align-items:stretch;gap:7px;height:78px;margin-top:10px}
 .week-col{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}
-.week-col i{display:block;width:100%;min-height:3px;flex:none;border-radius:6px;background:rgba(255,255,255,.10)}
+.week-col i{display:block;width:100%;min-height:4px;flex:none;border-radius:6px;background:rgba(255,255,255,.16)}
 .week-col:last-child i{background:linear-gradient(180deg,var(--accent),rgba(10,132,255,.45))}
 .week-col small{color:var(--subtle);font-size:9.5px}
 .usage-panel .muted{margin:14px 0 0}
