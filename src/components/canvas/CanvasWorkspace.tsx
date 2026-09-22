@@ -243,9 +243,9 @@ export function CanvasWorkspace() {
   const selectedItem = (items ?? []).find((i) => i.id === selected) ?? null;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
+    <div className="grid h-full min-h-0 gap-4 lg:grid-cols-[260px_1fr]">
       {/* Sidebar: boards by category + outline of everything on the open board */}
-      <aside className="space-y-4 rounded-2xl border border-border bg-card/60 p-3">
+      <aside className="hidden min-h-0 space-y-4 overflow-y-auto rounded-2xl border border-border bg-card/60 p-3 lg:block">
         <div>
           <p className="section-label">Boards</p>
           <div className="mt-2 space-y-3">
@@ -343,7 +343,7 @@ export function CanvasWorkspace() {
         </div>
       </aside>
 
-      <section className="space-y-3">
+      <section className="flex min-h-0 flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card/60 p-2">
           <Button size="sm" variant="secondary" onClick={() => addNote("note")} disabled={!boardId}>
             <StickyNote className="mr-1 size-4" /> Sticky
@@ -457,7 +457,7 @@ export function CanvasWorkspace() {
         <div
           ref={viewport}
           onPointerDown={startPan}
-          className="relative h-[70vh] cursor-grab touch-none overflow-hidden rounded-2xl border border-border bg-[radial-gradient(circle,var(--color-border)_1px,transparent_1px)] [background-size:24px_24px]"
+          className="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden rounded-2xl border border-border bg-[radial-gradient(circle,var(--color-border)_1px,transparent_1px)] [background-size:24px_24px]"
         >
           {!boardId ? (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
@@ -483,7 +483,7 @@ export function CanvasWorkspace() {
             </div>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="shrink-0 text-xs text-muted-foreground">
           Paste with Ctrl/Cmd+V anywhere. Drag the background to pan, Ctrl/Cmd + scroll to zoom. Everything autosaves.
         </p>
       </section>

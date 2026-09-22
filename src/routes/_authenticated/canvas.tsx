@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { PageTitle } from "@/components/AppShell";
+import { useEffect, useState } from "react";
 import { CanvasWorkspace } from "@/components/canvas/CanvasWorkspace";
 
 export const Route = createFileRoute("/_authenticated/canvas")({
@@ -18,13 +18,38 @@ export const Route = createFileRoute("/_authenticated/canvas")({
       },
     ],
   }),
-  component: () => (
-    <>
-      <PageTitle
-        title="Canvas"
-        sub="Paste anything worth revisiting. Boards group by chapter or subject, items become flashcards, and the whole board exports to PDF."
-      />
-      <CanvasWorkspace />
-    </>
-  ),
+  component: CanvasPage,
 });
+
+/** The canvas owns the viewport: the page itself never scrolls while it is open. */
+function CanvasPage() {
+  const [top, setTop] = useState(73);
+
+  useEffect(() => {
+    const measure = () => setTop(document.querySelector("header")?.offsetHeight ?? 73);
+    measure();
+    window.addEventListener("resize", measure);
+
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtml = html.style.overflow;
+    const prevBody = body.style.overflow;
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+
+    return () => {
+      window.removeEventListener("resize", measure);
+      html.style.overflow = prevHtml;
+      body.style.overflow = prevBody;
+    };
+  }, []);
+
+  return (
+    <div
+      className="fixed inset-x-0 bottom-0 z-[1] overflow-hidden px-3 pt-3 pb-3 sm:px-5"
+      style={{ top }}
+    >
+      <CanvasWorkspace />
+    </div>
+  );
+}
