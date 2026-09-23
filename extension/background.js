@@ -5,9 +5,24 @@ const DEFAULT_BLOCKED = [
   "netflix.com", "tiktok.com", "snapchat.com", "primevideo.com", "hotstar.com", "twitch.tv", "discord.com",
 ];
 const ICON = "icons/icon128.png";
+const DEFAULT_RESET = "23:59";
 
 function cleanHost(value) {
   return String(value || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
+}
+
+function hostOf(url) {
+  try {
+    const { protocol, hostname } = new URL(url);
+    if (!/^https?:$/.test(protocol)) return "";
+    return hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+function hostMatches(hostname, site) {
+  return hostname === site || hostname.endsWith(`.${site}`);
 }
 
 async function settingOn(key) {
@@ -18,6 +33,32 @@ async function settingOn(key) {
 async function notify(title, message) {
   if (!(await settingOn("notificationsEnabled"))) return;
   chrome.notifications.create(`studypilot-${Date.now()}`, { type: "basic", iconUrl: ICON, title, message, priority: 2 });
+}
+
+/* ---------------------------------------------------------- the study day */
+
+function resetMinutes(resetTime) {
+  const [hours, minutes] = String(resetTime || DEFAULT_RESET).split(":").map(Number);
+  return (Number(hours) || 0) * 60 + (Number(minutes) || 0);
+}
+
+function studyDayKey(resetTime, at = new Date()) {
+  const day = new Date(at);
+  if (at.getHours() * 60 + at.getMinutes() > resetMinutes(resetTime)) day.setDate(day.getDate() + 1);
+  return day.toLocaleDateString("en-CA");
+}
+
+function nextResetAt(resetTime, at = new Date()) {
+  const when = new Date(at);
+  const mins = resetMinutes(resetTime);
+  when.setHours(Math.floor(mins / 60), mins % 60, 0, 0);
+  if (when.getTime() <= at.getTime()) when.setDate(when.getDate() + 1);
+  return when.getTime();
+}
+
+async function getResetTime() {
+  const { resetTime = DEFAULT_RESET } = await chrome.storage.local.get({ resetTime: DEFAULT_RESET });
+  return /^\d{1,2}:\d{2}$/.test(resetTime) ? resetTime : DEFAULT_RESET;
 }
 
 async function redeemPairingCode(code) {
@@ -38,7 +79,6 @@ async function redeemPairingCode(code) {
     return { ok: false };
   }
 }
-
 
 async function accountRequest(path, options = {}) {
   const stored = await chrome.storage.local.get("authSession");
@@ -91,9 +131,8 @@ async function syncDistractionVisit() {
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   const state = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED, focusMode: "pause", activeDistraction: "", guardEnabled: true });
   if (state.guardEnabled === false) state.focusMode = "off";
-  let hostname = "";
-  try { hostname = new URL(tab?.url || "").hostname.replace(/^www\./, ""); } catch { hostname = ""; }
-  const matched = state.focusMode === "off" ? "" : state.blockedSites.find((site) => hostname === site || hostname.endsWith(`.${site}`)) || "";
+  const hostname = hostOf(tab?.url || "");
+  const matched = state.focusMode === "off" ? "" : state.blockedSites.find((site) => hostMatches(hostname, site)) || "";
   if (matched && !state.activeDistraction) {
     await chrome.storage.local.set({ activeDistraction: matched });
     await updateTimerForDistraction(true, state.focusMode);
@@ -107,6 +146,8 @@ async function syncDistractionVisit() {
   }
 }
 
+/* ------------------------------------------------------------ nuclear mode */
+
 async function clearNuclearRules() {
   const rules = await chrome.declarativeNetRequest.getDynamicRules();
   const ids = rules.filter((rule) => rule.id >= 1000 && rule.id < 2000).map((rule) => rule.id);
@@ -114,27 +155,40 @@ async function clearNuclearRules() {
   await chrome.storage.local.set({ nuclearUntil: 0 });
 }
 
-function todayKey() {
-  return new Date().toLocaleDateString("en-CA");
-}
+/* ------------------------------------------------------------ daily limits */
 
-function dayKey(offset) {
-  const date = new Date();
-  date.setDate(date.getDate() - offset);
-  return date.toLocaleDateString("en-CA");
-}
-
-function hostMatches(hostname, site) {
-  return hostname === site || hostname.endsWith(`.${site}`);
-}
-
-/** Seconds spent today on a site (including its subdomains). */
-function usageForSite(dailyUsage, site, day = todayKey()) {
+/** Seconds spent on a site (with subdomains) during one study day. */
+function usageForSite(dailyUsage, site, day) {
   return Object.entries(dailyUsage).reduce((total, [key, seconds]) => {
-    const [entryDay, host] = [key.slice(0, 10), key.slice(11)];
+    const entryDay = key.slice(0, 10);
+    const host = key.slice(11);
     if (entryDay !== day || !hostMatches(host, site)) return total;
     return total + Number(seconds || 0);
   }, 0);
+}
+
+async function limitSnapshot() {
+  const resetTime = await getResetTime();
+  const day = studyDayKey(resetTime);
+  const state = await chrome.storage.local.get({ dailyLimits: {}, dailyUsage: {}, limitLocks: {}, limitsEnabled: true });
+  const limits = Object.entries(state.dailyLimits).map(([host, minutes]) => {
+    const site = cleanHost(host);
+    const allowed = Math.max(1, Number(minutes) || 1) * 60;
+    const used = usageForSite(state.dailyUsage, site, day);
+    return { host: site, minutes: Number(minutes), allowed, used, remaining: Math.max(0, allowed - used) };
+  });
+  return { resetTime, day, limits, locks: state.limitLocks || {}, enabled: state.limitsEnabled !== false };
+}
+
+/** A locked host cannot be edited or removed until the daily reset. */
+async function activeLocks() {
+  const { limitLocks = {} } = await chrome.storage.local.get({ limitLocks: {} });
+  const now = Date.now();
+  const live = Object.fromEntries(Object.entries(limitLocks).filter(([, until]) => Number(until) > now));
+  if (Object.keys(live).length !== Object.keys(limitLocks).length) {
+    await chrome.storage.local.set({ limitLocks: live });
+  }
+  return live;
 }
 
 async function clearLimitRules() {
@@ -143,83 +197,237 @@ async function clearLimitRules() {
   if (removeRuleIds.length) await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds });
 }
 
-async function syncLimitRules() {
+/** Send every open tab on these hosts to the block page right now. */
+async function slamOpenTabs(hosts) {
+  if (!hosts.length) return;
+  try {
+    const tabs = await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] });
+    const blockPage = chrome.runtime.getURL("blocked.html");
+    for (const tab of tabs) {
+      const hostname = hostOf(tab.url);
+      if (hostname && hosts.some((host) => hostMatches(hostname, host))) {
+        await chrome.tabs.update(tab.id, { url: blockPage });
+      }
+    }
+  } catch {
+    /* no host access yet — the rules still cover new navigations */
+  }
+}
+
+async function syncLimitRules({ slam = true } = {}) {
   if (!(await settingOn("limitsEnabled"))) {
     await clearLimitRules();
     return;
   }
-  const { dailyLimits = {}, dailyUsage = {}, limitNotified = {} } = await chrome.storage.local.get([
-    "dailyLimits", "dailyUsage", "limitNotified",
-  ]);
-  const day = todayKey();
-  const exceeded = Object.entries(dailyLimits).filter(
-    ([host, minutes]) => usageForSite(dailyUsage, cleanHost(host), day) >= Number(minutes) * 60,
-  );
+  const snapshot = await limitSnapshot();
+  const { limitNotified = {} } = await chrome.storage.local.get({ limitNotified: {} });
+  const locks = await activeLocks();
+  const resetAt = nextResetAt(snapshot.resetTime);
+
+  const exceeded = snapshot.limits.filter((entry) => entry.remaining <= 0);
+  const fresh = [];
+  for (const entry of exceeded) {
+    if (!locks[entry.host]) {
+      locks[entry.host] = resetAt;
+      fresh.push(entry.host);
+    }
+  }
+  await chrome.storage.local.set({ limitLocks: locks });
+
+  const blockHosts = [...new Set([...exceeded.map((entry) => entry.host), ...Object.keys(locks)])];
   const current = await chrome.declarativeNetRequest.getDynamicRules();
   const removeRuleIds = current.filter((rule) => rule.id >= 3000 && rule.id < 4000).map((rule) => rule.id);
-  const addRules = exceeded.slice(0, 900).map(([host], index) => ({
+  const addRules = blockHosts.slice(0, 900).map((host, index) => ({
     id: 3000 + index,
     priority: 2,
     action: { type: "redirect", redirect: { extensionPath: "/blocked.html" } },
-    condition: { urlFilter: `||${cleanHost(host)}^`, resourceTypes: ["main_frame"] },
+    condition: { urlFilter: `||${host}^`, resourceTypes: ["main_frame"] },
   }));
   await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
-  for (const [host] of exceeded) {
-    const key = `${day}:${host}`;
+
+  if (slam && blockHosts.length) await slamOpenTabs(blockHosts);
+
+  for (const host of fresh) {
+    const key = `${snapshot.day}:${host}`;
     if (limitNotified[key]) continue;
-    notify("Daily limit reached", `${host} is blocked for the rest of today.`);
+    notify("Daily limit reached", `${host} is locked until your daily reset.`);
     limitNotified[key] = true;
   }
   await chrome.storage.local.set({ limitNotified });
+  chrome.alarms.create("studypilot-reset", { when: resetAt + 2000 });
 }
 
-/** Counts one minute of active use on the focused tab, for every website. */
-async function countActiveUse() {
-  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-  if (!tab?.url || !/^https?:/.test(tab.url)) return;
-  let hostname;
-  try {
-    hostname = new URL(tab.url).hostname.replace(/^www\./, "");
-  } catch {
-    return;
-  }
-  if (!hostname) return;
-  const { dailyUsage = {} } = await chrome.storage.local.get("dailyUsage");
-  const keep = new Set(Array.from({ length: 7 }, (_, index) => dayKey(index)));
+async function applyDailyReset() {
+  const resetTime = await getResetTime();
+  const now = Date.now();
+  const { limitLocks = {} } = await chrome.storage.local.get({ limitLocks: {} });
+  const live = Object.fromEntries(Object.entries(limitLocks).filter(([, until]) => Number(until) > now));
+  await chrome.storage.local.set({ limitLocks: live, limitNotified: {} });
+  await syncLimitRules({ slam: false });
+  chrome.alarms.create("studypilot-reset", { when: nextResetAt(resetTime) + 2000 });
+}
+
+/* ----------------------------------------------------- second-level usage */
+
+let active = { host: "", since: 0 };
+
+/** Bank the time spent on the currently focused site, to the second. */
+async function accrue() {
+  const now = Date.now();
+  if (!active.host || !active.since) return;
+  const seconds = Math.max(0, Math.round((now - active.since) / 1000));
+  active.since = now;
+  if (seconds <= 0) return;
+  const resetTime = await getResetTime();
+  const day = studyDayKey(resetTime);
+  const { dailyUsage = {} } = await chrome.storage.local.get({ dailyUsage: {} });
+  const keep = new Set(
+    Array.from({ length: 8 }, (_, index) => {
+      const date = new Date();
+      date.setDate(date.getDate() - index + 1);
+      return studyDayKey(resetTime, date);
+    }),
+  );
   const usage = Object.fromEntries(Object.entries(dailyUsage).filter(([key]) => keep.has(key.slice(0, 10))));
-  const key = `${todayKey()}:${hostname}`;
-  usage[key] = (usage[key] || 0) + 60;
+  const key = `${day}:${active.host}`;
+  usage[key] = (usage[key] || 0) + seconds;
   await chrome.storage.local.set({ dailyUsage: usage });
-  await syncLimitRules();
 }
 
-/** Screen-time summary for the popup dashboard. */
+async function refreshActiveTab() {
+  await accrue();
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  const host = hostOf(tab?.url || "");
+  active = { host, since: host ? Date.now() : 0 };
+}
+
+/** Called by the on-page countdown every few seconds — the moment the budget
+ *  hits zero the site is blocked, without waiting for a one-minute alarm. */
+async function tickForHost(host) {
+  const site = hostOf(`https://${cleanHost(host)}`) || cleanHost(host);
+  if (!site) return { limited: false };
+  if (active.host !== site) active = { host: site, since: Date.now() };
+  await accrue();
+  const snapshot = await limitSnapshot();
+  if (!snapshot.enabled) return { limited: false };
+  const entry = snapshot.limits.find((item) => hostMatches(site, item.host));
+  if (!entry) return { limited: false };
+  if (entry.remaining <= 0) {
+    await syncLimitRules();
+    return { limited: true, blocked: true, host: entry.host };
+  }
+  return {
+    limited: true,
+    blocked: false,
+    host: entry.host,
+    remaining: entry.remaining,
+    allowed: entry.allowed,
+  };
+}
+
+/* --------------------------------------------------------- usage reporting */
+
 async function usageReport() {
-  const { dailyUsage = {}, dailyLimits = {} } = await chrome.storage.local.get(["dailyUsage", "dailyLimits"]);
-  const day = todayKey();
+  const resetTime = await getResetTime();
+  const day = studyDayKey(resetTime);
+  await accrue();
+  const { dailyUsage = {} } = await chrome.storage.local.get({ dailyUsage: {} });
   const todayEntries = Object.entries(dailyUsage)
     .filter(([key]) => key.slice(0, 10) === day)
     .map(([key, seconds]) => ({ host: key.slice(11), seconds: Number(seconds || 0) }))
     .sort((a, b) => b.seconds - a.seconds);
   const week = Array.from({ length: 7 }, (_, index) => {
-    const date = dayKey(6 - index);
+    const date = new Date();
+    date.setDate(date.getDate() - (6 - index));
+    const key = studyDayKey(resetTime, date);
     const seconds = Object.entries(dailyUsage)
-      .filter(([key]) => key.slice(0, 10) === date)
+      .filter(([entry]) => entry.slice(0, 10) === key)
       .reduce((total, [, value]) => total + Number(value || 0), 0);
-    return { date, seconds };
+    return { date: key, seconds };
   });
-  const limits = Object.entries(dailyLimits).map(([host, minutes]) => ({
-    host: cleanHost(host),
-    minutes: Number(minutes),
-    used: usageForSite(dailyUsage, cleanHost(host), day),
-  }));
+  const snapshot = await limitSnapshot();
   return {
     sites: todayEntries,
     total: todayEntries.reduce((sum, item) => sum + item.seconds, 0),
     week,
-    limits,
+    limits: snapshot.limits,
+    locks: snapshot.locks,
+    resetTime,
   };
 }
+
+/* ------------------------------------------------- guarded limit mutations */
+
+async function setLimit(host, minutes) {
+  const site = cleanHost(host);
+  const locks = await activeLocks();
+  if (!site) return { ok: false, reason: "host" };
+  if (locks[site]) return { ok: false, reason: "locked", until: locks[site] };
+  const { dailyLimits = {} } = await chrome.storage.local.get({ dailyLimits: {} });
+  const existing = Number(dailyLimits[site] || 0);
+  const next = Math.min(1440, Math.max(1, Math.round(Number(minutes) || 0)));
+  const snapshot = await limitSnapshot();
+  const used = usageForSite(
+    (await chrome.storage.local.get({ dailyUsage: {} })).dailyUsage,
+    site,
+    snapshot.day,
+  );
+  if (existing && next > existing && used >= existing * 60) {
+    return { ok: false, reason: "locked" };
+  }
+  await chrome.storage.local.set({ dailyLimits: { ...dailyLimits, [site]: next } });
+  await syncLimitRules();
+  return { ok: true };
+}
+
+async function removeLimit(host) {
+  const site = cleanHost(host);
+  const locks = await activeLocks();
+  if (locks[site]) return { ok: false, reason: "locked", until: locks[site] };
+  const { dailyLimits = {} } = await chrome.storage.local.get({ dailyLimits: {} });
+  const next = { ...dailyLimits };
+  delete next[site];
+  await chrome.storage.local.set({ dailyLimits: next });
+  await syncLimitRules();
+  return { ok: true };
+}
+
+async function setResetTime(value) {
+  const locks = await activeLocks();
+  if (Object.keys(locks).length) return { ok: false, reason: "locked" };
+  if (!/^\d{1,2}:\d{2}$/.test(String(value || ""))) return { ok: false, reason: "value" };
+  await chrome.storage.local.set({ resetTime: value });
+  await applyDailyReset();
+  return { ok: true };
+}
+
+/* ------------------------------------------------------- on-page countdown */
+
+async function registerBadge() {
+  const allowed = await chrome.permissions.contains({ origins: ["<all_urls>"] });
+  if (!allowed) return;
+  try {
+    const existing = await chrome.scripting.getRegisteredContentScripts({ ids: ["studypilot-badge"] });
+    if (existing.length) return;
+  } catch {
+    /* nothing registered yet */
+  }
+  try {
+    await chrome.scripting.registerContentScripts([
+      {
+        id: "studypilot-badge",
+        js: ["limit-badge.js"],
+        matches: ["http://*/*", "https://*/*"],
+        runAt: "document_idle",
+        allFrames: false,
+      },
+    ]);
+  } catch {
+    /* already registered */
+  }
+}
+
+/* ------------------------------------------------------------ nuclear mode */
 
 async function syncNuclear() {
   const { nuclearUntil = 0, blockedSites = DEFAULT_BLOCKED } = await chrome.storage.local.get(["nuclearUntil", "blockedSites"]);
@@ -238,25 +446,8 @@ async function syncNuclear() {
   }));
   await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
   chrome.alarms.create("nuclear-end", { when: nuclearUntil });
-  await closeOpenDistractions(hosts);
+  await slamOpenTabs(hosts);
   return { active: true, until: nuclearUntil };
-}
-
-/** Rules only catch new navigations — send already-open distracting tabs to the block page. */
-async function closeOpenDistractions(hosts) {
-  try {
-    const tabs = await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] });
-    const blockPage = chrome.runtime.getURL("blocked.html");
-    for (const tab of tabs) {
-      let hostname = "";
-      try { hostname = new URL(tab.url).hostname.replace(/^www\./, ""); } catch { continue; }
-      if (hosts.some((host) => hostMatches(hostname, host))) {
-        await chrome.tabs.update(tab.id, { url: blockPage });
-      }
-    }
-  } catch {
-    /* no host access yet — rules still cover new navigations */
-  }
 }
 
 async function beginNuclear(minutes) {
@@ -271,56 +462,97 @@ async function beginNuclear(minutes) {
   return { ok: true, until: nuclearUntil };
 }
 
+/** How airtight the setup is: incognito coverage is the usual escape hatch. */
+async function strictStatus() {
+  const [incognito, hosts] = await Promise.all([
+    new Promise((resolve) => chrome.extension.isAllowedIncognitoAccess((value) => resolve(Boolean(value)))),
+    chrome.permissions.contains({ origins: ["<all_urls>"] }),
+  ]);
+  const locks = await activeLocks();
+  return { incognito, hosts, locks, extensionId: chrome.runtime.id };
+}
+
+/* ------------------------------------------------------------------ events */
+
 chrome.runtime.onInstalled.addListener(async () => {
-  const state = await chrome.storage.local.get(["blockedSites", "focusMode"]);
+  const state = await chrome.storage.local.get(["blockedSites", "focusMode", "resetTime"]);
   await chrome.storage.local.set({
     blockedSites: Array.isArray(state.blockedSites) ? state.blockedSites : DEFAULT_BLOCKED,
     focusMode: ["off", "pause", "subtract"].includes(state.focusMode) ? state.focusMode : "pause",
+    resetTime: /^\d{1,2}:\d{2}$/.test(state.resetTime || "") ? state.resetTime : DEFAULT_RESET,
   });
   chrome.alarms.create("studypilot-maintenance", { periodInMinutes: 1 });
+  await registerBadge();
+  await refreshActiveTab();
   await syncNuclear();
   await syncLimitRules();
 });
 
 chrome.runtime.onStartup.addListener(() => {
+  void registerBadge();
+  void refreshActiveTab();
   void syncNuclear();
   void syncLimitRules();
 });
-chrome.tabs.onActivated.addListener(() => void syncDistractionVisit());
-chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
-  if (changeInfo.url || changeInfo.status === "complete") void syncDistractionVisit();
+
+chrome.permissions.onAdded.addListener(() => void registerBadge());
+
+chrome.tabs.onActivated.addListener(() => {
+  void refreshActiveTab();
+  void syncDistractionVisit();
 });
+chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
+  if (changeInfo.url || changeInfo.status === "complete") {
+    void refreshActiveTab();
+    void syncDistractionVisit();
+  }
+});
+chrome.windows.onFocusChanged.addListener(() => void refreshActiveTab());
+
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "nuclear-end") {
     clearNuclearRules().then(() => notify("Nuclear Mode complete", "Distracting sites are available again."));
   }
+  if (alarm.name === "studypilot-reset") {
+    void applyDailyReset();
+  }
   if (alarm.name === "studypilot-maintenance") {
     void syncNuclear();
-    void countActiveUse();
+    void refreshActiveTab();
+    void syncLimitRules();
     void syncDistractionVisit();
   }
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message?.type === "nuclear.start") {
-    beginNuclear(message.minutes).then(sendResponse);
+  const reply = (promise) => {
+    promise.then(sendResponse).catch(() => sendResponse(null));
     return true;
+  };
+  switch (message?.type) {
+    case "nuclear.start":
+      return reply(beginNuclear(message.minutes));
+    case "nuclear.status":
+      return reply(syncNuclear());
+    case "usage.report":
+      return reply(usageReport());
+    case "session.pair":
+      return reply(redeemPairingCode(message.code));
+    case "limit.tick":
+      return reply(tickForHost(message.host));
+    case "limits.set":
+      return reply(setLimit(message.host, message.minutes));
+    case "limits.remove":
+      return reply(removeLimit(message.host));
+    case "limits.snapshot":
+      return reply(limitSnapshot());
+    case "reset.set":
+      return reply(setResetTime(message.value));
+    case "strict.status":
+      return reply(strictStatus());
+    case "settings.changed":
+      return reply(Promise.all([registerBadge(), syncNuclear(), syncLimitRules()]).then(() => ({ ok: true })));
+    default:
+      return false;
   }
-  if (message?.type === "nuclear.status") {
-    syncNuclear().then(sendResponse);
-    return true;
-  }
-  if (message?.type === "usage.report") {
-    usageReport().then(sendResponse);
-    return true;
-  }
-  if (message?.type === "session.pair") {
-    redeemPairingCode(message.code).then(sendResponse);
-    return true;
-  }
-  if (message?.type === "settings.changed") {
-    Promise.all([syncNuclear(), syncLimitRules()]).then(() => sendResponse({ ok: true }));
-    return true;
-  }
-  return false;
 });
