@@ -23,6 +23,7 @@ const NAV = [
   { to: "/canvas", label: "Canvas" },
   { to: "/minitools", label: "Minitools" },
   { to: "/competitions", label: "Competitions" },
+  { to: "/settings", label: "Settings" },
 ] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
