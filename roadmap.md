@@ -19,5 +19,10 @@
   - [x] Export board to PDF at a chosen page size
   - [ ] Polish pass: multi-select, undo/redo
 
+- [x] Extension strict limits — instant block at zero, locked limits/reset time/toggle until reset, incognito warning
+- [x] Canvas page fix (fixed layer escaped to body, wheel zoom reattached)
+- [ ] Website settings page mirroring every extension setting (two-way sync)
+- [ ] Add exams from riteshprasad.in list to Competitions
+
 ## Backlog
 - [ ] Daily guardian email digest (PDF/summary mailed to a parent address)
