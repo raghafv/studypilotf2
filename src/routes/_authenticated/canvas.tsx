@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { CanvasWorkspace } from "@/components/canvas/CanvasWorkspace";
 
 export const Route = createFileRoute("/_authenticated/canvas")({
@@ -24,10 +25,12 @@ export const Route = createFileRoute("/_authenticated/canvas")({
 /** The canvas owns the viewport: the page itself never scrolls while it is open. */
 function CanvasPage() {
   const [top, setTop] = useState(73);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     const measure = () => setTop(document.querySelector("header")?.offsetHeight ?? 73);
     measure();
+    setMounted(true);
     window.addEventListener("resize", measure);
 
     const html = document.documentElement;
@@ -44,12 +47,16 @@ function CanvasPage() {
     };
   }, []);
 
-  return (
+  // Portal to <body>: the page wrapper's entrance animation leaves a transform
+  // behind, which would otherwise trap this fixed layer inside the content column.
+  if (!mounted) return null;
+  return createPortal(
     <div
-      className="fixed inset-x-0 bottom-0 z-[1] overflow-hidden px-3 pt-3 pb-3 sm:px-5"
+      className="fixed inset-x-0 bottom-0 z-10 overflow-hidden px-3 pt-3 pb-3 sm:px-5"
       style={{ top }}
     >
       <CanvasWorkspace />
-    </div>
+    </div>,
+    document.body,
   );
 }

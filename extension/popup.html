@@ -114,6 +114,12 @@
           <input id="limitMinutes" type="number" min="1" max="1440" placeholder="Minutes" aria-label="Daily minutes" />
           <button id="limitAdd" class="button">Add</button>
         </div>
+        <div>
+          <p class="eyebrow">Daily reset</p>
+          <p class="settings-copy">Limits refill at this time each day. Locked while any site is out of time.</p>
+          <div class="inline"><input id="resetTime" type="time" value="23:59" aria-label="Daily reset time" /><button id="resetSave" class="button">Set</button></div>
+        </div>
+        <div id="strictPanel" class="settings-copy"></div>
         <button id="settingsSave" class="button primary wide">Save settings</button>
       </section>
     </main>

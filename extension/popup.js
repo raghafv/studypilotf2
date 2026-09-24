@@ -118,8 +118,18 @@ async function syncSettingsFromProfile() {
   };
   const blockedSites = Array.isArray(prefs.blockedSites) ? prefs.blockedSites : DEFAULT_BLOCKED;
   const focusMode = ["off", "pause", "subtract"].includes(prefs.distractionMode) ? prefs.distractionMode : "pause";
-  const dailyLimits = prefs.dailySiteLimits && typeof prefs.dailySiteLimits === "object" ? prefs.dailySiteLimits : {};
-  await chrome.storage.local.set({ blockedSites, focusMode, dailyLimits, ...settings });
+  const remote = prefs.dailySiteLimits && typeof prefs.dailySiteLimits === "object" ? prefs.dailySiteLimits : {};
+  // Locked sites keep their local limit — the website cannot loosen them either.
+  const snap = await chrome.runtime.sendMessage({ type: "limits.snapshot" }).catch(() => null);
+  const locks = snap?.locks || {};
+  const local = (await chrome.storage.local.get({ dailyLimits: {} })).dailyLimits;
+  const dailyLimits = { ...remote };
+  Object.keys(locks).forEach((host) => { if (local[host]) dailyLimits[host] = Math.min(local[host], remote[host] || Infinity); });
+  const locked = Object.keys(locks).length > 0;
+  if (locked) settings.limitsEnabled = true;
+  const extra = {};
+  if (!locked && /^\d{1,2}:\d{2}$/.test(prefs.limitResetTime || "")) extra.resetTime = prefs.limitResetTime;
+  await chrome.storage.local.set({ blockedSites, focusMode, dailyLimits, ...settings, ...extra });
   chrome.runtime.sendMessage({ type: "settings.changed" });
 }
 function subjects() {
@@ -426,6 +436,18 @@ async function paintSettings() {
     list.append(chip);
   });
 
+  const snap = await chrome.runtime.sendMessage({ type: "limits.snapshot" }).catch(() => null);
+  const locks = snap?.locks || {};
+  const anyLock = Object.keys(locks).length > 0;
+  $("#resetTime").value = snap?.resetTime || "23:59";
+  $("#resetTime").disabled = anyLock;
+  $("#resetSave").disabled = anyLock;
+  $("#limitsEnabled").disabled = anyLock;
+  const strict = await chrome.runtime.sendMessage({ type: "strict.status" }).catch(() => null);
+  const notes = [];
+  if (anyLock) notes.push(`🔒 ${Object.keys(locks).join(", ")} locked until reset — limits and reset time can't change.`);
+  if (strict && !strict.incognito) notes.push("⚠️ Incognito is an escape hatch: open chrome://extensions → StudyPilot → Details → turn on “Allow in Incognito”.");
+  $("#strictPanel").textContent = notes.join(" ");
   const limits = $("#limitList");
   limits.innerHTML = "";
   const entries = Object.entries(state.dailyLimits);
@@ -446,10 +468,15 @@ async function paintSettings() {
     const remove = document.createElement("button");
     remove.textContent = "×";
     remove.title = `Remove ${host} limit`;
+    if (locks[host]) {
+      remove.textContent = "🔒";
+      remove.title = "Locked until the daily reset";
+      remove.disabled = true;
+    }
     remove.onclick = async () => {
-      const next = { ...state.dailyLimits };
-      delete next[host];
-      await chrome.storage.local.set({ dailyLimits: next });
+      const result = await chrome.runtime.sendMessage({ type: "limits.remove", host });
+      if (!result?.ok) toast("Locked until the daily reset");
+      else await persistSettings({ quiet: true });
       paintSettings();
     };
     row.append(name, amount, remove);
@@ -483,6 +510,7 @@ async function persistSettings({ quiet = false } = {}) {
     autoPauseDistractions: focusMode !== "off" && next.guardEnabled,
     dailySiteLimits: state.dailyLimits,
     extensionSettings: next,
+    limitResetTime: (await chrome.storage.local.get({ resetTime: "23:59" })).resetTime,
   };
   const saved = await patchProfile({ planner_prefs: prefs }).catch(() => null);
   if (saved === null) {
@@ -634,11 +662,21 @@ $("#limitAdd").onclick = async () => {
   const host = cleanHost($("#limitSite").value);
   const minutes = Math.min(1440, Math.max(1, Math.round(Number($("#limitMinutes").value) || 0)));
   if (!host || !minutes) return;
-  const state = await chrome.storage.local.get({ dailyLimits: {} });
-  await chrome.storage.local.set({ dailyLimits: { ...state.dailyLimits, [host]: minutes } });
+  const result = await chrome.runtime.sendMessage({ type: "limits.set", host, minutes });
+  if (!result?.ok) {
+    toast(result?.reason === "locked" ? "That site is locked until the daily reset" : "Could not set limit");
+    return;
+  }
+  await persistSettings({ quiet: true });
   $("#limitSite").value = "";
   $("#limitMinutes").value = "";
   paintSettings();
+};
+$("#resetSave").onclick = async () => {
+  const result = await chrome.runtime.sendMessage({ type: "reset.set", value: $("#resetTime").value });
+  if (!result?.ok) return toast(result?.reason === "locked" ? "Locked until the daily reset" : "Invalid time");
+  await persistSettings({ quiet: true });
+  toast("Daily reset updated");
 };
 $("#settingsSave").onclick = () => saveSettings().catch((error) => toast(error.message));
 $("#signOut").onclick = async () => {
