@@ -189,7 +189,7 @@ export function CanvasWorkspace() {
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, []);
+  }, [boardId]);
 
   function startPan(e: React.PointerEvent) {
     setSelected(null);
