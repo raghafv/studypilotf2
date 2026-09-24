@@ -556,3 +556,134 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       return false;
   }
 });
+
+/* ------------------------------------------------ account settings sync */
+
+async function authedFetch(path, options = {}, retry = true) {
+  const { authSession: session } = await chrome.storage.local.get("authSession");
+  if (!session?.access_token) return null;
+  const cfg = globalThis.STUDYPILOT_CONFIG;
+  const response = await fetch(`${cfg.url}${path}`, {
+    ...options,
+    headers: { apikey: cfg.publishableKey, Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json", ...(options.headers || {}) },
+  });
+  if (response.status === 401 && retry && session.refresh_token) {
+    const refreshed = await fetch(`${cfg.url}/auth/v1/token?grant_type=refresh_token`, {
+      method: "POST",
+      headers: { apikey: cfg.publishableKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: session.refresh_token }),
+    });
+    if (!refreshed.ok) return null;
+    await chrome.storage.local.set({ authSession: await refreshed.json() });
+    return authedFetch(path, options, false);
+  }
+  if (!response.ok) return null;
+  const text = await response.text();
+  return text ? JSON.parse(text) : true;
+}
+
+let pulling = false;
+/** Pull the account's settings (edited on the website) into the extension. */
+async function pullAccountSettings() {
+  if (pulling) return { ok: false };
+  pulling = true;
+  try {
+    const { authSession: session } = await chrome.storage.local.get("authSession");
+    if (!session?.user?.id) return { ok: false };
+    const id = encodeURIComponent(session.user.id);
+    const rows = await authedFetch(`/rest/v1/profiles?id=eq.${id}&select=planner_prefs`);
+    const prefs = rows?.[0]?.planner_prefs && typeof rows[0].planner_prefs === "object" ? rows[0].planner_prefs : null;
+    if (!prefs) return { ok: false };
+    const stored = prefs.extensionSettings && typeof prefs.extensionSettings === "object" ? prefs.extensionSettings : {};
+    const locks = await activeLocks();
+    const locked = Object.keys(locks).length > 0;
+    const settings = {
+      guardEnabled: stored.guardEnabled !== false,
+      notificationsEnabled: stored.notificationsEnabled !== false,
+      limitsEnabled: locked ? true : stored.limitsEnabled !== false,
+      nuclearEnabled: stored.nuclearEnabled !== false,
+    };
+    const remote = prefs.dailySiteLimits && typeof prefs.dailySiteLimits === "object" ? prefs.dailySiteLimits : {};
+    const { dailyLimits: local = {} } = await chrome.storage.local.get({ dailyLimits: {} });
+    const dailyLimits = { ...remote };
+    // A locked site can never be loosened or removed from the website either.
+    Object.keys(locks).forEach((host) => {
+      if (local[host]) dailyLimits[host] = Math.min(Number(local[host]), Number(remote[host]) || Infinity);
+    });
+    const next = {
+      ...settings,
+      dailyLimits,
+      blockedSites: Array.isArray(prefs.blockedSites) ? prefs.blockedSites : DEFAULT_BLOCKED,
+      focusMode: ["off", "pause", "subtract"].includes(prefs.distractionMode) ? prefs.distractionMode : "pause",
+    };
+    if (!locked && /^\d{1,2}:\d{2}$/.test(prefs.limitResetTime || "")) next.resetTime = prefs.limitResetTime;
+    await chrome.storage.local.set(next);
+    await Promise.all([registerBadge(), syncLimitRules()]);
+    await pushExtensionStatus(prefs);
+    return { ok: true };
+  } finally {
+    pulling = false;
+  }
+}
+
+/** Tell the website which limits are locked and that protection is alive. */
+async function pushExtensionStatus(prefs) {
+  const { authSession: session } = await chrome.storage.local.get("authSession");
+  if (!session?.user?.id || !prefs) return;
+  const locks = await activeLocks();
+  const [incognito] = await Promise.all([
+    new Promise((resolve) => chrome.extension.isAllowedIncognitoAccess((value) => resolve(Boolean(value)))),
+  ]);
+  const prev = prefs.extensionStatus || {};
+  const status = { locks, incognito, version: chrome.runtime.getManifest().version, seenAt: Date.now() };
+  const sameLocks = JSON.stringify(prev.locks || {}) === JSON.stringify(locks) && prev.incognito === incognito;
+  if (sameLocks && Date.now() - Number(prev.seenAt || 0) < 4 * 60_000) return;
+  await authedFetch(`/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}`, {
+    method: "PATCH",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({ planner_prefs: { ...prefs, extensionStatus: status } }),
+  });
+}
+
+/* ----------------------------------------------- tamper resistance */
+
+// Chrome never lets an extension block its own removal. What we can do:
+// report the removal to the account (the dashboard shows it) and land the
+// user on a page that makes them own the decision.
+async function armUninstallTrap() {
+  const { authSession: session } = await chrome.storage.local.get("authSession");
+  const base = `${globalThis.STUDYPILOT_CONFIG.appOrigin}/extension-removed`;
+  const url = session?.user?.id ? `${base}?u=${encodeURIComponent(session.user.id)}` : base;
+  try { chrome.runtime.setUninstallURL(url); } catch { /* ignore */ }
+}
+
+// Chrome's own extensions page is where removal happens. During a lock or
+// Nuclear Mode we close it straight away.
+async function guardExtensionsPage(tabId, url) {
+  if (!url || !/^(chrome|edge|brave):\/\/(extensions|settings\/extensions)/.test(url)) return;
+  const locks = await activeLocks();
+  const { nuclearUntil = 0, strictGuard = true } = await chrome.storage.local.get({ nuclearUntil: 0, strictGuard: true });
+  const hardLocked = Object.keys(locks).length > 0 || nuclearUntil > Date.now();
+  if (!hardLocked || !strictGuard) return;
+  try {
+    await chrome.tabs.update(tabId, { url: chrome.runtime.getURL("blocked.html") + "?reason=extensions" });
+  } catch { /* ignore */ }
+  notify("Locked for now", "Extension settings are closed while a limit or Nuclear Mode is active.");
+}
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  void guardExtensionsPage(tabId, changeInfo.url || tab.pendingUrl || tab.url);
+});
+chrome.tabs.onCreated.addListener((tab) => void guardExtensionsPage(tab.id, tab.pendingUrl || tab.url));
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === "studypilot-maintenance") void pullAccountSettings();
+});
+chrome.runtime.onStartup.addListener(() => { void armUninstallTrap(); void pullAccountSettings(); });
+chrome.runtime.onInstalled.addListener(() => { void armUninstallTrap(); void pullAccountSettings(); });
+chrome.storage.onChanged.addListener((changes) => { if (changes.authSession) void armUninstallTrap(); });
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type !== "settings.pull") return false;
+  pullAccountSettings().then(sendResponse).catch(() => sendResponse(null));
+  return true;
+});
