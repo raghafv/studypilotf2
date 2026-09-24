@@ -1,101 +1,145 @@
 /**
  * StudyPilot on-page countdown.
  *
- * Shows a small draggable card on sites that have a daily limit. It drifts from
- * calm blue to red as the allowance runs out — slowly enough that the change is
- * felt rather than noticed. When the budget hits zero the background service
- * worker blocks the site immediately.
+ * A small glass card on every site with a daily limit, showing hours, minutes
+ * and seconds left. Drag it anywhere; tap the dot to collapse it to a tiny
+ * orb and tap again to expand. Its colour drifts from blue (full allowance)
+ * to red (last ~7%) so slowly you never quite see it change.
  */
 (() => {
-  if (window.top !== window || document.getElementById("studypilot-limit-badge")) return;
+  if (window.top !== window || document.getElementById("studypilot-limit-host")) return;
 
   const HOST = location.hostname.replace(/^www\./, "");
+  const PREF_KEY = "badgePrefs";
   let remaining = 0;
   let allowed = 1;
-  let node = null;
-  let label = null;
-  let ticking = null;
+  let host = null;
+  let root = null;
+  let prefs = { x: null, y: null, collapsed: false };
+
+  const CSS = `
+    :host { all: initial; }
+    .card {
+      position: fixed; z-index: 2147483647; display: flex; align-items: center; gap: 10px;
+      padding: 9px 14px 9px 10px; border-radius: 16px; color: #fff; cursor: grab; user-select: none;
+      font: 600 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+      -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+      border: 1px solid rgba(255,255,255,.18);
+      transition: background 20s linear, box-shadow 20s linear, border-radius .35s cubic-bezier(.2,.8,.2,1),
+        padding .35s cubic-bezier(.2,.8,.2,1), width .35s, height .35s;
+      touch-action: none;
+    }
+    .card.dragging { cursor: grabbing; transition: background 20s linear, box-shadow 20s linear; }
+    .dot {
+      width: 22px; height: 22px; border-radius: 50%; flex: none; cursor: pointer;
+      background: rgba(255,255,255,.22); display: grid; place-items: center;
+      transition: transform .2s;
+    }
+    .dot:hover { transform: scale(1.08); }
+    .dot::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .45; } }
+    .body { display: flex; flex-direction: column; gap: 4px; overflow: hidden; white-space: nowrap; }
+    .time { font-variant-numeric: tabular-nums; font-size: 17px; letter-spacing: .02em; display: flex; gap: 3px; align-items: baseline; }
+    .time small { font-size: 10px; opacity: .7; font-weight: 500; margin-right: 4px; }
+    .tag { font-size: 10.5px; font-weight: 500; opacity: .72; letter-spacing: .02em; }
+    .card.collapsed { padding: 5px; border-radius: 999px; gap: 0; }
+    .card.collapsed .body { display: none; }
+  `;
+
+  function colour() {
+    const fraction = Math.max(0, Math.min(1, remaining / Math.max(1, allowed)));
+    // Full blue at 100%, fully red once only ~7.5% is left.
+    const t = Math.max(0, Math.min(1, (fraction - 0.075) / 0.925));
+    const hue = 2 + t * 212;
+    return {
+      bg: `linear-gradient(135deg, hsla(${hue}, 80%, 50%, .9), hsla(${hue - 8}, 78%, 38%, .92))`,
+      shadow: `0 12px 34px hsla(${hue}, 80%, 22%, .38), inset 0 1px 0 rgba(255,255,255,.2)`,
+    };
+  }
 
   function paint() {
-    if (!node) return;
+    if (!root) return;
     const left = Math.max(0, Math.round(remaining));
-    const hours = Math.floor(left / 3600);
-    const minutes = Math.floor(left / 60) % 60;
-    const seconds = left % 60;
-    label.textContent = hours
-      ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
-      : `${minutes}:${String(seconds).padStart(2, "0")}`;
+    const h = Math.floor(left / 3600);
+    const m = Math.floor(left / 60) % 60;
+    const s = left % 60;
+    const pad = (v) => String(v).padStart(2, "0");
+    root.querySelector(".time").innerHTML =
+      `${h ? `${h}<small>h</small>` : ""}${pad(m)}<small>m</small>${pad(s)}<small>s</small>`;
+    const card = root.querySelector(".card");
+    const { bg, shadow } = colour();
+    card.style.background = bg;
+    card.style.boxShadow = shadow;
+    card.title = `${h}h ${m}m ${s}s left on ${HOST} today`;
+  }
 
-    // 1 = full budget (blue 212°) … 0 = spent (red 2°)
-    const fraction = Math.max(0, Math.min(1, remaining / Math.max(1, allowed)));
-    const eased = Math.pow(fraction, 0.7);
-    const hue = 2 + eased * 210;
-    node.style.background = `hsla(${hue}, 82%, 46%, 0.92)`;
-    node.style.boxShadow = `0 10px 30px hsla(${hue}, 82%, 26%, 0.35)`;
+  function place(card) {
+    if (prefs.x == null) {
+      Object.assign(card.style, { right: "20px", bottom: "20px", left: "auto", top: "auto" });
+      return;
+    }
+    const x = Math.max(4, Math.min(window.innerWidth - card.offsetWidth - 4, prefs.x));
+    const y = Math.max(4, Math.min(window.innerHeight - card.offsetHeight - 4, prefs.y));
+    Object.assign(card.style, { left: `${x}px`, top: `${y}px`, right: "auto", bottom: "auto" });
+  }
+
+  function savePrefs() {
+    try { chrome.storage.local.set({ [PREF_KEY]: prefs }); } catch { /* context gone */ }
   }
 
   function mount() {
-    if (node) return;
-    node = document.createElement("div");
-    node.id = "studypilot-limit-badge";
-    node.setAttribute("aria-live", "off");
-    Object.assign(node.style, {
-      position: "fixed",
-      right: "18px",
-      bottom: "18px",
-      zIndex: "2147483647",
-      display: "flex",
-      alignItems: "center",
-      gap: "8px",
-      padding: "8px 12px",
-      borderRadius: "14px",
-      color: "#fff",
-      font: "600 13px/1.1 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-      letterSpacing: "0.01em",
-      cursor: "grab",
-      userSelect: "none",
-      transition: "background 6s linear, box-shadow 6s linear",
-      backdropFilter: "blur(6px)",
-    });
-    const dot = document.createElement("span");
-    Object.assign(dot.style, {
-      width: "7px",
-      height: "7px",
-      borderRadius: "50%",
-      background: "rgba(255,255,255,.85)",
-    });
-    label = document.createElement("span");
-    const tag = document.createElement("small");
-    tag.textContent = "left here";
-    Object.assign(tag.style, { opacity: ".72", fontWeight: "500", fontSize: "11px" });
-    node.append(dot, label, tag);
-    document.documentElement.append(node);
-    makeDraggable(node);
+    if (host) return;
+    host = document.createElement("div");
+    host.id = "studypilot-limit-host";
+    root = host.attachShadow({ mode: "closed" });
+    root.innerHTML = `<style>${CSS}</style>
+      <div class="card${prefs.collapsed ? " collapsed" : ""}" role="timer" aria-label="Time left on this site">
+        <div class="dot" title="Collapse / expand"></div>
+        <div class="body"><div class="time"></div><div class="tag">left on ${HOST}</div></div>
+      </div>`;
+    document.documentElement.append(host);
+    const card = root.querySelector(".card");
+    const dot = root.querySelector(".dot");
+    place(card);
+    wire(card, dot);
   }
 
   function unmount() {
-    node?.remove();
-    node = null;
+    host?.remove();
+    host = null;
+    root = null;
   }
 
-  function makeDraggable(element) {
+  function wire(card, dot) {
     let origin = null;
-    element.addEventListener("pointerdown", (event) => {
-      const rect = element.getBoundingClientRect();
-      origin = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-      element.setPointerCapture(event.pointerId);
-      element.style.cursor = "grabbing";
+    let moved = false;
+    card.addEventListener("pointerdown", (event) => {
+      const rect = card.getBoundingClientRect();
+      origin = { dx: event.clientX - rect.left, dy: event.clientY - rect.top, sx: event.clientX, sy: event.clientY };
+      moved = false;
+      card.setPointerCapture(event.pointerId);
     });
-    element.addEventListener("pointermove", (event) => {
+    card.addEventListener("pointermove", (event) => {
       if (!origin) return;
-      const x = Math.max(4, Math.min(window.innerWidth - element.offsetWidth - 4, event.clientX - origin.x));
-      const y = Math.max(4, Math.min(window.innerHeight - element.offsetHeight - 4, event.clientY - origin.y));
-      Object.assign(element.style, { left: `${x}px`, top: `${y}px`, right: "auto", bottom: "auto" });
+      if (!moved && Math.hypot(event.clientX - origin.sx, event.clientY - origin.sy) < 4) return;
+      moved = true;
+      card.classList.add("dragging");
+      prefs.x = event.clientX - origin.dx;
+      prefs.y = event.clientY - origin.dy;
+      place(card);
     });
-    element.addEventListener("pointerup", () => {
+    card.addEventListener("pointerup", (event) => {
+      card.classList.remove("dragging");
+      const onDot = event.composedPath().includes(dot);
+      if (!moved && (onDot || prefs.collapsed)) {
+        prefs.collapsed = !prefs.collapsed;
+        card.classList.toggle("collapsed", prefs.collapsed);
+        requestAnimationFrame(() => place(card));
+      }
       origin = null;
-      element.style.cursor = "grab";
+      savePrefs();
     });
+    window.addEventListener("resize", () => place(card));
   }
 
   async function sync() {
@@ -115,13 +159,22 @@
     paint();
   }
 
-  ticking = setInterval(() => {
-    if (!node) return;
+  const ticking = setInterval(() => {
+    if (!root || document.hidden) return;
     remaining = Math.max(0, remaining - 1);
     paint();
+    if (remaining <= 0) void sync();
   }, 1000);
+  const polling = setInterval(() => void sync(), 5000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) void sync(); });
+  window.addEventListener("pagehide", () => { clearInterval(ticking); clearInterval(polling); });
 
-  setInterval(() => void sync(), 5000);
-  void sync();
-  window.addEventListener("pagehide", () => clearInterval(ticking));
+  try {
+    chrome.storage.local.get({ [PREF_KEY]: prefs }, (stored) => {
+      prefs = { ...prefs, ...(stored?.[PREF_KEY] || {}) };
+      void sync();
+    });
+  } catch {
+    void sync();
+  }
 })();
