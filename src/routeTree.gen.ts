@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as ConnectExtensionRouteImport } from './routes/connect-extension'
+import { Route as ExtensionRemovedRouteImport } from './routes/extension-removed'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
@@ -22,6 +23,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedHabitsRouteImport } from './routes/_authenticated/habits'
 import { Route as AuthenticatedMinitoolsRouteImport } from './routes/_authenticated/minitools'
 import { Route as AuthenticatedPlannerRouteImport } from './routes/_authenticated/planner'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedTrackRouteImport } from './routes/_authenticated/track'
 import { Route as ApiPublicExtensionPairRouteImport } from './routes/api/public/extension-pair'
 
@@ -37,6 +39,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const ConnectExtensionRoute = ConnectExtensionRouteImport.update({
   id: '/connect-extension',
   path: '/connect-extension',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ExtensionRemovedRoute = ExtensionRemovedRouteImport.update({
+  id: '/extension-removed',
+  path: '/extension-removed',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -90,6 +97,11 @@ const AuthenticatedPlannerRoute = AuthenticatedPlannerRouteImport.update({
   path: '/planner',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedTrackRoute = AuthenticatedTrackRouteImport.update({
   id: '/track',
   path: '/track',
@@ -104,6 +116,7 @@ const ApiPublicExtensionPairRoute = ApiPublicExtensionPairRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/connect-extension': typeof ConnectExtensionRoute
+  '/extension-removed': typeof ExtensionRemovedRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/account': typeof AuthenticatedAccountRoute
@@ -114,12 +127,14 @@ export interface FileRoutesByFullPath {
   '/habits': typeof AuthenticatedHabitsRoute
   '/minitools': typeof AuthenticatedMinitoolsRoute
   '/planner': typeof AuthenticatedPlannerRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/track': typeof AuthenticatedTrackRoute
   '/api/public/extension-pair': typeof ApiPublicExtensionPairRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/connect-extension': typeof ConnectExtensionRoute
+  '/extension-removed': typeof ExtensionRemovedRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/account': typeof AuthenticatedAccountRoute
@@ -130,6 +145,7 @@ export interface FileRoutesByTo {
   '/habits': typeof AuthenticatedHabitsRoute
   '/minitools': typeof AuthenticatedMinitoolsRoute
   '/planner': typeof AuthenticatedPlannerRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/track': typeof AuthenticatedTrackRoute
   '/api/public/extension-pair': typeof ApiPublicExtensionPairRoute
 }
@@ -138,6 +154,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/connect-extension': typeof ConnectExtensionRoute
+  '/extension-removed': typeof ExtensionRemovedRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
@@ -148,6 +165,7 @@ export interface FileRoutesById {
   '/_authenticated/habits': typeof AuthenticatedHabitsRoute
   '/_authenticated/minitools': typeof AuthenticatedMinitoolsRoute
   '/_authenticated/planner': typeof AuthenticatedPlannerRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/track': typeof AuthenticatedTrackRoute
   '/api/public/extension-pair': typeof ApiPublicExtensionPairRoute
 }
@@ -156,6 +174,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/connect-extension'
+    | '/extension-removed'
     | '/reset-password'
     | '/sitemap.xml'
     | '/account'
@@ -166,12 +185,14 @@ export interface FileRouteTypes {
     | '/habits'
     | '/minitools'
     | '/planner'
+    | '/settings'
     | '/track'
     | '/api/public/extension-pair'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/connect-extension'
+    | '/extension-removed'
     | '/reset-password'
     | '/sitemap.xml'
     | '/account'
@@ -182,6 +203,7 @@ export interface FileRouteTypes {
     | '/habits'
     | '/minitools'
     | '/planner'
+    | '/settings'
     | '/track'
     | '/api/public/extension-pair'
   id:
@@ -189,6 +211,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/connect-extension'
+    | '/extension-removed'
     | '/reset-password'
     | '/sitemap.xml'
     | '/_authenticated/account'
@@ -199,6 +222,7 @@ export interface FileRouteTypes {
     | '/_authenticated/habits'
     | '/_authenticated/minitools'
     | '/_authenticated/planner'
+    | '/_authenticated/settings'
     | '/_authenticated/track'
     | '/api/public/extension-pair'
   fileRoutesById: FileRoutesById
@@ -207,6 +231,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   ConnectExtensionRoute: typeof ConnectExtensionRoute
+  ExtensionRemovedRoute: typeof ExtensionRemovedRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiPublicExtensionPairRoute: typeof ApiPublicExtensionPairRoute
@@ -233,6 +258,13 @@ declare module '@tanstack/react-router' {
       path: '/connect-extension'
       fullPath: '/connect-extension'
       preLoaderRoute: typeof ConnectExtensionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/extension-removed': {
+      id: '/extension-removed'
+      path: '/extension-removed'
+      fullPath: '/extension-removed'
+      preLoaderRoute: typeof ExtensionRemovedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -305,6 +337,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlannerRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/track': {
       id: '/_authenticated/track'
       path: '/track'
@@ -331,6 +370,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHabitsRoute: typeof AuthenticatedHabitsRoute
   AuthenticatedMinitoolsRoute: typeof AuthenticatedMinitoolsRoute
   AuthenticatedPlannerRoute: typeof AuthenticatedPlannerRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedTrackRoute: typeof AuthenticatedTrackRoute
 }
 
@@ -343,6 +383,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHabitsRoute: AuthenticatedHabitsRoute,
   AuthenticatedMinitoolsRoute: AuthenticatedMinitoolsRoute,
   AuthenticatedPlannerRoute: AuthenticatedPlannerRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedTrackRoute: AuthenticatedTrackRoute,
 }
 
@@ -353,6 +394,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   ConnectExtensionRoute: ConnectExtensionRoute,
+  ExtensionRemovedRoute: ExtensionRemovedRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiPublicExtensionPairRoute: ApiPublicExtensionPairRoute,
