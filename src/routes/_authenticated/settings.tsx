@@ -48,18 +48,18 @@ function SettingsPage() {
     return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Prefs) : {};
   }, [profile?.planner_prefs]);
 
-  const stored = (prefs.extensionSettings ?? {}) as Partial<Toggles>;
+  const stored = (prefs["extensionSettings"] ?? {}) as Partial<Toggles>;
   const toggles: Toggles = {
     guardEnabled: stored.guardEnabled !== false,
     notificationsEnabled: stored.notificationsEnabled !== false,
     limitsEnabled: stored.limitsEnabled !== false,
     nuclearEnabled: stored.nuclearEnabled !== false,
   };
-  const blocked = Array.isArray(prefs.blockedSites) ? (prefs.blockedSites as string[]) : DEFAULT_BLOCKED_SITES;
-  const limits = (prefs.dailySiteLimits && typeof prefs.dailySiteLimits === "object" ? prefs.dailySiteLimits : {}) as Record<string, number>;
-  const mode = (["off", "pause", "subtract"].includes(String(prefs.distractionMode)) ? prefs.distractionMode : "pause") as string;
-  const resetTime = /^\d{1,2}:\d{2}$/.test(String(prefs.limitResetTime ?? "")) ? String(prefs.limitResetTime) : "23:59";
-  const status = (prefs.extensionStatus ?? {}) as Status;
+  const blocked = Array.isArray(prefs["blockedSites"]) ? (prefs["blockedSites"] as string[]) : DEFAULT_BLOCKED_SITES;
+  const limits = (prefs["dailySiteLimits"] && typeof prefs["dailySiteLimits"] === "object" ? prefs["dailySiteLimits"] : {}) as Record<string, number>;
+  const mode = (["off", "pause", "subtract"].includes(String(prefs["distractionMode"])) ? prefs["distractionMode"] : "pause") as string;
+  const resetTime = /^\d{1,2}:\d{2}$/.test(String(prefs["limitResetTime"] ?? "")) ? String(prefs["limitResetTime"]) : "23:59";
+  const status = (prefs["extensionStatus"] ?? {}) as Status;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 15000);
@@ -100,14 +100,14 @@ function SettingsPage() {
   function addLimit() {
     const host = clean(limitHost);
     const minutes = Math.round(Number(limitMinutes));
-    if (!host || !minutes || minutes < 1) return toast.error("Enter a site and minutes.");
-    if (locks[host] && minutes > (limits[host] ?? 0)) return toast.error(`${host} is locked until your reset.`);
+    if (!host || !minutes || minutes < 1) { toast.error("Enter a site and minutes."); return; }
+    if (locks[host] && minutes > (limits[host] ?? 0)) { toast.error(`${host} is locked until your reset.`); return; }
     save({ dailySiteLimits: { ...limits, [host]: Math.min(24 * 60, minutes) } });
     setLimitHost("");
   }
 
   function removeLimit(host: string) {
-    if (locks[host]) return toast.error(`${host} is locked until your reset.`);
+    if (locks[host]) { toast.error(`${host} is locked until your reset.`); return; }
     const next = { ...limits };
     delete next[host];
     save({ dailySiteLimits: next }, "Limit removed");
