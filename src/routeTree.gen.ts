@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as ConnectExtensionRouteImport } from './routes/connect-extension'
 import { Route as ExtensionRemovedRouteImport } from './routes/extension-removed'
+import { Route as FreeStudyScheduleGeneratorRouteImport } from './routes/free-study-schedule-generator'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
@@ -46,6 +47,12 @@ const ExtensionRemovedRoute = ExtensionRemovedRouteImport.update({
   path: '/extension-removed',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FreeStudyScheduleGeneratorRoute =
+  FreeStudyScheduleGeneratorRouteImport.update({
+    id: '/free-study-schedule-generator',
+    path: '/free-study-schedule-generator',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -117,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/connect-extension': typeof ConnectExtensionRoute
   '/extension-removed': typeof ExtensionRemovedRoute
+  '/free-study-schedule-generator': typeof FreeStudyScheduleGeneratorRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/account': typeof AuthenticatedAccountRoute
@@ -135,6 +143,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/connect-extension': typeof ConnectExtensionRoute
   '/extension-removed': typeof ExtensionRemovedRoute
+  '/free-study-schedule-generator': typeof FreeStudyScheduleGeneratorRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/account': typeof AuthenticatedAccountRoute
@@ -155,6 +164,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/connect-extension': typeof ConnectExtensionRoute
   '/extension-removed': typeof ExtensionRemovedRoute
+  '/free-study-schedule-generator': typeof FreeStudyScheduleGeneratorRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
@@ -175,6 +185,7 @@ export interface FileRouteTypes {
     | '/'
     | '/connect-extension'
     | '/extension-removed'
+    | '/free-study-schedule-generator'
     | '/reset-password'
     | '/sitemap.xml'
     | '/account'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/'
     | '/connect-extension'
     | '/extension-removed'
+    | '/free-study-schedule-generator'
     | '/reset-password'
     | '/sitemap.xml'
     | '/account'
@@ -212,6 +224,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/connect-extension'
     | '/extension-removed'
+    | '/free-study-schedule-generator'
     | '/reset-password'
     | '/sitemap.xml'
     | '/_authenticated/account'
@@ -232,6 +245,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   ConnectExtensionRoute: typeof ConnectExtensionRoute
   ExtensionRemovedRoute: typeof ExtensionRemovedRoute
+  FreeStudyScheduleGeneratorRoute: typeof FreeStudyScheduleGeneratorRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiPublicExtensionPairRoute: typeof ApiPublicExtensionPairRoute
@@ -265,6 +279,13 @@ declare module '@tanstack/react-router' {
       path: '/extension-removed'
       fullPath: '/extension-removed'
       preLoaderRoute: typeof ExtensionRemovedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/free-study-schedule-generator': {
+      id: '/free-study-schedule-generator'
+      path: '/free-study-schedule-generator'
+      fullPath: '/free-study-schedule-generator'
+      preLoaderRoute: typeof FreeStudyScheduleGeneratorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -395,6 +416,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   ConnectExtensionRoute: ConnectExtensionRoute,
   ExtensionRemovedRoute: ExtensionRemovedRoute,
+  FreeStudyScheduleGeneratorRoute: FreeStudyScheduleGeneratorRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiPublicExtensionPairRoute: ApiPublicExtensionPairRoute,
