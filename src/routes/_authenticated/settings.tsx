@@ -100,14 +100,14 @@ function SettingsPage() {
   function addLimit() {
     const host = clean(limitHost);
     const minutes = Math.round(Number(limitMinutes));
-    if (!host || !minutes || minutes < 1) return toast.error("Enter a site and minutes.");
-    if (locks[host] && minutes > (limits[host] ?? 0)) return toast.error(`${host} is locked until your reset.`);
+    if (!host || !minutes || minutes < 1) { toast.error("Enter a site and minutes."); return; }
+    if (locks[host] && minutes > (limits[host] ?? 0)) { toast.error(`${host} is locked until your reset.`); return; }
     save({ dailySiteLimits: { ...limits, [host]: Math.min(24 * 60, minutes) } });
     setLimitHost("");
   }
 
   function removeLimit(host: string) {
-    if (locks[host]) return toast.error(`${host} is locked until your reset.`);
+    if (locks[host]) { toast.error(`${host} is locked until your reset.`); return; }
     const next = { ...limits };
     delete next[host];
     save({ dailySiteLimits: next }, "Limit removed");
