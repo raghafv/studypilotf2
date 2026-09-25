@@ -80,6 +80,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "google-site-verification", content: "8p_pbO4DgxRLUD78tH4zRFBQmGkpC6kXbTh51gx4t5g" },
       { title: "StudyPilot — AI study planner for exam season" },
       {
         name: "description",
