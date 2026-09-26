@@ -2,6 +2,7 @@ const APP_SOURCE = "studypilot-app";
 const EXT_SOURCE = "studypilot-focus-extension";
 
 window.addEventListener("message", (event) => {
+  if (event.origin !== window.location.origin) return;
   if (event.source !== window || event.data?.source !== APP_SOURCE) return;
 
   if (event.data.type === "hello") {

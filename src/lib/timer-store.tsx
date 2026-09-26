@@ -427,6 +427,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     };
 
     const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
       if (event.source !== window || event.data?.source !== "studypilot-focus-extension") return;
       if (typeof event.data?.distracting !== "boolean") return;
       const distracting = event.data.distracting === true;
