@@ -18,11 +18,11 @@ export const Route = createFileRoute("/")({
         property: "og:description",
         content: "Upload your datesheet, rate your chapters and get a day-by-day study plan. Plus assignment tracking and a full competitive exam map.",
       },
-      { property: "og:url", content: "https://zenithmvp1.lovable.app/" },
+      { property: "og:url", content: "https://studypilotf2.lovable.app/" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "https://zenithmvp1.lovable.app/" }],
+    links: [{ rel: "canonical", href: "https://studypilotf2.lovable.app/" }],
     scripts: [
       {
         type: "application/ld+json",
@@ -31,18 +31,18 @@ export const Route = createFileRoute("/")({
           "@graph": [
             {
               "@type": "Organization",
-              "@id": "https://zenithmvp1.lovable.app/#organization",
+              "@id": "https://studypilotf2.lovable.app/#organization",
               name: "StudyPilot",
-              url: "https://zenithmvp1.lovable.app/",
+              url: "https://studypilotf2.lovable.app/",
             },
             {
               "@type": "WebSite",
-              "@id": "https://zenithmvp1.lovable.app/#website",
+              "@id": "https://studypilotf2.lovable.app/#website",
               name: "StudyPilot",
-              url: "https://zenithmvp1.lovable.app/",
+              url: "https://studypilotf2.lovable.app/",
               description:
                 "AI study planner that turns your datesheet and syllabus into a day-by-day plan, with assignment tracking and a competitive exam map.",
-              publisher: { "@id": "https://zenithmvp1.lovable.app/#organization" },
+              publisher: { "@id": "https://studypilotf2.lovable.app/#organization" },
             },
           ],
         }),
