@@ -603,6 +603,9 @@ async function pullAccountSettings() {
       limitsEnabled: locked ? true : stored.limitsEnabled !== false,
       nuclearEnabled: stored.nuclearEnabled !== false,
     };
+    const { nuclearUntil: nu = 0, blockedSites: localSites = DEFAULT_BLOCKED } = await chrome.storage.local.get({ nuclearUntil: 0, blockedSites: DEFAULT_BLOCKED });
+    const nuclearLive = nu > Date.now();
+    if (nuclearLive) settings.nuclearEnabled = true;
     const remote = prefs.dailySiteLimits && typeof prefs.dailySiteLimits === "object" ? prefs.dailySiteLimits : {};
     const { dailyLimits: local = {} } = await chrome.storage.local.get({ dailyLimits: {} });
     const dailyLimits = { ...remote };
@@ -613,7 +616,10 @@ async function pullAccountSettings() {
     const next = {
       ...settings,
       dailyLimits,
-      blockedSites: Array.isArray(prefs.blockedSites) ? prefs.blockedSites : DEFAULT_BLOCKED,
+      blockedSites: (() => {
+        const list = Array.isArray(prefs.blockedSites) ? prefs.blockedSites : DEFAULT_BLOCKED;
+        return nuclearLive ? [...new Set([...localSites, ...list])] : list;
+      })(),
       focusMode: ["off", "pause", "subtract"].includes(prefs.distractionMode) ? prefs.distractionMode : "pause",
     };
     if (!locked && /^\d{1,2}:\d{2}$/.test(prefs.limitResetTime || "")) next.resetTime = prefs.limitResetTime;
@@ -635,8 +641,9 @@ async function pushExtensionStatus(prefs) {
     new Promise((resolve) => chrome.extension.isAllowedIncognitoAccess((value) => resolve(Boolean(value)))),
   ]);
   const prev = prefs.extensionStatus || {};
-  const status = { locks, incognito, version: chrome.runtime.getManifest().version, seenAt: Date.now() };
-  const sameLocks = JSON.stringify(prev.locks || {}) === JSON.stringify(locks) && prev.incognito === incognito;
+  const { nuclearUntil: nuclearNow = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
+  const status = { locks, incognito, nuclearUntil: nuclearNow > Date.now() ? nuclearNow : 0, version: chrome.runtime.getManifest().version, seenAt: Date.now() };
+  const sameLocks = JSON.stringify(prev.locks || {}) === JSON.stringify(locks) && prev.incognito === incognito && Number(prev.nuclearUntil || 0) === status.nuclearUntil;
   if (sameLocks && Date.now() - Number(prev.seenAt || 0) < 4 * 60_000) return;
   await authedFetch(`/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}`, {
     method: "PATCH",
@@ -686,4 +693,21 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type !== "settings.pull") return false;
   pullAccountSettings().then(sendResponse).catch(() => sendResponse(null));
   return true;
+});
+
+/* ---------------------------------- nuclear lock: settings can't loosen it */
+let nuclearSnapshot = null;
+chrome.storage.onChanged.addListener(async (changes, area) => {
+  if (area !== "local") return;
+  const { nuclearUntil = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
+  if (nuclearUntil <= Date.now()) { nuclearSnapshot = null; return; }
+  if (changes.blockedSites) {
+    const before = changes.blockedSites.oldValue || [];
+    const after = changes.blockedSites.newValue || [];
+    const missing = before.filter((h) => !after.includes(h));
+    if (missing.length) await chrome.storage.local.set({ blockedSites: [...new Set([...after, ...missing])] });
+  }
+  if (changes.nuclearEnabled && changes.nuclearEnabled.newValue === false) {
+    await chrome.storage.local.set({ nuclearEnabled: true });
+  }
 });

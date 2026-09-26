@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { createPairingCode } from "@/lib/extension-pairing.functions";
 import { AuthPanel } from "@/components/AuthPanel";
@@ -39,6 +39,7 @@ function ConnectExtension() {
   const [phase, setPhase] = useState<Phase>("checking");
   const [email, setEmail] = useState<string | null>(null);
   const createPairing = useServerFn(createPairingCode);
+  const doneRef = useRef(false);
 
 
 
@@ -50,6 +51,7 @@ function ConnectExtension() {
       return;
     }
     setEmail(session.user.email ?? null);
+    if (doneRef.current) return;
     setPhase("handing-off");
 
     let pairing: { code: string };
@@ -67,8 +69,11 @@ function ConnectExtension() {
       const payload = event.data as { source?: string; type?: string; ok?: boolean };
       if (event.source !== window || payload?.source !== EXT_SOURCE) return;
       if (payload.type === "session-result") {
+        if (answered && !payload.ok) return;
         answered = true;
-        setPhase(payload.ok ? "done" : "no-extension");
+        window.clearTimeout(retry);
+        if (payload.ok) doneRef.current = true;
+        setPhase((prev) => (prev === "done" ? "done" : payload.ok ? "done" : "no-extension"));
       }
     };
     window.addEventListener("message", onMessage);
@@ -84,8 +89,8 @@ function ConnectExtension() {
     send();
     const retry = window.setTimeout(send, 600);
     const verdict = window.setTimeout(() => {
-      if (!answered) setPhase("no-extension");
-    }, 2500);
+      if (!answered) setPhase((prev) => (prev === "done" ? "done" : "no-extension"));
+    }, 8000);
 
     return () => {
       window.removeEventListener("message", onMessage);

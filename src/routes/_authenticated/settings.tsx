@@ -22,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/settings")({
 
 type Prefs = Record<string, unknown>;
 type Toggles = { guardEnabled: boolean; notificationsEnabled: boolean; limitsEnabled: boolean; nuclearEnabled: boolean };
-type Status = { locks?: Record<string, number>; incognito?: boolean; version?: string; seenAt?: number };
+type Status = { nuclearUntil?: number; locks?: Record<string, number>; incognito?: boolean; version?: string; seenAt?: number };
 
 const TOGGLES: { key: keyof Toggles; title: string; body: string }[] = [
   { key: "guardEnabled", title: "Distraction guard", body: "React when you open a distracting site during a study timer." },
@@ -67,6 +67,7 @@ function SettingsPage() {
   }, []);
   const locks = Object.fromEntries(Object.entries(status.locks ?? {}).filter(([, until]) => Number(until) > now));
   const anyLock = Object.keys(locks).length > 0;
+  const nuclearLive = Number(status.nuclearUntil ?? 0) > now;
   const alive = status.seenAt ? now - status.seenAt < 10 * 60_000 : false;
 
   const [site, setSite] = useState("");
@@ -146,7 +147,7 @@ function SettingsPage() {
             </div>
             <Switch
               checked={toggles[t.key]}
-              disabled={update.isPending || (t.key === "limitsEnabled" && anyLock)}
+              disabled={update.isPending || (t.key === "limitsEnabled" && anyLock) || (t.key === "nuclearEnabled" && nuclearLive)}
               onCheckedChange={(v) => setToggle(t.key, v)}
             />
           </label>
@@ -212,7 +213,8 @@ function SettingsPage() {
             <button
               key={host}
               className="rounded-full border border-border px-3 py-1.5 text-sm transition-colors hover:border-destructive hover:text-destructive"
-              onClick={() => save({ blockedSites: blocked.filter((h) => h !== host) }, "Removed")}
+              disabled={nuclearLive}
+              onClick={() => { if (nuclearLive) { toast.error("Locked while Nuclear Mode runs."); return; } save({ blockedSites: blocked.filter((h) => h !== host) }, "Removed"); }}
             >
               {host} ×
             </button>

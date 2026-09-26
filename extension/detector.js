@@ -1,6 +1,7 @@
 const APP_SOURCE = "studypilot-app";
 const EXT_SOURCE = "studypilot-focus-extension";
 
+const seenCodes = new Set();
 window.addEventListener("message", (event) => {
   if (event.origin !== window.location.origin) return;
   if (event.source !== window || event.data?.source !== APP_SOURCE) return;
@@ -21,6 +22,8 @@ window.addEventListener("message", (event) => {
   // The page hands over a single-use pairing code only; the extension redeems it
   // over HTTPS so session tokens never travel through page messages.
   if (event.data.type === "pairing-code" && typeof event.data.code === "string") {
+    if (seenCodes.has(event.data.code)) return;
+    seenCodes.add(event.data.code);
     chrome.runtime.sendMessage({ type: "session.pair", code: event.data.code }, (result) => {
       window.postMessage(
         { source: EXT_SOURCE, type: "session-result", ok: Boolean(result?.ok) },
