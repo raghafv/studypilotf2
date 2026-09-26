@@ -50,7 +50,9 @@ function ConnectExtension() {
       return;
     }
     setEmail(session.user.email ?? null);
-    setPhase("handing-off");
+    let alreadyDone = false;
+    setPhase((prev) => { alreadyDone = prev === "done"; return prev === "done" ? prev : "handing-off"; });
+    if (alreadyDone) return;
 
     let pairing: { code: string };
     try {
@@ -67,8 +69,10 @@ function ConnectExtension() {
       const payload = event.data as { source?: string; type?: string; ok?: boolean };
       if (event.source !== window || payload?.source !== EXT_SOURCE) return;
       if (payload.type === "session-result") {
+        if (answered && !payload.ok) return;
         answered = true;
-        setPhase(payload.ok ? "done" : "no-extension");
+        window.clearTimeout(retry);
+        setPhase((prev) => (prev === "done" ? "done" : payload.ok ? "done" : "no-extension"));
       }
     };
     window.addEventListener("message", onMessage);
@@ -84,8 +88,8 @@ function ConnectExtension() {
     send();
     const retry = window.setTimeout(send, 600);
     const verdict = window.setTimeout(() => {
-      if (!answered) setPhase("no-extension");
-    }, 2500);
+      if (!answered) setPhase((prev) => (prev === "done" ? "done" : "no-extension"));
+    }, 8000);
 
     return () => {
       window.removeEventListener("message", onMessage);
