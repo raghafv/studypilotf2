@@ -147,7 +147,7 @@ function SettingsPage() {
             </div>
             <Switch
               checked={toggles[t.key]}
-              disabled={update.isPending || (t.key === "limitsEnabled" && anyLock)}
+              disabled={update.isPending || (t.key === "limitsEnabled" && anyLock) || (t.key === "nuclearEnabled" && nuclearLive)}
               onCheckedChange={(v) => setToggle(t.key, v)}
             />
           </label>

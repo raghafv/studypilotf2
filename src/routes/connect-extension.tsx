@@ -39,6 +39,7 @@ function ConnectExtension() {
   const [phase, setPhase] = useState<Phase>("checking");
   const [email, setEmail] = useState<string | null>(null);
   const createPairing = useServerFn(createPairingCode);
+  const doneRef = useRef(false);
 
 
 
@@ -50,9 +51,8 @@ function ConnectExtension() {
       return;
     }
     setEmail(session.user.email ?? null);
-    let alreadyDone = false;
-    setPhase((prev) => { alreadyDone = prev === "done"; return prev === "done" ? prev : "handing-off"; });
-    if (alreadyDone) return;
+    if (doneRef.current) return;
+    setPhase("handing-off");
 
     let pairing: { code: string };
     try {
@@ -72,6 +72,7 @@ function ConnectExtension() {
         if (answered && !payload.ok) return;
         answered = true;
         window.clearTimeout(retry);
+        if (payload.ok) doneRef.current = true;
         setPhase((prev) => (prev === "done" ? "done" : payload.ok ? "done" : "no-extension"));
       }
     };
