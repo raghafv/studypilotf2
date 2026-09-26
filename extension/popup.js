@@ -419,6 +419,10 @@ async function paintSettings() {
   $("#focusMode").value = state.focusMode;
   $("#focusMode").disabled = !state.guardEnabled;
 
+  const { nuclearUntil: nuclearAt = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
+  const nuclearLive = nuclearAt > Date.now();
+  $("#nuclearEnabled").disabled = nuclearLive;
+  if (nuclearLive) $("#nuclearEnabled").checked = true;
   const list = $("#siteList");
   list.innerHTML = "";
   state.blockedSites.forEach((host) => {
@@ -427,8 +431,10 @@ async function paintSettings() {
     chip.append(host);
     const remove = document.createElement("button");
     remove.textContent = "×";
-    remove.title = `Remove ${host}`;
+    remove.title = nuclearLive ? "Locked while Nuclear Mode runs" : `Remove ${host}`;
+    if (nuclearLive) { remove.textContent = "🔒"; remove.disabled = true; }
     remove.onclick = async () => {
+      if (nuclearLive) return toast("Locked while Nuclear Mode runs");
       await chrome.storage.local.set({ blockedSites: state.blockedSites.filter((site) => site !== host) });
       paintSettings();
     };
