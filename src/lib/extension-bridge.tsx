@@ -153,6 +153,7 @@ export function ExtensionBridge() {
   /* Execute commands coming back from the extension. */
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
       if (event.source !== window) return;
       const data = event.data as { source?: string; type?: string; payload?: Record<string, unknown> };
       if (data?.source !== EXT_SOURCE || data.type !== "command") return;
