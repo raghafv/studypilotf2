@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/competitions")({
           name: "Competitive exams",
           description:
             "A curated collection of major competitive exams with dates, difficulty, syllabus and preparation tips, filtered by stream and goal.",
-          isPartOf: { "@id": "https://studypilotf.lovable.app/#website" },
+          isPartOf: { "@id": "https://studypilotf2.lovable.app/#website" },
         }),
       },
     ],

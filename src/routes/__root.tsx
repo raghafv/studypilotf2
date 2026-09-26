@@ -81,23 +81,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "google-site-verification", content: "8p_pbO4DgxRLUD78tH4zRFBQmGkpC6kXbTh51gx4t5g" },
-      { title: "StudyPilot — AI study planner for exam season" },
-      {
-        name: "description",
-        content:
-          "Upload your datesheet, rate your chapters and get a day-by-day study plan. Plus assignment tracking and a full competitive exam map.",
-      },
-      { property: "og:title", content: "StudyPilot — AI study planner for exam season" },
-      {
-        property: "og:description",
-        content: "Upload your datesheet, rate your chapters and get a day-by-day study plan. Plus assignment tracking and a full competitive exam map.",
-      },
+      { title: "StudyPilot" },
+      { name: "description", content: "StudyPilot helps students plan study time, track focus and prepare for exams." },
+      { property: "og:site_name", content: "StudyPilot" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "StudyPilot — AI study planner for exam season" },
-      { name: "twitter:description", content: "Upload your datesheet, rate your chapters and get a day-by-day study plan. Plus assignment tracking and a full competitive exam map." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/aa655b9f396168bfa96681c88e6f1d0f/id-preview-6b1d68f6--04951ec3-b944-491a-95b7-8163c001a8ed.lovable.app-1786094022113.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/aa655b9f396168bfa96681c88e6f1d0f/id-preview-6b1d68f6--04951ec3-b944-491a-95b7-8163c001a8ed.lovable.app-1786094022113.png" },
     ],
     scripts: [
       {
