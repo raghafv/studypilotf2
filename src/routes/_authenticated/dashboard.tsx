@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { PageTitle, SectionLabel } from "@/components/AppShell";
-import { ExtensionCard } from "@/components/FocusExtension";
 import { ExamEditDialog, groupedSyllabus } from "@/components/dashboard/ExamEditDialog";
 import { TimeCorrection } from "@/components/dashboard/TimeCorrection";
 import { TrackPanel } from "@/components/track/TrackPanel";
@@ -364,7 +363,6 @@ function DashboardBody() {
       </div>
 
       <div className="mt-10">
-        <ExtensionCard />
       </div>
     </>
   );

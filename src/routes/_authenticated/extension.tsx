@@ -6,14 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_BLOCKED_SITES, useProfile, useUpdateProfile } from "@/lib/data";
-import { useExtensionInstalled } from "@/components/FocusExtension";
+import { useExtensionInstalled, downloadExtension } from "@/components/FocusExtension";
 
-export const Route = createFileRoute("/_authenticated/settings")({
+export const Route = createFileRoute("/_authenticated/extension")({
   head: () => ({
     meta: [
-      { title: "Settings — StudyPilot" },
+      { title: "Extension — StudyPilot" },
       { name: "description", content: "Extension, distraction and daily site limit settings, synced instantly with StudyPilot Focus." },
-      { property: "og:title", content: "Settings — StudyPilot" },
+      { property: "og:title", content: "Extension — StudyPilot" },
       { property: "og:description", content: "Control StudyPilot Focus from the website." },
     ],
   }),
@@ -28,7 +28,6 @@ const TOGGLES: { key: keyof Toggles; title: string; body: string }[] = [
   { key: "guardEnabled", title: "Distraction guard", body: "React when you open a distracting site during a study timer." },
   { key: "notificationsEnabled", title: "Notifications", body: "Browser alerts for limits, Nuclear Mode and timers." },
   { key: "limitsEnabled", title: "Daily site limits", body: "Block a site for the rest of the day once its allowance is used." },
-  { key: "nuclearEnabled", title: "Nuclear Mode", body: "Allow timed, irreversible blocking of your distraction list." },
 ];
 
 function clean(host: string) {
@@ -116,7 +115,7 @@ function SettingsPage() {
 
   return (
     <>
-      <PageTitle title="Settings" sub="Everything here syncs straight to the StudyPilot Focus extension — change it on either side and the other follows." />
+      <PageTitle title="Extension" sub="Everything here syncs straight to the StudyPilot Focus extension — change it on either side and the other follows." />
 
       <div className="panel mb-8 flex flex-wrap items-center gap-4 rounded-3xl p-6">
         <span className={`size-2.5 rounded-full ${alive || installed ? "bg-primary" : "bg-destructive"}`} />
@@ -125,10 +124,19 @@ function SettingsPage() {
             {installed ? "Extension connected in this browser" : alive ? "Extension active on another browser" : "Extension not detected"}
           </div>
           <div className="text-sm text-muted-foreground">
-            {status.version ? `Version ${status.version}` : "Install it from the dashboard to enforce these settings."}
+            {status.version ? `Version ${status.version}` : "Download and install it below to enforce these settings."}
             {status.incognito === false ? " · Incognito not allowed yet — turn on “Allow in Incognito” in chrome://extensions." : ""}
           </div>
         </div>
+        {!installed ? <Button onClick={downloadExtension}>Download extension</Button> : <Button variant="ghost" size="sm" onClick={downloadExtension}>Re-download</Button>}
+        {!installed ? (
+          <ol className="w-full list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+            <li>Unzip the downloaded file.</li>
+            <li>Open <code>chrome://extensions</code> and turn on Developer mode (top right).</li>
+            <li>Click “Load unpacked” and pick the <code>studypilot-focus-extension</code> folder.</li>
+            <li>Open the extension and sign in — this page will show it as connected.</li>
+          </ol>
+        ) : null}
       </div>
 
       {anyLock ? (
@@ -147,7 +155,7 @@ function SettingsPage() {
             </div>
             <Switch
               checked={toggles[t.key]}
-              disabled={update.isPending || (t.key === "limitsEnabled" && anyLock) || (t.key === "nuclearEnabled" && nuclearLive)}
+              disabled={update.isPending || (t.key === "limitsEnabled" && anyLock)}
               onCheckedChange={(v) => setToggle(t.key, v)}
             />
           </label>
