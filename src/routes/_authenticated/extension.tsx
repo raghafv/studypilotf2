@@ -52,7 +52,7 @@ function SettingsPage() {
     guardEnabled: stored.guardEnabled !== false,
     notificationsEnabled: stored.notificationsEnabled !== false,
     limitsEnabled: stored.limitsEnabled !== false,
-    nuclearEnabled: stored.nuclearEnabled !== false,
+    nuclearEnabled: true,
   };
   const blocked = Array.isArray(prefs["blockedSites"]) ? (prefs["blockedSites"] as string[]) : DEFAULT_BLOCKED_SITES;
   const limits = (prefs["dailySiteLimits"] && typeof prefs["dailySiteLimits"] === "object" ? prefs["dailySiteLimits"] : {}) as Record<string, number>;
