@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as ConnectExtensionRouteImport } from './routes/connect-extension'
 import { Route as ExtensionRemovedRouteImport } from './routes/extension-removed'
 import { Route as FreeStudyScheduleGeneratorRouteImport } from './routes/free-study-schedule-generator'
+import { Route as NeetStudyPlanRouteImport } from './routes/neet-study-plan'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
@@ -53,6 +54,11 @@ const FreeStudyScheduleGeneratorRoute =
     path: '/free-study-schedule-generator',
     getParentRoute: () => rootRouteImport,
   } as any)
+const NeetStudyPlanRoute = NeetStudyPlanRouteImport.update({
+  id: '/neet-study-plan',
+  path: '/neet-study-plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -125,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/connect-extension': typeof ConnectExtensionRoute
   '/extension-removed': typeof ExtensionRemovedRoute
   '/free-study-schedule-generator': typeof FreeStudyScheduleGeneratorRoute
+  '/neet-study-plan': typeof NeetStudyPlanRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/account': typeof AuthenticatedAccountRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/connect-extension': typeof ConnectExtensionRoute
   '/extension-removed': typeof ExtensionRemovedRoute
   '/free-study-schedule-generator': typeof FreeStudyScheduleGeneratorRoute
+  '/neet-study-plan': typeof NeetStudyPlanRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/account': typeof AuthenticatedAccountRoute
@@ -165,6 +173,7 @@ export interface FileRoutesById {
   '/connect-extension': typeof ConnectExtensionRoute
   '/extension-removed': typeof ExtensionRemovedRoute
   '/free-study-schedule-generator': typeof FreeStudyScheduleGeneratorRoute
+  '/neet-study-plan': typeof NeetStudyPlanRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/connect-extension'
     | '/extension-removed'
     | '/free-study-schedule-generator'
+    | '/neet-study-plan'
     | '/reset-password'
     | '/sitemap.xml'
     | '/account'
@@ -205,6 +215,7 @@ export interface FileRouteTypes {
     | '/connect-extension'
     | '/extension-removed'
     | '/free-study-schedule-generator'
+    | '/neet-study-plan'
     | '/reset-password'
     | '/sitemap.xml'
     | '/account'
@@ -225,6 +236,7 @@ export interface FileRouteTypes {
     | '/connect-extension'
     | '/extension-removed'
     | '/free-study-schedule-generator'
+    | '/neet-study-plan'
     | '/reset-password'
     | '/sitemap.xml'
     | '/_authenticated/account'
@@ -246,6 +258,7 @@ export interface RootRouteChildren {
   ConnectExtensionRoute: typeof ConnectExtensionRoute
   ExtensionRemovedRoute: typeof ExtensionRemovedRoute
   FreeStudyScheduleGeneratorRoute: typeof FreeStudyScheduleGeneratorRoute
+  NeetStudyPlanRoute: typeof NeetStudyPlanRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiPublicExtensionPairRoute: typeof ApiPublicExtensionPairRoute
@@ -286,6 +299,13 @@ declare module '@tanstack/react-router' {
       path: '/free-study-schedule-generator'
       fullPath: '/free-study-schedule-generator'
       preLoaderRoute: typeof FreeStudyScheduleGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/neet-study-plan': {
+      id: '/neet-study-plan'
+      path: '/neet-study-plan'
+      fullPath: '/neet-study-plan'
+      preLoaderRoute: typeof NeetStudyPlanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -417,6 +437,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConnectExtensionRoute: ConnectExtensionRoute,
   ExtensionRemovedRoute: ExtensionRemovedRoute,
   FreeStudyScheduleGeneratorRoute: FreeStudyScheduleGeneratorRoute,
+  NeetStudyPlanRoute: NeetStudyPlanRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiPublicExtensionPairRoute: ApiPublicExtensionPairRoute,
