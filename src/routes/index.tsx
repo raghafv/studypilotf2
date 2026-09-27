@@ -159,9 +159,14 @@ function Landing() {
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-sm text-muted-foreground">
           <span>StudyPilot</span>
-          <Link to="/free-study-schedule-generator" className="hover:text-foreground">
-            Free study schedule generator
-          </Link>
+          <span className="flex flex-wrap gap-4">
+            <Link to="/free-study-schedule-generator" className="hover:text-foreground">
+              Free study schedule generator
+            </Link>
+            <Link to="/neet-study-plan" className="hover:text-foreground">
+              NEET study plan
+            </Link>
+          </span>
         </div>
       </footer>
     </div>
