@@ -22,10 +22,10 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedCanvasRouteImport } from './routes/_authenticated/canvas'
 import { Route as AuthenticatedCompetitionsRouteImport } from './routes/_authenticated/competitions'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedExtensionRouteImport } from './routes/_authenticated/extension'
 import { Route as AuthenticatedHabitsRouteImport } from './routes/_authenticated/habits'
 import { Route as AuthenticatedMinitoolsRouteImport } from './routes/_authenticated/minitools'
 import { Route as AuthenticatedPlannerRouteImport } from './routes/_authenticated/planner'
-import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedTrackRouteImport } from './routes/_authenticated/track'
 import { Route as ApiPublicExtensionPairRouteImport } from './routes/api/public/extension-pair'
 
@@ -95,6 +95,11 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedExtensionRoute = AuthenticatedExtensionRouteImport.update({
+  id: '/extension',
+  path: '/extension',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedHabitsRoute = AuthenticatedHabitsRouteImport.update({
   id: '/habits',
   path: '/habits',
@@ -108,11 +113,6 @@ const AuthenticatedMinitoolsRoute = AuthenticatedMinitoolsRouteImport.update({
 const AuthenticatedPlannerRoute = AuthenticatedPlannerRouteImport.update({
   id: '/planner',
   path: '/planner',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedTrackRoute = AuthenticatedTrackRouteImport.update({
@@ -139,10 +139,10 @@ export interface FileRoutesByFullPath {
   '/canvas': typeof AuthenticatedCanvasRoute
   '/competitions': typeof AuthenticatedCompetitionsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/extension': typeof AuthenticatedExtensionRoute
   '/habits': typeof AuthenticatedHabitsRoute
   '/minitools': typeof AuthenticatedMinitoolsRoute
   '/planner': typeof AuthenticatedPlannerRoute
-  '/settings': typeof AuthenticatedSettingsRoute
   '/track': typeof AuthenticatedTrackRoute
   '/api/public/extension-pair': typeof ApiPublicExtensionPairRoute
 }
@@ -159,10 +159,10 @@ export interface FileRoutesByTo {
   '/canvas': typeof AuthenticatedCanvasRoute
   '/competitions': typeof AuthenticatedCompetitionsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/extension': typeof AuthenticatedExtensionRoute
   '/habits': typeof AuthenticatedHabitsRoute
   '/minitools': typeof AuthenticatedMinitoolsRoute
   '/planner': typeof AuthenticatedPlannerRoute
-  '/settings': typeof AuthenticatedSettingsRoute
   '/track': typeof AuthenticatedTrackRoute
   '/api/public/extension-pair': typeof ApiPublicExtensionPairRoute
 }
@@ -181,10 +181,10 @@ export interface FileRoutesById {
   '/_authenticated/canvas': typeof AuthenticatedCanvasRoute
   '/_authenticated/competitions': typeof AuthenticatedCompetitionsRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/extension': typeof AuthenticatedExtensionRoute
   '/_authenticated/habits': typeof AuthenticatedHabitsRoute
   '/_authenticated/minitools': typeof AuthenticatedMinitoolsRoute
   '/_authenticated/planner': typeof AuthenticatedPlannerRoute
-  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/track': typeof AuthenticatedTrackRoute
   '/api/public/extension-pair': typeof ApiPublicExtensionPairRoute
 }
@@ -203,10 +203,10 @@ export interface FileRouteTypes {
     | '/canvas'
     | '/competitions'
     | '/dashboard'
+    | '/extension'
     | '/habits'
     | '/minitools'
     | '/planner'
-    | '/settings'
     | '/track'
     | '/api/public/extension-pair'
   fileRoutesByTo: FileRoutesByTo
@@ -223,10 +223,10 @@ export interface FileRouteTypes {
     | '/canvas'
     | '/competitions'
     | '/dashboard'
+    | '/extension'
     | '/habits'
     | '/minitools'
     | '/planner'
-    | '/settings'
     | '/track'
     | '/api/public/extension-pair'
   id:
@@ -244,10 +244,10 @@ export interface FileRouteTypes {
     | '/_authenticated/canvas'
     | '/_authenticated/competitions'
     | '/_authenticated/dashboard'
+    | '/_authenticated/extension'
     | '/_authenticated/habits'
     | '/_authenticated/minitools'
     | '/_authenticated/planner'
-    | '/_authenticated/settings'
     | '/_authenticated/track'
     | '/api/public/extension-pair'
   fileRoutesById: FileRoutesById
@@ -357,6 +357,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/extension': {
+      id: '/_authenticated/extension'
+      path: '/extension'
+      fullPath: '/extension'
+      preLoaderRoute: typeof AuthenticatedExtensionRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/habits': {
       id: '/_authenticated/habits'
       path: '/habits'
@@ -376,13 +383,6 @@ declare module '@tanstack/react-router' {
       path: '/planner'
       fullPath: '/planner'
       preLoaderRoute: typeof AuthenticatedPlannerRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/settings': {
-      id: '/_authenticated/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/track': {
@@ -408,10 +408,10 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCanvasRoute: typeof AuthenticatedCanvasRoute
   AuthenticatedCompetitionsRoute: typeof AuthenticatedCompetitionsRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedExtensionRoute: typeof AuthenticatedExtensionRoute
   AuthenticatedHabitsRoute: typeof AuthenticatedHabitsRoute
   AuthenticatedMinitoolsRoute: typeof AuthenticatedMinitoolsRoute
   AuthenticatedPlannerRoute: typeof AuthenticatedPlannerRoute
-  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedTrackRoute: typeof AuthenticatedTrackRoute
 }
 
@@ -421,10 +421,10 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCanvasRoute: AuthenticatedCanvasRoute,
   AuthenticatedCompetitionsRoute: AuthenticatedCompetitionsRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedExtensionRoute: AuthenticatedExtensionRoute,
   AuthenticatedHabitsRoute: AuthenticatedHabitsRoute,
   AuthenticatedMinitoolsRoute: AuthenticatedMinitoolsRoute,
   AuthenticatedPlannerRoute: AuthenticatedPlannerRoute,
-  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedTrackRoute: AuthenticatedTrackRoute,
 }
 

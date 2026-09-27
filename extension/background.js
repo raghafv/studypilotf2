@@ -451,7 +451,6 @@ async function syncNuclear() {
 }
 
 async function beginNuclear(minutes) {
-  if (!(await settingOn("nuclearEnabled"))) return { ok: false, reason: "disabled" };
   const allowed = await chrome.permissions.contains({ origins: ["<all_urls>"] });
   if (!allowed) return { ok: false, reason: "permission" };
   const safeMinutes = Math.min(24 * 60, Math.max(1, Math.round(Number(minutes) || 0)));
@@ -601,7 +600,7 @@ async function pullAccountSettings() {
       guardEnabled: stored.guardEnabled !== false,
       notificationsEnabled: stored.notificationsEnabled !== false,
       limitsEnabled: locked ? true : stored.limitsEnabled !== false,
-      nuclearEnabled: stored.nuclearEnabled !== false,
+      nuclearEnabled: true,
     };
     const { nuclearUntil: nu = 0, blockedSites: localSites = DEFAULT_BLOCKED } = await chrome.storage.local.get({ nuclearUntil: 0, blockedSites: DEFAULT_BLOCKED });
     const nuclearLive = nu > Date.now();

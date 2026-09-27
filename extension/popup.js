@@ -114,7 +114,7 @@ async function syncSettingsFromProfile() {
     guardEnabled: stored.guardEnabled !== false,
     notificationsEnabled: stored.notificationsEnabled !== false,
     limitsEnabled: stored.limitsEnabled !== false,
-    nuclearEnabled: stored.nuclearEnabled !== false,
+    nuclearEnabled: true,
   };
   const blockedSites = Array.isArray(prefs.blockedSites) ? prefs.blockedSites : DEFAULT_BLOCKED;
   const focusMode = ["off", "pause", "subtract"].includes(prefs.distractionMode) ? prefs.distractionMode : "pause";
@@ -171,8 +171,7 @@ function paintTimer() {
 }
 async function paintNuclear() {
   const card = $("#nuclearCard");
-  card.classList.toggle("hidden", !settings.nuclearEnabled);
-  if (!settings.nuclearEnabled) return;
+  card.classList.remove("hidden");
   const status = await new Promise((resolve) => chrome.runtime.sendMessage({ type: "nuclear.status" }, resolve));
   const active = Boolean(status?.active);
   $("#durationRow").classList.toggle("hidden", active);
@@ -415,14 +414,11 @@ async function paintSettings() {
   $("#guardEnabled").checked = state.guardEnabled;
   $("#notificationsEnabled").checked = state.notificationsEnabled;
   $("#limitsEnabled").checked = state.limitsEnabled;
-  $("#nuclearEnabled").checked = state.nuclearEnabled;
   $("#focusMode").value = state.focusMode;
   $("#focusMode").disabled = !state.guardEnabled;
 
   const { nuclearUntil: nuclearAt = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
   const nuclearLive = nuclearAt > Date.now();
-  $("#nuclearEnabled").disabled = nuclearLive;
-  if (nuclearLive) $("#nuclearEnabled").checked = true;
   const list = $("#siteList");
   list.innerHTML = "";
   state.blockedSites.forEach((host) => {
@@ -495,7 +491,7 @@ function readToggles() {
     guardEnabled: $("#guardEnabled").checked,
     notificationsEnabled: $("#notificationsEnabled").checked,
     limitsEnabled: $("#limitsEnabled").checked,
-    nuclearEnabled: $("#nuclearEnabled").checked,
+    nuclearEnabled: true,
   };
 }
 
@@ -623,7 +619,7 @@ $("#settingsButton").onclick = () => {
   paintSettings();
 };
 $(".back").onclick = () => show("#appView");
-["guardEnabled", "notificationsEnabled", "limitsEnabled", "nuclearEnabled"].forEach((id) => {
+["guardEnabled", "notificationsEnabled", "limitsEnabled"].forEach((id) => {
   $(`#${id}`).onchange = () => {
     if (id === "guardEnabled") $("#focusMode").disabled = !$("#guardEnabled").checked;
     if (id === "limitsEnabled" && $("#limitsEnabled").checked) {
