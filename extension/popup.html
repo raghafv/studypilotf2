@@ -41,6 +41,12 @@
     </main>
 
     <main id="appView" class="view hidden">
+      <section id="examCard" class="panel exam-card hidden">
+        <div class="section-head"><span class="eyebrow">Next target exam</span><span id="examTag" class="status">—</span></div>
+        <h2 id="examName">—</h2>
+        <div class="exam-count"><strong id="examDays">—</strong><small id="examDate"></small></div>
+      </section>
+
       <section id="nuclearCard" class="nuclear panel">
         <div class="nuclear-head"><div><p class="eyebrow">Nuclear Mode</p><h2 id="nuclearTitle">Lock distractions</h2></div><span id="nuclearStatus" class="status">Ready</span></div>
         <p id="nuclearCopy">Choose a duration. Once started, the session cannot be stopped inside StudyPilot.</p>
@@ -63,6 +69,12 @@
           <button id="timerReset" class="icon" title="Reset timer" aria-label="Reset timer">↺</button>
         </div>
         <p id="timerNote" class="muted">Synced to your StudyPilot account.</p>
+        <div class="pomo-row">
+          <button class="pomo" data-work="25" data-brk="5">25 / 5</button>
+          <button class="pomo" data-work="50" data-brk="10">50 / 10</button>
+          <button id="pomoStop" class="pomo ghost">Off</button>
+          <span id="pomoState" class="pomo-state"></span>
+        </div>
       </section>
 
       <section class="panel usage-panel">
@@ -99,6 +111,8 @@
           <label class="toggle-row"><span><strong>Distraction guard</strong><small>Use your distracting-sites list</small></span><input id="guardEnabled" type="checkbox" /></label>
           <label class="toggle-row"><span><strong>Browser notifications</strong><small>Timer and limit updates</small></span><input id="notificationsEnabled" type="checkbox" /></label>
           <label class="toggle-row"><span><strong>Daily limits</strong><small>Block sites after their allowance</small></span><input id="limitsEnabled" type="checkbox" /></label>
+          <label class="toggle-row"><span><strong>Instagram cleanser</strong><small>No Reels, no Explore, no home feed</small></span><input id="instagramFocus" type="checkbox" /></label>
+          <label class="toggle-row"><span><strong>YouTube study mode</strong><small>No Shorts, recommendations or comments</small></span><input id="youtubeFocus" type="checkbox" /></label>
         </div>
         <label>Regular focus behavior<select id="focusMode"><option value="off">Off</option><option value="pause">Pause timer</option><option value="subtract">Subtract study time</option></select></label>
         <div><p class="eyebrow">Distracting websites</p><div id="siteList" class="sites"></div></div>
