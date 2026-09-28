@@ -712,3 +712,185 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
     await chrome.storage.local.set({ nuclearEnabled: true });
   }
 });
+
+/* ------------------------------------------------- emergency friction pass */
+
+/** A pass buys 3 minutes on one site, once per study day, after a typed oath. */
+const PASS_MINUTES = 3;
+const OATH = "i am choosing to break my own focus";
+
+async function activePasses() {
+  const { limitPasses = {} } = await chrome.storage.local.get({ limitPasses: {} });
+  const now = Date.now();
+  const live = Object.fromEntries(Object.entries(limitPasses).filter(([, until]) => Number(until) > now));
+  if (Object.keys(live).length !== Object.keys(limitPasses).length) {
+    await chrome.storage.local.set({ limitPasses: live });
+  }
+  return live;
+}
+
+async function passStatus() {
+  const resetTime = await getResetTime();
+  const day = studyDayKey(resetTime);
+  const { passUsedDay = "" } = await chrome.storage.local.get({ passUsedDay: "" });
+  const passes = await activePasses();
+  return { available: passUsedDay !== day, minutes: PASS_MINUTES, oath: OATH, active: passes };
+}
+
+async function usePass(host, oath) {
+  const site = cleanHost(host);
+  if (!site) return { ok: false, reason: "host" };
+  if (String(oath || "").trim().toLowerCase().replace(/[.!]$/, "") !== OATH) return { ok: false, reason: "oath" };
+  const status = await passStatus();
+  if (!status.available) return { ok: false, reason: "used" };
+  const { nuclearUntil = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
+  if (nuclearUntil > Date.now()) return { ok: false, reason: "nuclear" };
+  const resetTime = await getResetTime();
+  const until = Date.now() + PASS_MINUTES * 60_000;
+  const { limitPasses = {} } = await chrome.storage.local.get({ limitPasses: {} });
+  await chrome.storage.local.set({
+    limitPasses: { ...limitPasses, [site]: until },
+    passUsedDay: studyDayKey(resetTime),
+  });
+  await syncLimitRules({ slam: false });
+  chrome.alarms.create("studypilot-pass-end", { when: until + 500 });
+  notify("Emergency pass started", `${site} is open for ${PASS_MINUTES} minutes. Then it closes for the day.`);
+  return { ok: true, until };
+}
+
+/* ---------------------------------------------------------- toolbar badge */
+
+async function paintActionBadge() {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    const host = hostOf(tab?.url || "");
+    const { nuclearUntil = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
+    if (nuclearUntil > Date.now()) {
+      const mins = Math.ceil((nuclearUntil - Date.now()) / 60_000);
+      await chrome.action.setBadgeBackgroundColor({ color: "#FF3B30" });
+      await chrome.action.setBadgeText({ text: mins > 99 ? "99+" : String(mins) });
+      return;
+    }
+    const snapshot = await limitSnapshot();
+    const entry = host && snapshot.enabled ? snapshot.limits.find((item) => hostMatches(host, item.host)) : null;
+    if (!entry) {
+      await chrome.action.setBadgeText({ text: "" });
+      return;
+    }
+    const minutes = Math.ceil(entry.remaining / 60);
+    const ratio = entry.allowed ? entry.remaining / entry.allowed : 0;
+    await chrome.action.setBadgeBackgroundColor({ color: ratio <= 0 ? "#FF3B30" : ratio < 0.2 ? "#FF9F0A" : "#0A84FF" });
+    await chrome.action.setBadgeText({ text: entry.remaining <= 0 ? "0" : String(minutes) });
+  } catch {
+    /* no tab access yet */
+  }
+}
+
+chrome.tabs.onActivated.addListener(() => void paintActionBadge());
+chrome.tabs.onUpdated.addListener((_id, info) => {
+  if (info.url || info.status === "complete") void paintActionBadge();
+});
+chrome.windows.onFocusChanged.addListener(() => void paintActionBadge());
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && (changes.dailyUsage || changes.dailyLimits || changes.nuclearUntil)) void paintActionBadge();
+});
+
+/* ------------------------------------------------------- right-click menu */
+
+function buildMenus() {
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({ id: "sp-block", title: "StudyPilot: add this site to distractions", contexts: ["page"] });
+    chrome.contextMenus.create({ id: "sp-limit-15", title: "StudyPilot: limit this site to 15 min/day", contexts: ["page"] });
+    chrome.contextMenus.create({ id: "sp-limit-30", title: "StudyPilot: limit this site to 30 min/day", contexts: ["page"] });
+  });
+}
+
+chrome.runtime.onInstalled.addListener(() => { buildMenus(); void paintActionBadge(); });
+chrome.runtime.onStartup.addListener(() => { buildMenus(); void paintActionBadge(); });
+
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  const host = hostOf(tab?.url || info.pageUrl || "");
+  if (!host) return;
+  if (info.menuItemId === "sp-block") {
+    const { blockedSites = DEFAULT_BLOCKED } = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED });
+    await chrome.storage.local.set({ blockedSites: [...new Set([...blockedSites, host])] });
+    notify("Added to distractions", `${host} now counts as a distracting site.`);
+    return;
+  }
+  const minutes = info.menuItemId === "sp-limit-15" ? 15 : info.menuItemId === "sp-limit-30" ? 30 : 0;
+  if (!minutes) return;
+  const result = await setLimit(host, minutes);
+  notify(
+    result.ok ? "Daily limit set" : "Locked until reset",
+    result.ok ? `${host} is capped at ${minutes} minutes a day.` : `${host} cannot be changed until your daily reset.`,
+  );
+  void paintActionBadge();
+});
+
+/* ------------------------------------------------------------- pomodoro */
+
+async function startPomodoro(work, brk) {
+  const workMinutes = Math.min(180, Math.max(1, Math.round(Number(work) || 25)));
+  const breakMinutes = Math.min(60, Math.max(1, Math.round(Number(brk) || 5)));
+  const endsAt = Date.now() + workMinutes * 60_000;
+  await chrome.storage.local.set({ pomodoro: { work: workMinutes, brk: breakMinutes, phase: "work", endsAt } });
+  chrome.alarms.create("studypilot-pomodoro", { when: endsAt });
+  chrome.alarms.create("studypilot-pomodoro-warn", { when: endsAt - 60_000 });
+  return { ok: true, endsAt, work: workMinutes, brk: breakMinutes };
+}
+
+async function stopPomodoro() {
+  await chrome.storage.local.set({ pomodoro: null });
+  chrome.alarms.clear("studypilot-pomodoro");
+  chrome.alarms.clear("studypilot-pomodoro-warn");
+  return { ok: true };
+}
+
+async function advancePomodoro() {
+  const { pomodoro } = await chrome.storage.local.get({ pomodoro: null });
+  if (!pomodoro) return;
+  if (pomodoro.phase === "work") {
+    const endsAt = Date.now() + pomodoro.brk * 60_000;
+    await chrome.storage.local.set({ pomodoro: { ...pomodoro, phase: "break", endsAt } });
+    chrome.alarms.create("studypilot-pomodoro", { when: endsAt });
+    notify("Focus block done", `Take ${pomodoro.brk} minutes. StudyPilot will call you back.`);
+  } else {
+    const endsAt = Date.now() + pomodoro.work * 60_000;
+    await chrome.storage.local.set({ pomodoro: { ...pomodoro, phase: "work", endsAt } });
+    chrome.alarms.create("studypilot-pomodoro", { when: endsAt });
+    chrome.alarms.create("studypilot-pomodoro-warn", { when: endsAt - 60_000 });
+    notify("Break over", `Back in for ${pomodoro.work} minutes.`);
+  }
+}
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === "studypilot-pomodoro") void advancePomodoro();
+  if (alarm.name === "studypilot-pomodoro-warn") void notify("One minute left", "Wrap up the thought you are on.");
+  if (alarm.name === "studypilot-pass-end") {
+    void syncLimitRules().then(() => notify("Emergency pass over", "That site is closed again for today."));
+  }
+  if (alarm.name === "studypilot-maintenance") void paintActionBadge();
+});
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  const reply = (promise) => {
+    promise.then(sendResponse).catch(() => sendResponse(null));
+    return true;
+  };
+  switch (message?.type) {
+    case "pass.status":
+      return reply(passStatus());
+    case "pass.use":
+      return reply(usePass(message.host, message.oath));
+    case "pomodoro.start":
+      return reply(startPomodoro(message.work, message.brk));
+    case "pomodoro.stop":
+      return reply(stopPomodoro());
+    case "pomodoro.status":
+      return reply(chrome.storage.local.get({ pomodoro: null }).then((s) => s.pomodoro));
+    case "badge.paint":
+      return reply(paintActionBadge().then(() => ({ ok: true })));
+    default:
+      return false;
+  }
+});
