@@ -234,7 +234,9 @@ async function syncLimitRules({ slam = true } = {}) {
   }
   await chrome.storage.local.set({ limitLocks: locks });
 
-  const blockHosts = [...new Set([...exceeded.map((entry) => entry.host), ...Object.keys(locks)])];
+  const passes = await activePasses();
+  const blockHosts = [...new Set([...exceeded.map((entry) => entry.host), ...Object.keys(locks)])]
+    .filter((host) => !passes[host]);
   const current = await chrome.declarativeNetRequest.getDynamicRules();
   const removeRuleIds = current.filter((rule) => rule.id >= 3000 && rule.id < 4000).map((rule) => rule.id);
   const addRules = blockHosts.slice(0, 900).map((host, index) => ({
