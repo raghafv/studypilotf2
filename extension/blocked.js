@@ -34,3 +34,70 @@ function render() {
 document.getElementById("dashboard").addEventListener("click", () => chrome.tabs.create({ url: `${APP_ORIGIN}/dashboard` }));
 render();
 setInterval(render, 1000);
+
+/* ------------------------------------------------ emergency friction pass */
+
+const passCard = document.getElementById("passCard");
+const passHost = document.getElementById("passHost");
+const passInput = document.getElementById("passInput");
+const passGo = document.getElementById("passGo");
+const passNote = document.getElementById("passNote");
+const passOath = document.getElementById("passOath");
+let oathText = "";
+
+function normalise(value) {
+  return String(value || "").trim().toLowerCase().replace(/[.!]$/, "");
+}
+
+async function paintPass() {
+  if (reason === "extensions") return;
+  const status = await chrome.runtime.sendMessage({ type: "pass.status" }).catch(() => null);
+  if (!status) return;
+  oathText = status.oath;
+  passOath.textContent = `“${status.oath}”`;
+  const { limitLocks = {} } = await chrome.storage.local.get({ limitLocks: {} });
+  const hosts = Object.keys(limitLocks).filter((host) => Number(limitLocks[host]) > Date.now());
+  if (!hosts.length) {
+    passCard.classList.add("hidden");
+    return;
+  }
+  passCard.classList.remove("hidden");
+  if (passHost.options.length !== hosts.length) {
+    passHost.innerHTML = "";
+    hosts.forEach((host) => {
+      const option = document.createElement("option");
+      option.value = host;
+      option.textContent = host;
+      passHost.append(option);
+    });
+  }
+  passHost.classList.toggle("hidden", hosts.length < 2);
+  if (!status.available) {
+    passInput.disabled = true;
+    passGo.disabled = true;
+    passNote.textContent = "You already used today's pass. The next one arrives at your daily reset.";
+  }
+}
+
+passInput.addEventListener("input", () => {
+  passGo.disabled = normalise(passInput.value) !== oathText;
+});
+
+passGo.addEventListener("click", async () => {
+  passGo.disabled = true;
+  const host = passHost.value;
+  const result = await chrome.runtime.sendMessage({ type: "pass.use", host, oath: passInput.value }).catch(() => null);
+  if (!result?.ok) {
+    passNote.textContent =
+      result?.reason === "used"
+        ? "Today's pass is already spent."
+        : result?.reason === "nuclear"
+          ? "Nuclear Mode is running — no passes during a session."
+          : "That sentence didn't match. Type it exactly.";
+    return;
+  }
+  passNote.textContent = "Three minutes. Make them count.";
+  setTimeout(() => { location.href = `https://${host}`; }, 700);
+});
+
+void paintPass();
