@@ -615,11 +615,11 @@ async function pullAccountSettings() {
       guardEnabled: stored.guardEnabled !== false,
       notificationsEnabled: stored.notificationsEnabled !== false,
       limitsEnabled: locked ? true : stored.limitsEnabled !== false,
-      nuclearEnabled: true,
+      instagramFocus: stored.instagramFocus !== false,
+      youtubeFocus: stored.youtubeFocus !== false,
     };
     const { nuclearUntil: nu = 0, blockedSites: localSites = DEFAULT_BLOCKED, nuclearSites = [] } = await chrome.storage.local.get({ nuclearUntil: 0, blockedSites: DEFAULT_BLOCKED, nuclearSites: [] });
     const nuclearLive = nu > Date.now();
-    if (nuclearLive) settings.nuclearEnabled = true;
     const remote = prefs.dailySiteLimits && typeof prefs.dailySiteLimits === "object" ? prefs.dailySiteLimits : {};
     const { dailyLimits: local = {} } = await chrome.storage.local.get({ dailyLimits: {} });
     const dailyLimits = { ...remote };
@@ -700,9 +700,6 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
     const { nuclearSites = [] } = await chrome.storage.local.get({ nuclearSites: [] });
     const missing = nuclearSites.filter((h) => !after.includes(h));
     if (missing.length) await chrome.storage.local.set({ blockedSites: [...new Set([...after, ...missing])] });
-  }
-  if (changes.nuclearEnabled && changes.nuclearEnabled.newValue === false) {
-    await chrome.storage.local.set({ nuclearEnabled: true });
   }
 });
 

@@ -188,6 +188,27 @@ async function paintPomodoro() {
   $("#pomoStop").classList.toggle("active", !active);
   $("#pomoState").textContent = active ? `${state.phase === "break" ? "Break" : "Focus"} · ${Math.ceil((state.endsAt - Date.now()) / 60_000)}m left` : "";
 }
+let audioContext;
+function chime(kind = "start") {
+  try {
+    audioContext ||= new AudioContext();
+    if (audioContext.state === "suspended") void audioContext.resume();
+    const tones = kind === "finish" ? [660, 880] : kind === "warn" ? [660] : [523, 659];
+    tones.forEach((frequency, index) => {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const at = audioContext.currentTime + index * 0.13;
+      oscillator.type = "sine";
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(0.07, at + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.25);
+      oscillator.connect(gain).connect(audioContext.destination);
+      oscillator.start(at);
+      oscillator.stop(at + 0.26);
+    });
+  } catch { /* audio unavailable */ }
+}
 function paintTimer() {
   const running = Boolean(timer?.startedAt);
   const hasTime = Boolean(timer) && currentSeconds() >= 1;
@@ -453,11 +474,11 @@ async function paintSettings() {
   $("#focusMode").value = state.focusMode;
   $("#focusMode").disabled = !state.guardEnabled;
 
-  const { nuclearUntil: nuclearAt = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
+  const { nuclearUntil: nuclearAt = 0, nuclearSites = [] } = await chrome.storage.local.get({ nuclearUntil: 0, nuclearSites: [] });
   const nuclearLive = nuclearAt > Date.now();
   const list = $("#siteList");
   list.innerHTML = "";
-  state.blockedSites.forEach((host) => {
+  [...new Set([...state.blockedSites, ...(nuclearLive ? nuclearSites : [])])].forEach((host) => {
     const chip = document.createElement("span");
     chip.className = "site";
     chip.append(host);
@@ -676,12 +697,14 @@ document.querySelectorAll(".pomo[data-work]").forEach((button) => {
   button.onclick = async () => {
     const result = await chrome.runtime.sendMessage({ type: "pomodoro.start", work: Number(button.dataset.work), brk: Number(button.dataset.brk) });
     if (!result?.ok) return toast("Could not start focus cycle");
+    chime();
     toast(`${result.work}/${result.brk} focus cycle started`);
     void paintPomodoro();
   };
 });
 $("#pomoStop").onclick = async () => {
   await chrome.runtime.sendMessage({ type: "pomodoro.stop" });
+  chime("finish");
   void paintPomodoro();
 };
 document.querySelectorAll("[data-path]").forEach((button) => {
@@ -708,6 +731,7 @@ $("#siteAdd").onclick = async () => {
   if (!host) return;
   const state = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED });
   await chrome.storage.local.set({ blockedSites: [...new Set([...state.blockedSites, host])] });
+  await persistSettings({ quiet: true });
   $("#siteInput").value = "";
   paintSettings();
 };
