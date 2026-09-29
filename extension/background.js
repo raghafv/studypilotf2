@@ -431,7 +431,7 @@ async function registerBadge() {
 
 /* ------------------------------------------------------------ nuclear mode */
 
-async function syncNuclear() {
+async function syncNuclear({ slam = false } = {}) {
   const { nuclearUntil = 0, blockedSites = DEFAULT_BLOCKED, nuclearSites } = await chrome.storage.local.get(["nuclearUntil", "blockedSites", "nuclearSites"]);
   if (!nuclearUntil || nuclearUntil <= Date.now()) {
     await clearNuclearRules();
@@ -447,9 +447,11 @@ async function syncNuclear() {
     action: { type: "redirect", redirect: { extensionPath: "/blocked.html" } },
     condition: { urlFilter: `||${host}^`, resourceTypes: ["main_frame"] },
   }));
-  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
+  const unchanged = current.filter((rule) => rule.id >= 1000 && rule.id < 2000).length === addRules.length &&
+    addRules.every((rule) => current.some((existing) => existing.id === rule.id && existing.condition.urlFilter === rule.condition.urlFilter));
+  if (!unchanged) await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
   chrome.alarms.create("nuclear-end", { when: nuclearUntil });
-  await slamOpenTabs(hosts);
+  if (slam) await slamOpenTabs(hosts);
   return { active: true, until: nuclearUntil };
 }
 
@@ -465,7 +467,7 @@ async function beginNuclear(minutes) {
   const nuclearUntil = Date.now() + safeMinutes * 60_000;
   await chrome.storage.local.set({ nuclearUntil, nuclearSites });
   try {
-    await syncNuclear();
+    await syncNuclear({ slam: true });
   } catch {
     await chrome.storage.local.set({ nuclearUntil: 0, nuclearSites: [] });
     return { ok: false, reason: "rules" };
@@ -496,14 +498,14 @@ chrome.runtime.onInstalled.addListener(async () => {
   chrome.alarms.create("studypilot-maintenance", { periodInMinutes: 1 });
   await registerBadge();
   await refreshActiveTab();
-  await syncNuclear();
+  await syncNuclear({ slam: true });
   await syncLimitRules();
 });
 
 chrome.runtime.onStartup.addListener(() => {
   void registerBadge();
   void refreshActiveTab();
-  void syncNuclear();
+  void syncNuclear({ slam: true });
   void syncLimitRules();
 });
 
