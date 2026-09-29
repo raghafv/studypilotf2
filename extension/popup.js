@@ -90,7 +90,7 @@ async function patchProfile(patch) {
 
 async function loadProfile() {
   const rows = await api(
-    `/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}&select=id,name,email,subjects,planner_prefs,timer_state`,
+    `/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}&select=id,name,email,subjects,tracked_exams,planner_prefs,timer_state`,
   );
   profile = rows[0];
   if (!profile) throw new Error("StudyPilot profile not found");
@@ -425,8 +425,8 @@ async function startNuclear() {
     toast(
       result?.reason === "permission"
         ? "Site-blocking permission is required"
-        : result?.reason === "disabled"
-          ? "Nuclear Mode is switched off in settings"
+        : result?.reason === "empty"
+          ? "Add distracting sites in settings first"
           : "Could not start Nuclear Mode",
     );
     return;
