@@ -17,11 +17,7 @@ function render() {
     const now = Date.now();
     const nuclearLeft = Math.max(0, Math.ceil((nuclearUntil - now) / 1000));
     const lockUntil = Math.max(0, ...Object.values(limitLocks).map(Number).filter((t) => t > now));
-    if (reason === "extensions") {
-      eyebrow.textContent = "Protection locked";
-      heading.textContent = "Extension settings are closed.";
-      copy.textContent = "While a daily limit or Nuclear Mode is running, StudyPilot keeps its own settings shut. Come back after it ends.";
-    } else if (!nuclearLeft) {
+    if (!nuclearLeft) {
       eyebrow.textContent = "Daily limit reached";
       heading.textContent = "You've used today's time here.";
       copy.textContent = "This site unlocks at your daily reset. Nothing can raise or remove the limit before then.";
@@ -50,7 +46,6 @@ function normalise(value) {
 }
 
 async function paintPass() {
-  if (reason === "extensions") return;
   const status = await chrome.runtime.sendMessage({ type: "pass.status" }).catch(() => null);
   if (!status) return;
   oathText = status.oath;

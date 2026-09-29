@@ -152,7 +152,7 @@ async function clearNuclearRules() {
   const rules = await chrome.declarativeNetRequest.getDynamicRules();
   const ids = rules.filter((rule) => rule.id >= 1000 && rule.id < 2000).map((rule) => rule.id);
   if (ids.length) await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: ids });
-  await chrome.storage.local.set({ nuclearUntil: 0 });
+  await chrome.storage.local.set({ nuclearUntil: 0, nuclearSites: [] });
 }
 
 /* ------------------------------------------------------------ daily limits */
@@ -431,13 +431,14 @@ async function registerBadge() {
 
 /* ------------------------------------------------------------ nuclear mode */
 
-async function syncNuclear() {
-  const { nuclearUntil = 0, blockedSites = DEFAULT_BLOCKED } = await chrome.storage.local.get(["nuclearUntil", "blockedSites"]);
+async function syncNuclear({ slam = false } = {}) {
+  const { nuclearUntil = 0, blockedSites = DEFAULT_BLOCKED, nuclearSites } = await chrome.storage.local.get(["nuclearUntil", "blockedSites", "nuclearSites"]);
   if (!nuclearUntil || nuclearUntil <= Date.now()) {
     await clearNuclearRules();
     return { active: false, until: 0 };
   }
-  const hosts = [...new Set(blockedSites.map(cleanHost).filter(Boolean))];
+  // Freeze the list at session start: account sync must never shrink an active lock.
+  const hosts = [...new Set((Array.isArray(nuclearSites) ? nuclearSites : blockedSites).map(cleanHost).filter(Boolean))];
   const current = await chrome.declarativeNetRequest.getDynamicRules();
   const removeRuleIds = current.filter((rule) => rule.id >= 1000 && rule.id < 2000).map((rule) => rule.id);
   const addRules = hosts.slice(0, 900).map((host, index) => ({
@@ -446,19 +447,31 @@ async function syncNuclear() {
     action: { type: "redirect", redirect: { extensionPath: "/blocked.html" } },
     condition: { urlFilter: `||${host}^`, resourceTypes: ["main_frame"] },
   }));
-  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
+  const unchanged = current.filter((rule) => rule.id >= 1000 && rule.id < 2000).length === addRules.length &&
+    addRules.every((rule) => current.some((existing) => existing.id === rule.id && existing.condition.urlFilter === rule.condition.urlFilter));
+  if (!unchanged) await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
   chrome.alarms.create("nuclear-end", { when: nuclearUntil });
-  await slamOpenTabs(hosts);
+  if (slam) await slamOpenTabs(hosts);
   return { active: true, until: nuclearUntil };
 }
 
 async function beginNuclear(minutes) {
   const allowed = await chrome.permissions.contains({ origins: ["<all_urls>"] });
   if (!allowed) return { ok: false, reason: "permission" };
+  // Read the account's latest saved list before starting, then make it immutable for this session.
+  await pullAccountSettings();
+  const { blockedSites = DEFAULT_BLOCKED } = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED });
+  const nuclearSites = [...new Set(blockedSites.map(cleanHost).filter(Boolean))];
+  if (!nuclearSites.length) return { ok: false, reason: "empty" };
   const safeMinutes = Math.min(24 * 60, Math.max(1, Math.round(Number(minutes) || 0)));
   const nuclearUntil = Date.now() + safeMinutes * 60_000;
-  await chrome.storage.local.set({ nuclearUntil });
-  await syncNuclear();
+  await chrome.storage.local.set({ nuclearUntil, nuclearSites });
+  try {
+    await syncNuclear({ slam: true });
+  } catch {
+    await chrome.storage.local.set({ nuclearUntil: 0, nuclearSites: [] });
+    return { ok: false, reason: "rules" };
+  }
   notify("Nuclear Mode started", `Distracting sites are locked for ${safeMinutes} minute${safeMinutes === 1 ? "" : "s"}.`);
   return { ok: true, until: nuclearUntil };
 }
@@ -485,14 +498,14 @@ chrome.runtime.onInstalled.addListener(async () => {
   chrome.alarms.create("studypilot-maintenance", { periodInMinutes: 1 });
   await registerBadge();
   await refreshActiveTab();
-  await syncNuclear();
+  await syncNuclear({ slam: true });
   await syncLimitRules();
 });
 
 chrome.runtime.onStartup.addListener(() => {
   void registerBadge();
   void refreshActiveTab();
-  void syncNuclear();
+  void syncNuclear({ slam: true });
   void syncLimitRules();
 });
 
@@ -602,11 +615,11 @@ async function pullAccountSettings() {
       guardEnabled: stored.guardEnabled !== false,
       notificationsEnabled: stored.notificationsEnabled !== false,
       limitsEnabled: locked ? true : stored.limitsEnabled !== false,
-      nuclearEnabled: true,
+      instagramFocus: stored.instagramFocus !== false,
+      youtubeFocus: stored.youtubeFocus !== false,
     };
-    const { nuclearUntil: nu = 0, blockedSites: localSites = DEFAULT_BLOCKED } = await chrome.storage.local.get({ nuclearUntil: 0, blockedSites: DEFAULT_BLOCKED });
+    const { nuclearUntil: nu = 0, blockedSites: localSites = DEFAULT_BLOCKED, nuclearSites = [] } = await chrome.storage.local.get({ nuclearUntil: 0, blockedSites: DEFAULT_BLOCKED, nuclearSites: [] });
     const nuclearLive = nu > Date.now();
-    if (nuclearLive) settings.nuclearEnabled = true;
     const remote = prefs.dailySiteLimits && typeof prefs.dailySiteLimits === "object" ? prefs.dailySiteLimits : {};
     const { dailyLimits: local = {} } = await chrome.storage.local.get({ dailyLimits: {} });
     const dailyLimits = { ...remote };
@@ -619,13 +632,13 @@ async function pullAccountSettings() {
       dailyLimits,
       blockedSites: (() => {
         const list = Array.isArray(prefs.blockedSites) ? prefs.blockedSites : DEFAULT_BLOCKED;
-        return nuclearLive ? [...new Set([...localSites, ...list])] : list;
+        return nuclearLive ? [...new Set([...localSites, ...nuclearSites, ...list])] : list;
       })(),
       focusMode: ["off", "pause", "subtract"].includes(prefs.distractionMode) ? prefs.distractionMode : "pause",
     };
     if (!locked && /^\d{1,2}:\d{2}$/.test(prefs.limitResetTime || "")) next.resetTime = prefs.limitResetTime;
     await chrome.storage.local.set(next);
-    await Promise.all([registerBadge(), syncLimitRules()]);
+    await Promise.all([registerBadge(), syncLimitRules(), syncNuclear()]);
     await pushExtensionStatus(prefs);
     return { ok: true };
   } finally {
@@ -653,7 +666,7 @@ async function pushExtensionStatus(prefs) {
   });
 }
 
-/* ----------------------------------------------- tamper resistance */
+/* ----------------------------------------------- removal notice */
 
 // Chrome never lets an extension block its own removal. What we can do:
 // report the removal to the account (the dashboard shows it) and land the
@@ -664,25 +677,6 @@ async function armUninstallTrap() {
   const url = session?.user?.id ? `${base}?u=${encodeURIComponent(session.user.id)}` : base;
   try { chrome.runtime.setUninstallURL(url); } catch { /* ignore */ }
 }
-
-// Chrome's own extensions page is where removal happens. During a lock or
-// Nuclear Mode we close it straight away.
-async function guardExtensionsPage(tabId, url) {
-  if (!url || !/^(chrome|edge|brave):\/\/(extensions|settings\/extensions)/.test(url)) return;
-  const locks = await activeLocks();
-  const { nuclearUntil = 0, strictGuard = true } = await chrome.storage.local.get({ nuclearUntil: 0, strictGuard: true });
-  const hardLocked = Object.keys(locks).length > 0 || nuclearUntil > Date.now();
-  if (!hardLocked || !strictGuard) return;
-  try {
-    await chrome.tabs.update(tabId, { url: chrome.runtime.getURL("blocked.html") + "?reason=extensions" });
-  } catch { /* ignore */ }
-  notify("Locked for now", "Extension settings are closed while a limit or Nuclear Mode is active.");
-}
-
-chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-  void guardExtensionsPage(tabId, changeInfo.url || tab.pendingUrl || tab.url);
-});
-chrome.tabs.onCreated.addListener((tab) => void guardExtensionsPage(tab.id, tab.pendingUrl || tab.url));
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "studypilot-maintenance") void pullAccountSettings();
@@ -697,19 +691,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 });
 
 /* ---------------------------------- nuclear lock: settings can't loosen it */
-let nuclearSnapshot = null;
 chrome.storage.onChanged.addListener(async (changes, area) => {
   if (area !== "local") return;
   const { nuclearUntil = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
-  if (nuclearUntil <= Date.now()) { nuclearSnapshot = null; return; }
+  if (nuclearUntil <= Date.now()) return;
   if (changes.blockedSites) {
-    const before = changes.blockedSites.oldValue || [];
     const after = changes.blockedSites.newValue || [];
-    const missing = before.filter((h) => !after.includes(h));
+    const { nuclearSites = [] } = await chrome.storage.local.get({ nuclearSites: [] });
+    const missing = nuclearSites.filter((h) => !after.includes(h));
     if (missing.length) await chrome.storage.local.set({ blockedSites: [...new Set([...after, ...missing])] });
-  }
-  if (changes.nuclearEnabled && changes.nuclearEnabled.newValue === false) {
-    await chrome.storage.local.set({ nuclearEnabled: true });
   }
 });
 

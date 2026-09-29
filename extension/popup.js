@@ -1,7 +1,7 @@
 const API = globalThis.STUDYPILOT_CONFIG;
 const APP_ORIGIN = API.appOrigin;
 const DEFAULT_BLOCKED = ["youtube.com","instagram.com","facebook.com","reddit.com","x.com","twitter.com","netflix.com","tiktok.com","snapchat.com","primevideo.com","hotstar.com","twitch.tv","discord.com"];
-const DEFAULT_SETTINGS = { guardEnabled: true, notificationsEnabled: true, limitsEnabled: true, nuclearEnabled: true };
+const DEFAULT_SETTINGS = { guardEnabled: true, notificationsEnabled: true, limitsEnabled: true, instagramFocus: true, youtubeFocus: true };
 const $ = (selector) => document.querySelector(selector);
 
 let session = null;
@@ -90,7 +90,7 @@ async function patchProfile(patch) {
 
 async function loadProfile() {
   const rows = await api(
-    `/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}&select=id,name,email,subjects,planner_prefs,timer_state`,
+    `/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}&select=id,name,email,subjects,tracked_exams,planner_prefs,timer_state`,
   );
   profile = rows[0];
   if (!profile) throw new Error("StudyPilot profile not found");
@@ -114,7 +114,8 @@ async function syncSettingsFromProfile() {
     guardEnabled: stored.guardEnabled !== false,
     notificationsEnabled: stored.notificationsEnabled !== false,
     limitsEnabled: stored.limitsEnabled !== false,
-    nuclearEnabled: true,
+    instagramFocus: stored.instagramFocus !== false,
+    youtubeFocus: stored.youtubeFocus !== false,
   };
   const blockedSites = Array.isArray(prefs.blockedSites) ? prefs.blockedSites : DEFAULT_BLOCKED;
   const focusMode = ["off", "pause", "subtract"].includes(prefs.distractionMode) ? prefs.distractionMode : "pause";
@@ -129,7 +130,8 @@ async function syncSettingsFromProfile() {
   if (locked) settings.limitsEnabled = true;
   const extra = {};
   if (!locked && /^\d{1,2}:\d{2}$/.test(prefs.limitResetTime || "")) extra.resetTime = prefs.limitResetTime;
-  await chrome.storage.local.set({ blockedSites, focusMode, dailyLimits, ...settings, ...extra });
+  const { nuclearUntil = 0, nuclearSites = [] } = await chrome.storage.local.get({ nuclearUntil: 0, nuclearSites: [] });
+  await chrome.storage.local.set({ blockedSites: nuclearUntil > Date.now() ? [...new Set([...blockedSites, ...nuclearSites])] : blockedSites, focusMode, dailyLimits, ...settings, ...extra });
   chrome.runtime.sendMessage({ type: "settings.changed" });
 }
 function subjects() {
@@ -153,6 +155,59 @@ function paintApp() {
   paintTimer();
   paintNuclear();
   void paintUsage();
+  void paintExam();
+  void paintPomodoro();
+}
+async function paintExam() {
+  const card = $("#examCard");
+  const ids = Array.isArray(profile?.tracked_exams) ? profile.tracked_exams : [];
+  if (!ids.length) { card.classList.add("hidden"); return; }
+  try {
+    const response = await fetch(`${APP_ORIGIN}/api/public/exams`);
+    if (!response.ok) throw new Error("Exam calendar unavailable");
+    const exams = await response.json();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const next = exams.filter((exam) => ids.includes(exam.id) && /^\d{4}-\d{2}-\d{2}$/.test(exam.date))
+      .map((exam) => ({ ...exam, at: new Date(`${exam.date}T00:00:00`) }))
+      .filter((exam) => exam.at >= today)
+      .sort((a, b) => a.at - b.at)[0];
+    if (!next) { card.classList.add("hidden"); return; }
+    $("#examName").textContent = next.name;
+    const days = Math.ceil((next.at - today) / 86_400_000);
+    $("#examDays").textContent = `${days} ${days === 1 ? "day" : "days"}`;
+    $("#examDate").textContent = next.at.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+    $("#examTag").textContent = next.tentative ? "Tentative" : "Scheduled";
+    card.classList.remove("hidden");
+  } catch { card.classList.add("hidden"); }
+}
+async function paintPomodoro() {
+  const state = await chrome.runtime.sendMessage({ type: "pomodoro.status" }).catch(() => null);
+  const active = state && state.endsAt > Date.now();
+  document.querySelectorAll(".pomo[data-work]").forEach((node) => node.classList.toggle("active", Boolean(active && Number(node.dataset.work) === state.work && Number(node.dataset.brk) === state.brk)));
+  $("#pomoStop").classList.toggle("active", !active);
+  $("#pomoState").textContent = active ? `${state.phase === "break" ? "Break" : "Focus"} · ${Math.ceil((state.endsAt - Date.now()) / 60_000)}m left` : "";
+}
+let audioContext;
+function chime(kind = "start") {
+  try {
+    audioContext ||= new AudioContext();
+    if (audioContext.state === "suspended") void audioContext.resume();
+    const tones = kind === "finish" ? [660, 880] : kind === "warn" ? [660] : [523, 659];
+    tones.forEach((frequency, index) => {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      const at = audioContext.currentTime + index * 0.13;
+      oscillator.type = "sine";
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.exponentialRampToValueAtTime(0.07, at + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.25);
+      oscillator.connect(gain).connect(audioContext.destination);
+      oscillator.start(at);
+      oscillator.stop(at + 0.26);
+    });
+  } catch { /* audio unavailable */ }
 }
 function paintTimer() {
   const running = Boolean(timer?.startedAt);
@@ -391,8 +446,8 @@ async function startNuclear() {
     toast(
       result?.reason === "permission"
         ? "Site-blocking permission is required"
-        : result?.reason === "disabled"
-          ? "Nuclear Mode is switched off in settings"
+        : result?.reason === "empty"
+          ? "Add distracting sites in settings first"
           : "Could not start Nuclear Mode",
     );
     return;
@@ -414,14 +469,16 @@ async function paintSettings() {
   $("#guardEnabled").checked = state.guardEnabled;
   $("#notificationsEnabled").checked = state.notificationsEnabled;
   $("#limitsEnabled").checked = state.limitsEnabled;
+  $("#instagramFocus").checked = state.instagramFocus !== false;
+  $("#youtubeFocus").checked = state.youtubeFocus !== false;
   $("#focusMode").value = state.focusMode;
   $("#focusMode").disabled = !state.guardEnabled;
 
-  const { nuclearUntil: nuclearAt = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
+  const { nuclearUntil: nuclearAt = 0, nuclearSites = [] } = await chrome.storage.local.get({ nuclearUntil: 0, nuclearSites: [] });
   const nuclearLive = nuclearAt > Date.now();
   const list = $("#siteList");
   list.innerHTML = "";
-  state.blockedSites.forEach((host) => {
+  [...new Set([...state.blockedSites, ...(nuclearLive ? nuclearSites : [])])].forEach((host) => {
     const chip = document.createElement("span");
     chip.className = "site";
     chip.append(host);
@@ -491,7 +548,8 @@ function readToggles() {
     guardEnabled: $("#guardEnabled").checked,
     notificationsEnabled: $("#notificationsEnabled").checked,
     limitsEnabled: $("#limitsEnabled").checked,
-    nuclearEnabled: true,
+    instagramFocus: $("#instagramFocus").checked,
+    youtubeFocus: $("#youtubeFocus").checked,
   };
 }
 
@@ -528,7 +586,8 @@ async function onToggleChanged(id) {
     guardEnabled: "Distraction guard",
     notificationsEnabled: "Notifications",
     limitsEnabled: "Daily limits",
-    nuclearEnabled: "Nuclear Mode",
+    instagramFocus: "Instagram cleanser",
+    youtubeFocus: "YouTube study mode",
   }[id];
   const on = $(`#${id}`).checked;
   const synced = await persistSettings({ quiet: true });
@@ -576,6 +635,7 @@ async function boot() {
     if (!session) return;
     paintTimer();
     paintNuclear();
+    void paintPomodoro();
   }, 1000);
   setInterval(() => void refreshTimerFromAccount(), 5000);
   setInterval(() => {
@@ -619,7 +679,7 @@ $("#settingsButton").onclick = () => {
   paintSettings();
 };
 $(".back").onclick = () => show("#appView");
-["guardEnabled", "notificationsEnabled", "limitsEnabled"].forEach((id) => {
+["guardEnabled", "notificationsEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus"].forEach((id) => {
   $(`#${id}`).onchange = () => {
     if (id === "guardEnabled") $("#focusMode").disabled = !$("#guardEnabled").checked;
     if (id === "limitsEnabled" && $("#limitsEnabled").checked) {
@@ -633,6 +693,20 @@ $("#timerStart").onclick = () => startTimer();
 $("#timerPause").onclick = () => pauseTimer();
 $("#timerSave").onclick = () => saveTimer();
 $("#timerReset").onclick = () => resetTimer();
+document.querySelectorAll(".pomo[data-work]").forEach((button) => {
+  button.onclick = async () => {
+    const result = await chrome.runtime.sendMessage({ type: "pomodoro.start", work: Number(button.dataset.work), brk: Number(button.dataset.brk) });
+    if (!result?.ok) return toast("Could not start focus cycle");
+    chime();
+    toast(`${result.work}/${result.brk} focus cycle started`);
+    void paintPomodoro();
+  };
+});
+$("#pomoStop").onclick = async () => {
+  await chrome.runtime.sendMessage({ type: "pomodoro.stop" });
+  chime("finish");
+  void paintPomodoro();
+};
 document.querySelectorAll("[data-path]").forEach((button) => {
   button.onclick = () => chrome.tabs.create({ url: APP_ORIGIN + button.dataset.path });
 });
@@ -657,6 +731,7 @@ $("#siteAdd").onclick = async () => {
   if (!host) return;
   const state = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED });
   await chrome.storage.local.set({ blockedSites: [...new Set([...state.blockedSites, host])] });
+  await persistSettings({ quiet: true });
   $("#siteInput").value = "";
   paintSettings();
 };

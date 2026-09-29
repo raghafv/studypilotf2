@@ -21,13 +21,15 @@ export const Route = createFileRoute("/_authenticated/extension")({
 });
 
 type Prefs = Record<string, unknown>;
-type Toggles = { guardEnabled: boolean; notificationsEnabled: boolean; limitsEnabled: boolean; nuclearEnabled: boolean };
+type Toggles = { guardEnabled: boolean; notificationsEnabled: boolean; limitsEnabled: boolean; instagramFocus: boolean; youtubeFocus: boolean };
 type Status = { nuclearUntil?: number; locks?: Record<string, number>; incognito?: boolean; version?: string; seenAt?: number };
 
 const TOGGLES: { key: keyof Toggles; title: string; body: string }[] = [
   { key: "guardEnabled", title: "Distraction guard", body: "React when you open a distracting site during a study timer." },
   { key: "notificationsEnabled", title: "Notifications", body: "Browser alerts for limits, Nuclear Mode and timers." },
   { key: "limitsEnabled", title: "Daily site limits", body: "Block a site for the rest of the day once its allowance is used." },
+  { key: "instagramFocus", title: "Instagram cleanser", body: "Hide the home feed, Reels and Explore while keeping messages and profiles." },
+  { key: "youtubeFocus", title: "YouTube study mode", body: "Hide Shorts, recommendations and comments while keeping videos available." },
 ];
 
 function clean(host: string) {
@@ -52,7 +54,8 @@ function SettingsPage() {
     guardEnabled: stored.guardEnabled !== false,
     notificationsEnabled: stored.notificationsEnabled !== false,
     limitsEnabled: stored.limitsEnabled !== false,
-    nuclearEnabled: true,
+    instagramFocus: stored.instagramFocus !== false,
+    youtubeFocus: stored.youtubeFocus !== false,
   };
   const blocked = Array.isArray(prefs["blockedSites"]) ? (prefs["blockedSites"] as string[]) : DEFAULT_BLOCKED_SITES;
   const limits = (prefs["dailySiteLimits"] && typeof prefs["dailySiteLimits"] === "object" ? prefs["dailySiteLimits"] : {}) as Record<string, number>;
@@ -133,7 +136,7 @@ function SettingsPage() {
           <ol className="w-full list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
             <li>Unzip the downloaded file.</li>
             <li>Open <code>chrome://extensions</code> and turn on Developer mode (top right).</li>
-            <li>Click “Load unpacked” and pick the <code>studypilot-focus-extension</code> folder.</li>
+            <li>Click “Load unpacked” and pick the folder containing <code>manifest.json</code>.</li>
             <li>Open the extension and sign in — this page will show it as connected.</li>
           </ol>
         ) : null}

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "StudyPilot Focus",
   "short_name": "StudyPilot",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "description": "Your StudyPilot timer, plan and distraction protection in the browser.",
   "permissions": ["tabs", "storage", "alarms", "notifications", "declarativeNetRequest", "scripting", "contextMenus"],
   "optional_host_permissions": ["<all_urls>"],
