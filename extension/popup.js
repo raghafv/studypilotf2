@@ -188,27 +188,6 @@ async function paintPomodoro() {
   $("#pomoStop").classList.toggle("active", !active);
   $("#pomoState").textContent = active ? `${state.phase === "break" ? "Break" : "Focus"} · ${Math.ceil((state.endsAt - Date.now()) / 60_000)}m left` : "";
 }
-let audioContext;
-function chime(kind = "start") {
-  try {
-    audioContext ||= new AudioContext();
-    if (audioContext.state === "suspended") void audioContext.resume();
-    const tones = kind === "finish" ? [660, 880] : kind === "warn" ? [660] : [523, 659];
-    tones.forEach((frequency, index) => {
-      const oscillator = audioContext.createOscillator();
-      const gain = audioContext.createGain();
-      const at = audioContext.currentTime + index * 0.13;
-      oscillator.type = "sine";
-      oscillator.frequency.value = frequency;
-      gain.gain.setValueAtTime(0.0001, at);
-      gain.gain.exponentialRampToValueAtTime(0.07, at + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.25);
-      oscillator.connect(gain).connect(audioContext.destination);
-      oscillator.start(at);
-      oscillator.stop(at + 0.26);
-    });
-  } catch { /* audio unavailable */ }
-}
 function paintTimer() {
   const running = Boolean(timer?.startedAt);
   const hasTime = Boolean(timer) && currentSeconds() >= 1;

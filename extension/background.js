@@ -463,7 +463,7 @@ async function beginNuclear(minutes) {
   const { nuclearUntil: runningUntil = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
   if (runningUntil > Date.now()) return { ok: false, reason: "active", until: runningUntil };
   // Read the account's latest saved list before starting, then make it immutable for this session.
-  await pullAccountSettings();
+  try { await pullAccountSettings(); } catch { /* use the locally saved list offline */ }
   const { blockedSites = DEFAULT_BLOCKED } = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED });
   const nuclearSites = [...new Set(blockedSites.map(cleanHost).filter(Boolean))];
   if (!nuclearSites.length) return { ok: false, reason: "empty" };
@@ -664,7 +664,7 @@ async function pushExtensionStatus(prefs) {
   const status = { locks, incognito, nuclearUntil: nuclearNow > Date.now() ? nuclearNow : 0, version: chrome.runtime.getManifest().version, seenAt: Date.now() };
   const sameLocks = JSON.stringify(prev.locks || {}) === JSON.stringify(locks) && prev.incognito === incognito && Number(prev.nuclearUntil || 0) === status.nuclearUntil;
   if (sameLocks && Date.now() - Number(prev.seenAt || 0) < 4 * 60_000) return;
-  await authedFetch(`/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}`, {
+    await authedFetch(`/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}`, {
     method: "PATCH",
     headers: { Prefer: "return=minimal" },
     body: JSON.stringify({ planner_prefs: { ...prefs, extensionStatus: status } }),

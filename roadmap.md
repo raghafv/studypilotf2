@@ -28,16 +28,13 @@
 
 ## Extension feature queue (in progress)
 - [x] Keep original plain extension logo (16/48/128)
-- [ ] Instagram cleanser: hide Reels + Explore nav, blank home feed, redirect /reels & /explore
-- [ ] YouTube study mode: block /shorts, hide home feed recommendations + comments
-- [ ] Toolbar icon badge with live remaining minutes
-- [ ] Right-click context menu: add to blocklist / set 15m limit
+- [x] Instagram cleanser: hide Reels + Explore nav, blank home feed, redirect /reels & /explore
+- [x] YouTube study mode: block /shorts, hide home feed recommendations + comments
+- [x] Toolbar icon badge with live remaining minutes
+- [x] Right-click context menu: add to blocklist / set 15m limit
 - [x] Target exam countdown card in popup
 - [x] Pomodoro presets (25/5, 50/10)
-- [ ] Emergency friction pass (1/day, typed oath) on blocked page
-- [ ] Subtle chimes on session start/finish/1-min warning
+- [x] Emergency friction pass (1/day, typed oath) on blocked page
+- [x] Subtle chimes on session start/finish/1-min warning
 - [ ] Flat zip (no nested folder) for download
-
-## Backlog
-- [ ] Daily guardian email digest (PDF/summary mailed to a parent address)
 
