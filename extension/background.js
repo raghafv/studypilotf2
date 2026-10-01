@@ -149,6 +149,8 @@ async function syncDistractionVisit() {
 /* ------------------------------------------------------------ nuclear mode */
 
 async function clearNuclearRules() {
+  const { nuclearUntil = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
+  if (nuclearUntil > Date.now()) return;
   const rules = await chrome.declarativeNetRequest.getDynamicRules();
   const ids = rules.filter((rule) => rule.id >= 1000 && rule.id < 2000).map((rule) => rule.id);
   if (ids.length) await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: ids });
@@ -472,6 +474,7 @@ async function beginNuclear(minutes) {
     await syncNuclear({ slam: true });
   } catch {
     await chrome.storage.local.set({ nuclearUntil: 0, nuclearSites: [] });
+    await clearNuclearRules();
     return { ok: false, reason: "rules" };
   }
   notify("Nuclear Mode started", `Distracting sites are locked for ${safeMinutes} minute${safeMinutes === 1 ? "" : "s"}.`);
