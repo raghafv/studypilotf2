@@ -3,7 +3,6 @@ const remaining = document.getElementById("remaining");
 const eyebrow = document.querySelector(".eyebrow");
 const heading = document.querySelector("h1");
 const copy = document.querySelector("main > p:not(.eyebrow)");
-const reason = new URLSearchParams(location.search).get("reason");
 
 function clock(seconds) {
   const h = Math.floor(seconds / 3600);

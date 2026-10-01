@@ -149,6 +149,8 @@ async function syncDistractionVisit() {
 /* ------------------------------------------------------------ nuclear mode */
 
 async function clearNuclearRules() {
+  const { nuclearUntil = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
+  if (nuclearUntil > Date.now()) return;
   const rules = await chrome.declarativeNetRequest.getDynamicRules();
   const ids = rules.filter((rule) => rule.id >= 1000 && rule.id < 2000).map((rule) => rule.id);
   if (ids.length) await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: ids });
@@ -431,7 +433,13 @@ async function registerBadge() {
 
 /* ------------------------------------------------------------ nuclear mode */
 
-async function syncNuclear({ slam = false } = {}) {
+let nuclearSync = Promise.resolve();
+function syncNuclear(options = {}) {
+  const next = nuclearSync.then(() => syncNuclearNow(options));
+  nuclearSync = next.catch(() => {});
+  return next;
+}
+async function syncNuclearNow({ slam = false } = {}) {
   const { nuclearUntil = 0, blockedSites = DEFAULT_BLOCKED, nuclearSites } = await chrome.storage.local.get(["nuclearUntil", "blockedSites", "nuclearSites"]);
   if (!nuclearUntil || nuclearUntil <= Date.now()) {
     await clearNuclearRules();
@@ -458,8 +466,10 @@ async function syncNuclear({ slam = false } = {}) {
 async function beginNuclear(minutes) {
   const allowed = await chrome.permissions.contains({ origins: ["<all_urls>"] });
   if (!allowed) return { ok: false, reason: "permission" };
+  const { nuclearUntil: runningUntil = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
+  if (runningUntil > Date.now()) return { ok: false, reason: "active", until: runningUntil };
   // Read the account's latest saved list before starting, then make it immutable for this session.
-  await pullAccountSettings();
+  try { await pullAccountSettings(); } catch { /* use the locally saved list offline */ }
   const { blockedSites = DEFAULT_BLOCKED } = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED });
   const nuclearSites = [...new Set(blockedSites.map(cleanHost).filter(Boolean))];
   if (!nuclearSites.length) return { ok: false, reason: "empty" };
@@ -470,6 +480,7 @@ async function beginNuclear(minutes) {
     await syncNuclear({ slam: true });
   } catch {
     await chrome.storage.local.set({ nuclearUntil: 0, nuclearSites: [] });
+    await clearNuclearRules();
     return { ok: false, reason: "rules" };
   }
   notify("Nuclear Mode started", `Distracting sites are locked for ${safeMinutes} minute${safeMinutes === 1 ? "" : "s"}.`);
@@ -659,7 +670,7 @@ async function pushExtensionStatus(prefs) {
   const status = { locks, incognito, nuclearUntil: nuclearNow > Date.now() ? nuclearNow : 0, version: chrome.runtime.getManifest().version, seenAt: Date.now() };
   const sameLocks = JSON.stringify(prev.locks || {}) === JSON.stringify(locks) && prev.incognito === incognito && Number(prev.nuclearUntil || 0) === status.nuclearUntil;
   if (sameLocks && Date.now() - Number(prev.seenAt || 0) < 4 * 60_000) return;
-  await authedFetch(`/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}`, {
+    await authedFetch(`/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}`, {
     method: "PATCH",
     headers: { Prefer: "return=minimal" },
     body: JSON.stringify({ planner_prefs: { ...prefs, extensionStatus: status } }),
@@ -826,7 +837,18 @@ async function startPomodoro(work, brk) {
   await chrome.storage.local.set({ pomodoro: { work: workMinutes, brk: breakMinutes, phase: "work", endsAt } });
   chrome.alarms.create("studypilot-pomodoro", { when: endsAt });
   chrome.alarms.create("studypilot-pomodoro-warn", { when: endsAt - 60_000 });
+  void playChime("start");
   return { ok: true, endsAt, work: workMinutes, brk: breakMinutes };
+}
+
+async function playChime(kind) {
+  if (!(await settingOn("notificationsEnabled"))) return;
+  try {
+    const url = chrome.runtime.getURL("chime.html");
+    const contexts = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"], documentUrls: [url] });
+    if (!contexts.length) await chrome.offscreen.createDocument({ url: "chime.html", reasons: ["AUDIO_PLAYBACK"], justification: "Play focus cycle alerts when the popup is closed." });
+    await chrome.runtime.sendMessage({ type: "chime.play", kind });
+  } catch { /* notifications remain available if audio is unavailable */ }
 }
 
 async function stopPomodoro() {
@@ -844,18 +866,20 @@ async function advancePomodoro() {
     await chrome.storage.local.set({ pomodoro: { ...pomodoro, phase: "break", endsAt } });
     chrome.alarms.create("studypilot-pomodoro", { when: endsAt });
     notify("Focus block done", `Take ${pomodoro.brk} minutes. StudyPilot will call you back.`);
+    void playChime("finish");
   } else {
     const endsAt = Date.now() + pomodoro.work * 60_000;
     await chrome.storage.local.set({ pomodoro: { ...pomodoro, phase: "work", endsAt } });
     chrome.alarms.create("studypilot-pomodoro", { when: endsAt });
     chrome.alarms.create("studypilot-pomodoro-warn", { when: endsAt - 60_000 });
     notify("Break over", `Back in for ${pomodoro.work} minutes.`);
+    void playChime("start");
   }
 }
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "studypilot-pomodoro") void advancePomodoro();
-  if (alarm.name === "studypilot-pomodoro-warn") void notify("One minute left", "Wrap up the thought you are on.");
+  if (alarm.name === "studypilot-pomodoro-warn") { void notify("One minute left", "Wrap up the thought you are on."); void playChime("warn"); }
   if (alarm.name === "studypilot-pass-end") {
     void syncLimitRules().then(() => notify("Emergency pass over", "That site is closed again for today."));
   }
