@@ -8,3 +8,7 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+Nuclear Mode snapshots the distraction hosts at session start and enforces them with Chrome declarativeNetRequest; serialize rule updates so account sync cannot race or shrink active locks.
+Chrome extensions cannot prevent their own removal; never claim that blocking the extensions page can protect installation.
+Package the browser extension as a flat ZIP with manifest.json at the archive root so Chrome can load its extracted folder directly.
