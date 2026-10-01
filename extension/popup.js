@@ -697,14 +697,12 @@ document.querySelectorAll(".pomo[data-work]").forEach((button) => {
   button.onclick = async () => {
     const result = await chrome.runtime.sendMessage({ type: "pomodoro.start", work: Number(button.dataset.work), brk: Number(button.dataset.brk) });
     if (!result?.ok) return toast("Could not start focus cycle");
-    chime();
     toast(`${result.work}/${result.brk} focus cycle started`);
     void paintPomodoro();
   };
 });
 $("#pomoStop").onclick = async () => {
   await chrome.runtime.sendMessage({ type: "pomodoro.stop" });
-  chime("finish");
   void paintPomodoro();
 };
 document.querySelectorAll("[data-path]").forEach((button) => {

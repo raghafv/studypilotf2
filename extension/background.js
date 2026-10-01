@@ -458,6 +458,8 @@ async function syncNuclear({ slam = false } = {}) {
 async function beginNuclear(minutes) {
   const allowed = await chrome.permissions.contains({ origins: ["<all_urls>"] });
   if (!allowed) return { ok: false, reason: "permission" };
+  const { nuclearUntil: runningUntil = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
+  if (runningUntil > Date.now()) return { ok: false, reason: "active", until: runningUntil };
   // Read the account's latest saved list before starting, then make it immutable for this session.
   await pullAccountSettings();
   const { blockedSites = DEFAULT_BLOCKED } = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED });
@@ -826,7 +828,18 @@ async function startPomodoro(work, brk) {
   await chrome.storage.local.set({ pomodoro: { work: workMinutes, brk: breakMinutes, phase: "work", endsAt } });
   chrome.alarms.create("studypilot-pomodoro", { when: endsAt });
   chrome.alarms.create("studypilot-pomodoro-warn", { when: endsAt - 60_000 });
+  void playChime("start");
   return { ok: true, endsAt, work: workMinutes, brk: breakMinutes };
+}
+
+async function playChime(kind) {
+  if (!(await settingOn("notificationsEnabled"))) return;
+  try {
+    const url = chrome.runtime.getURL("chime.html");
+    const contexts = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"], documentUrls: [url] });
+    if (!contexts.length) await chrome.offscreen.createDocument({ url: "chime.html", reasons: ["AUDIO_PLAYBACK"], justification: "Play focus cycle alerts when the popup is closed." });
+    await chrome.runtime.sendMessage({ type: "chime.play", kind });
+  } catch { /* notifications remain available if audio is unavailable */ }
 }
 
 async function stopPomodoro() {
@@ -844,18 +857,20 @@ async function advancePomodoro() {
     await chrome.storage.local.set({ pomodoro: { ...pomodoro, phase: "break", endsAt } });
     chrome.alarms.create("studypilot-pomodoro", { when: endsAt });
     notify("Focus block done", `Take ${pomodoro.brk} minutes. StudyPilot will call you back.`);
+    void playChime("finish");
   } else {
     const endsAt = Date.now() + pomodoro.work * 60_000;
     await chrome.storage.local.set({ pomodoro: { ...pomodoro, phase: "work", endsAt } });
     chrome.alarms.create("studypilot-pomodoro", { when: endsAt });
     chrome.alarms.create("studypilot-pomodoro-warn", { when: endsAt - 60_000 });
     notify("Break over", `Back in for ${pomodoro.work} minutes.`);
+    void playChime("start");
   }
 }
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "studypilot-pomodoro") void advancePomodoro();
-  if (alarm.name === "studypilot-pomodoro-warn") void notify("One minute left", "Wrap up the thought you are on.");
+  if (alarm.name === "studypilot-pomodoro-warn") { void notify("One minute left", "Wrap up the thought you are on."); void playChime("warn"); }
   if (alarm.name === "studypilot-pass-end") {
     void syncLimitRules().then(() => notify("Emergency pass over", "That site is closed again for today."));
   }
