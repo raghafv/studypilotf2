@@ -433,7 +433,13 @@ async function registerBadge() {
 
 /* ------------------------------------------------------------ nuclear mode */
 
-async function syncNuclear({ slam = false } = {}) {
+let nuclearSync = Promise.resolve();
+function syncNuclear(options = {}) {
+  const next = nuclearSync.then(() => syncNuclearNow(options));
+  nuclearSync = next.catch(() => {});
+  return next;
+}
+async function syncNuclearNow({ slam = false } = {}) {
   const { nuclearUntil = 0, blockedSites = DEFAULT_BLOCKED, nuclearSites } = await chrome.storage.local.get(["nuclearUntil", "blockedSites", "nuclearSites"]);
   if (!nuclearUntil || nuclearUntil <= Date.now()) {
     await clearNuclearRules();
