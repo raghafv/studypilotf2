@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as ConnectExtensionRouteImport } from './routes/connect-extension'
 import { Route as ExtensionRemovedRouteImport } from './routes/extension-removed'
 import { Route as FreeStudyScheduleGeneratorRouteImport } from './routes/free-study-schedule-generator'
+import { Route as JeeMainStudyPlanRouteImport } from './routes/jee-main-study-plan'
 import { Route as NeetStudyPlanRouteImport } from './routes/neet-study-plan'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -55,6 +56,11 @@ const FreeStudyScheduleGeneratorRoute =
     path: '/free-study-schedule-generator',
     getParentRoute: () => rootRouteImport,
   } as any)
+const JeeMainStudyPlanRoute = JeeMainStudyPlanRouteImport.update({
+  id: '/jee-main-study-plan',
+  path: '/jee-main-study-plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NeetStudyPlanRoute = NeetStudyPlanRouteImport.update({
   id: '/neet-study-plan',
   path: '/neet-study-plan',
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/connect-extension': typeof ConnectExtensionRoute
   '/extension-removed': typeof ExtensionRemovedRoute
   '/free-study-schedule-generator': typeof FreeStudyScheduleGeneratorRoute
+  '/jee-main-study-plan': typeof JeeMainStudyPlanRoute
   '/neet-study-plan': typeof NeetStudyPlanRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -158,6 +165,7 @@ export interface FileRoutesByTo {
   '/connect-extension': typeof ConnectExtensionRoute
   '/extension-removed': typeof ExtensionRemovedRoute
   '/free-study-schedule-generator': typeof FreeStudyScheduleGeneratorRoute
+  '/jee-main-study-plan': typeof JeeMainStudyPlanRoute
   '/neet-study-plan': typeof NeetStudyPlanRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -181,6 +189,7 @@ export interface FileRoutesById {
   '/connect-extension': typeof ConnectExtensionRoute
   '/extension-removed': typeof ExtensionRemovedRoute
   '/free-study-schedule-generator': typeof FreeStudyScheduleGeneratorRoute
+  '/jee-main-study-plan': typeof JeeMainStudyPlanRoute
   '/neet-study-plan': typeof NeetStudyPlanRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -204,6 +213,7 @@ export interface FileRouteTypes {
     | '/connect-extension'
     | '/extension-removed'
     | '/free-study-schedule-generator'
+    | '/jee-main-study-plan'
     | '/neet-study-plan'
     | '/reset-password'
     | '/sitemap.xml'
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
     | '/connect-extension'
     | '/extension-removed'
     | '/free-study-schedule-generator'
+    | '/jee-main-study-plan'
     | '/neet-study-plan'
     | '/reset-password'
     | '/sitemap.xml'
@@ -247,6 +258,7 @@ export interface FileRouteTypes {
     | '/connect-extension'
     | '/extension-removed'
     | '/free-study-schedule-generator'
+    | '/jee-main-study-plan'
     | '/neet-study-plan'
     | '/reset-password'
     | '/sitemap.xml'
@@ -270,6 +282,7 @@ export interface RootRouteChildren {
   ConnectExtensionRoute: typeof ConnectExtensionRoute
   ExtensionRemovedRoute: typeof ExtensionRemovedRoute
   FreeStudyScheduleGeneratorRoute: typeof FreeStudyScheduleGeneratorRoute
+  JeeMainStudyPlanRoute: typeof JeeMainStudyPlanRoute
   NeetStudyPlanRoute: typeof NeetStudyPlanRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -312,6 +325,13 @@ declare module '@tanstack/react-router' {
       path: '/free-study-schedule-generator'
       fullPath: '/free-study-schedule-generator'
       preLoaderRoute: typeof FreeStudyScheduleGeneratorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jee-main-study-plan': {
+      id: '/jee-main-study-plan'
+      path: '/jee-main-study-plan'
+      fullPath: '/jee-main-study-plan'
+      preLoaderRoute: typeof JeeMainStudyPlanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/neet-study-plan': {
@@ -457,6 +477,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConnectExtensionRoute: ConnectExtensionRoute,
   ExtensionRemovedRoute: ExtensionRemovedRoute,
   FreeStudyScheduleGeneratorRoute: FreeStudyScheduleGeneratorRoute,
+  JeeMainStudyPlanRoute: JeeMainStudyPlanRoute,
   NeetStudyPlanRoute: NeetStudyPlanRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,

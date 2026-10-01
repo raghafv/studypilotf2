@@ -166,6 +166,9 @@ function Landing() {
             <Link to="/neet-study-plan" className="hover:text-foreground">
               NEET study plan
             </Link>
+            <Link to="/jee-main-study-plan" className="hover:text-foreground">
+              JEE Main study plan
+            </Link>
           </span>
         </div>
       </footer>
