@@ -38,3 +38,8 @@
 - [x] Subtle chimes on session start/finish/1-min warning
 - [x] Flat zip (no nested folder) for download
 
+
+## Study superpowers (v5.1)
+- [x] Doubt Snipper: right-click selected text → AI explanation, memory hook, quiz, save to Canvas "Doubts" board
+- [x] Intent Shield on YouTube: ask study topic, hide unrelated videos
+- [x] Exam focus new tab: countdown, study ring, top 3 tasks

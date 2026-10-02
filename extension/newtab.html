@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>New Tab · StudyPilot</title>
+  <link rel="stylesheet" href="newtab.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="brand">Study<span>Pilot</span></div>
+      <div id="clock" class="clock">--:--</div>
+    </header>
+
+    <h1 id="greeting">Focus.</h1>
+
+    <section class="grid">
+      <article class="card exam">
+        <span class="eyebrow">Next target exam</span>
+        <div id="examDays" class="huge">—</div>
+        <div id="examName" class="label">Pick target exams on StudyPilot</div>
+        <div id="examDate" class="sub"></div>
+      </article>
+
+      <article class="card ring-card">
+        <span class="eyebrow">Today's study</span>
+        <div class="ring">
+          <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52" /><circle id="ringFill" class="fill" cx="60" cy="60" r="52" /></svg>
+          <div class="ring-text"><strong id="studied">0m</strong><small id="goal">of 4h</small></div>
+        </div>
+      </article>
+
+      <article class="card tasks">
+        <span class="eyebrow">Top 3 tasks</span>
+        <ol id="tasks"><li class="sub">Nothing due — you're clear.</li></ol>
+      </article>
+    </section>
+
+    <form id="search" class="search">
+      <input id="q" placeholder="Search Google…" autocomplete="off" />
+    </form>
+    <p id="note" class="sub center"></p>
+  </main>
+  <script src="config.js"></script>
+  <script src="newtab.js"></script>
+</body>
+</html>

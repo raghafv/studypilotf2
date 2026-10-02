@@ -1,0 +1,91 @@
+const CFG = globalThis.STUDYPILOT_CONFIG;
+const $ = (s) => document.querySelector(s);
+
+function tick() {
+  const now = new Date();
+  $("#clock").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+tick();
+setInterval(tick, 10_000);
+
+$("#search").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = $("#q").value.trim();
+  if (q) location.href = `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+});
+
+async function api(path, retry = true) {
+  const { authSession: s } = await chrome.storage.local.get("authSession");
+  if (!s?.access_token) return null;
+  const r = await fetch(`${CFG.url}${path}`, { headers: { apikey: CFG.publishableKey, Authorization: `Bearer ${s.access_token}` } });
+  if (r.status === 401 && retry && s.refresh_token) {
+    const f = await fetch(`${CFG.url}/auth/v1/token?grant_type=refresh_token`, {
+      method: "POST", headers: { apikey: CFG.publishableKey, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: s.refresh_token }),
+    });
+    if (!f.ok) return null;
+    await chrome.storage.local.set({ authSession: await f.json() });
+    return api(path, false);
+  }
+  return r.ok ? r.json() : null;
+}
+
+const fmt = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return h ? `${h}h ${m}m` : `${m}m`; };
+
+function paint(d) {
+  if (!d) return;
+  const hour = new Date().getHours();
+  const part = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  $("#greeting").textContent = d.name ? `${part}, ${d.name.split(" ")[0]}.` : `${part}.`;
+  if (d.exam) {
+    $("#examDays").textContent = `${d.exam.days}d`;
+    $("#examName").textContent = d.exam.name;
+    $("#examDate").textContent = d.exam.dateLabel + (d.exam.tentative ? " · tentative" : "");
+  }
+  $("#studied").textContent = fmt(d.studied);
+  $("#goal").textContent = `of ${fmt(d.goal)}`;
+  $("#ringFill").style.strokeDashoffset = String(326.7 * (1 - Math.min(1, d.studied / d.goal)));
+  const list = $("#tasks");
+  if (d.tasks.length) {
+    list.replaceChildren(...d.tasks.map((t) => {
+      const li = document.createElement("li");
+      const a = document.createElement("span"); a.textContent = t.title;
+      const b = document.createElement("small"); b.textContent = t.meta;
+      li.append(a, b); return li;
+    }));
+  }
+}
+
+async function load() {
+  const { newtabCache } = await chrome.storage.local.get("newtabCache");
+  paint(newtabCache);
+  const { authSession: s } = await chrome.storage.local.get("authSession");
+  if (!s?.user?.id) { $("#note").textContent = "Sign in to the StudyPilot extension to see your plan here."; return; }
+  const uid = encodeURIComponent(s.user.id);
+  const day = new Date().toLocaleDateString("en-CA");
+  try {
+    const [profiles, sessions, tasks, exams] = await Promise.all([
+      api(`/rest/v1/profiles?id=eq.${uid}&select=name,tracked_exams,planner_prefs`),
+      api(`/rest/v1/study_sessions?user_id=eq.${uid}&day=eq.${day}&select=seconds`),
+      api(`/rest/v1/assignments?user_id=eq.${uid}&done=eq.false&select=title,subject,due_date&order=due_date.asc.nullslast&limit=3`),
+      fetch(`${CFG.appOrigin}/api/public/exams`).then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    ]);
+    const p = profiles?.[0] || {};
+    const ids = Array.isArray(p.tracked_exams) ? p.tracked_exams : [];
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const next = exams.filter((e) => ids.includes(e.id) && /^\d{4}-\d{2}-\d{2}$/.test(e.date))
+      .map((e) => ({ ...e, at: new Date(`${e.date}T00:00:00`) })).filter((e) => e.at >= today).sort((a, b) => a.at - b.at)[0];
+    const goalHours = Number(p.planner_prefs?.dailyGoalHours || p.planner_prefs?.hoursPerDay) || 4;
+    const data = {
+      name: p.name || "",
+      exam: next ? { name: next.name, days: Math.ceil((next.at - today) / 86_400_000), tentative: next.tentative, dateLabel: next.at.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) } : null,
+      studied: (sessions || []).reduce((t, r) => t + Number(r.seconds || 0), 0),
+      goal: goalHours * 3600,
+      tasks: (tasks || []).map((t) => ({ title: t.title, meta: t.due_date ? new Date(`${t.due_date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : t.subject })),
+    };
+    paint(data);
+    await chrome.storage.local.set({ newtabCache: data });
+  } catch {
+    $("#note").textContent = "Offline — showing your last saved plan.";
+  }
+}
+void load();
