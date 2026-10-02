@@ -803,6 +803,7 @@ function buildMenus() {
     chrome.contextMenus.create({ id: "sp-block", title: "StudyPilot: add this site to distractions", contexts: ["page"] });
     chrome.contextMenus.create({ id: "sp-limit-15", title: "StudyPilot: limit this site to 15 min/day", contexts: ["page"] });
     chrome.contextMenus.create({ id: "sp-limit-30", title: "StudyPilot: limit this site to 30 min/day", contexts: ["page"] });
+    chrome.contextMenus.create({ id: "sp-explain", title: "StudyPilot: explain “%s”", contexts: ["selection"] });
   });
 }
 
@@ -810,6 +811,7 @@ chrome.runtime.onInstalled.addListener(() => { buildMenus(); void paintActionBad
 chrome.runtime.onStartup.addListener(() => { buildMenus(); void paintActionBadge(); });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId === "sp-explain") { void snipDoubt(info.selectionText || "", tab); return; }
   const host = hostOf(tab?.url || info.pageUrl || "");
   if (!host) return;
   if (info.menuItemId === "sp-block") {
@@ -907,4 +909,104 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     default:
       return false;
   }
+});
+
+
+/* ------------------------------------------------------ doubt snipper */
+
+function doubtPanel(state) {
+  const ID = "studypilot-doubt";
+  document.getElementById(ID)?.remove();
+  const host = document.createElement("div");
+  host.id = ID;
+  host.setAttribute("style", "position:fixed;top:20px;right:20px;z-index:2147483647;");
+  const root = host.attachShadow({ mode: "open" });
+  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const body = state.loading
+    ? `<div class="dots"><i></i><i></i><i></i></div><p class="muted">Thinking about “${esc(state.text.slice(0, 80))}”…</p>`
+    : state.error
+      ? `<p class="err">${esc(state.error)}</p>`
+      : `<h3>${esc(state.title)}</h3><p>${esc(state.explain)}</p>${state.hook ? `<div class="hook">💡 ${esc(state.hook)}</div>` : ""}
+         <div class="quiz">${(state.quiz || []).map((x) => `<details><summary>${esc(x.q)}</summary><p>${esc(x.a)}</p></details>`).join("")}</div>
+         <button class="save">Save to Canvas as sticky</button>`;
+  root.innerHTML = `<style>
+    :host{all:initial}
+    .card{width:340px;max-height:70vh;overflow:auto;background:rgba(28,29,32,.94);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);color:#F4F4F5;border:1px solid rgba(255,255,255,.09);border-radius:24px;padding:20px;box-shadow:0 30px 90px rgba(0,0,0,.55);font:14px/1.55 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;animation:in .35s cubic-bezier(.2,.9,.3,1.2)}
+    @keyframes in{from{opacity:0;transform:translateY(-8px) scale(.97)}}
+    .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+    .eye{font-size:10.5px;letter-spacing:.14em;color:#0A84FF;font-weight:700}
+    .x{background:rgba(255,255,255,.08);border:0;color:#F4F4F5;width:26px;height:26px;border-radius:50%;cursor:pointer}
+    h3{margin:0 0 6px;font-size:17px;letter-spacing:-.01em}
+    p{margin:0 0 10px;color:#D4D4D8}.muted{color:#8E8E93}.err{color:#FF6B6B}
+    .hook{background:rgba(10,132,255,.12);border:1px solid rgba(10,132,255,.25);border-radius:14px;padding:10px 12px;margin:6px 0 12px;font-size:13px}
+    details{background:#111214;border-radius:12px;padding:9px 12px;margin-bottom:6px;cursor:pointer}
+    summary{font-weight:600;font-size:13px}details p{margin:6px 0 0;font-size:13px;color:#8E8E93}
+    .save{width:100%;margin-top:8px;background:#0A84FF;color:#fff;border:0;border-radius:14px;padding:11px;font-weight:600;cursor:pointer;font-size:13.5px}
+    .save:disabled{opacity:.6}
+    .dots{display:flex;gap:6px;margin:8px 0}.dots i{width:8px;height:8px;border-radius:50%;background:#0A84FF;animation:b 1s infinite}
+    .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+    @keyframes b{50%{opacity:.25;transform:translateY(-3px)}}
+  </style><div class="card"><div class="top"><span class="eye">DOUBT SNIPPER</span><button class="x" aria-label="Close">✕</button></div>${body}</div>`;
+  root.querySelector(".x").onclick = () => host.remove();
+  const save = root.querySelector(".save");
+  if (save) save.onclick = async () => {
+    save.disabled = true; save.textContent = "Saving…";
+    const res = await chrome.runtime.sendMessage({ type: "doubt.save", note: state }).catch(() => null);
+    save.textContent = res?.ok ? "Saved to your “Doubts” board ✓" : "Couldn't save — sign in to the extension";
+  };
+  document.documentElement.append(host);
+}
+
+async function showDoubt(tabId, state) {
+  try { await chrome.scripting.executeScript({ target: { tabId }, func: doubtPanel, args: [state] }); }
+  catch { notify(state.title || "StudyPilot", state.error || state.explain || "Can't show answers on this page."); }
+}
+
+async function snipDoubt(text, tab) {
+  if (!tab?.id || !text.trim()) return;
+  const base = { text: text.trim().slice(0, 2000) };
+  await showDoubt(tab.id, { ...base, loading: true });
+  const { authSession } = await chrome.storage.local.get("authSession");
+  if (!authSession?.access_token) return showDoubt(tab.id, { ...base, error: "Sign in to the StudyPilot extension to use Doubt Snipper." });
+  // refresh token if needed via a cheap authed call
+  await authedFetch("/auth/v1/user");
+  const { authSession: fresh } = await chrome.storage.local.get("authSession");
+  try {
+    const response = await fetch(`${globalThis.STUDYPILOT_CONFIG.appOrigin}/api/public/explain`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${fresh?.access_token}` },
+      body: JSON.stringify({ text: base.text, page: tab.title || "" }),
+    });
+    const data = await response.json().catch(() => ({}));
+    await showDoubt(tab.id, response.ok ? { ...base, ...data } : { ...base, error: data.error || "Couldn't explain that right now." });
+  } catch {
+    await showDoubt(tab.id, { ...base, error: "You're offline — try again when connected." });
+  }
+}
+
+async function saveDoubt(note) {
+  const { authSession } = await chrome.storage.local.get("authSession");
+  const uid = authSession?.user?.id;
+  if (!uid) return { ok: false };
+  let boards = await authedFetch(`/rest/v1/canvas_boards?user_id=eq.${uid}&name=eq.Doubts&select=id`);
+  let boardId = Array.isArray(boards) && boards[0]?.id;
+  if (!boardId) {
+    const made = await authedFetch("/rest/v1/canvas_boards", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ user_id: uid, name: "Doubts", category: "Doubts" }) });
+    boardId = Array.isArray(made) && made[0]?.id;
+  }
+  if (!boardId) return { ok: false };
+  const existing = await authedFetch(`/rest/v1/canvas_items?board_id=eq.${boardId}&select=id`);
+  const n = Array.isArray(existing) ? existing.length : 0;
+  const text = [note.title, note.explain, note.hook ? `💡 ${note.hook}` : ""].filter(Boolean).join("\n\n");
+  const ok = await authedFetch("/rest/v1/canvas_items", {
+    method: "POST",
+    body: JSON.stringify({ user_id: uid, board_id: boardId, kind: "note", color: ["yellow", "blue", "green", "pink"][n % 4], text_content: text.slice(0, 1500), hint: note.text.slice(0, 200), x: 80 + (n % 4) * 280, y: 80 + Math.floor(n / 4) * 280, width: 250, height: 250, z_index: n + 1 }),
+  });
+  return { ok: Boolean(ok) };
+}
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type !== "doubt.save") return false;
+  saveDoubt(message.note).then(sendResponse, () => sendResponse({ ok: false }));
+  return true;
 });
