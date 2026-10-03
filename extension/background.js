@@ -128,6 +128,8 @@ async function updateTimerForDistraction(entering, mode, seconds = 60) {
 }
 
 async function syncDistractionVisit() {
+  const { authSession } = await chrome.storage.local.get("authSession");
+  if (!authSession?.user?.id) return; // nothing to pause without a connected account
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   const state = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED, focusMode: "pause", activeDistraction: "", guardEnabled: true });
   if (state.guardEnabled === false) state.focusMode = "off";
@@ -408,27 +410,8 @@ async function setResetTime(value) {
 /* ------------------------------------------------------- on-page countdown */
 
 async function registerBadge() {
-  const allowed = await chrome.permissions.contains({ origins: ["<all_urls>"] });
-  if (!allowed) return;
-  try {
-    const existing = await chrome.scripting.getRegisteredContentScripts({ ids: ["studypilot-badge"] });
-    if (existing.length) return;
-  } catch {
-    /* nothing registered yet */
-  }
-  try {
-    await chrome.scripting.registerContentScripts([
-      {
-        id: "studypilot-badge",
-        js: ["limit-badge.js"],
-        matches: ["http://*/*", "https://*/*"],
-        runAt: "document_idle",
-        allFrames: false,
-      },
-    ]);
-  } catch {
-    /* already registered */
-  }
+  // The countdown now ships as a static content script; drop any old dynamic copy.
+  try { await chrome.scripting.unregisterContentScripts({ ids: ["studypilot-badge"] }); } catch { /* none */ }
 }
 
 /* ------------------------------------------------------------ nuclear mode */

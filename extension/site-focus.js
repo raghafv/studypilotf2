@@ -63,7 +63,8 @@
       node.id = STYLE_ID;
       (document.head || document.documentElement).appendChild(node);
     }
-    node.textContent = IS_IG ? IG_CSS : YT_CSS;
+    const css = IS_IG ? IG_CSS : YT_CSS;
+    if (node.textContent !== css) node.textContent = css;
   }
 
   /* ------------------------------------------------------- the calm slate */
@@ -209,6 +210,12 @@
   /* ---------------------------------------------------------------- boot */
 
   let shieldQueued = false;
+  let frameQueued = false;
+  function schedule() {
+    if (frameQueued) return;
+    frameQueued = true;
+    setTimeout(() => { frameQueued = false; run(); }, 120);
+  }
   function run() {
     if (guardRoute()) return;
     applyStyle();
@@ -222,7 +229,7 @@
       lastPath = location.pathname;
       document.getElementById(SLATE_ID)?.remove();
     }
-    run();
+    schedule();
   });
 
   async function boot() {

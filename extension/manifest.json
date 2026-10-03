@@ -2,28 +2,55 @@
   "manifest_version": 3,
   "name": "StudyPilot Focus",
   "short_name": "StudyPilot",
-  "version": "5.1.0",
+  "version": "5.2.0",
   "description": "Your StudyPilot timer, plan and distraction protection in the browser.",
-  "permissions": ["tabs", "storage", "alarms", "notifications", "declarativeNetRequest", "scripting", "contextMenus", "offscreen", "activeTab"],
-  "chrome_url_overrides": { "newtab": "newtab.html" },
-  "optional_host_permissions": ["<all_urls>"],
+  "permissions": [
+    "tabs",
+    "storage",
+    "alarms",
+    "notifications",
+    "declarativeNetRequest",
+    "scripting",
+    "contextMenus",
+    "offscreen",
+    "activeTab"
+  ],
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
   "host_permissions": [
-    "http://localhost:8080/*",
-    "https://*.supabase.co/*",
-    "https://*.lovable.app/*",
-    "https://*.lovableproject.com/*"
+    "<all_urls>"
   ],
   "action": {
     "default_title": "StudyPilot",
     "default_popup": "popup.html",
-    "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   },
-  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
-  "background": { "service_worker": "background.js" },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
   "web_accessible_resources": [
     {
-      "resources": ["blocked.html", "blocked.css", "blocked.js", "icons/icon128.png", "fonts/sora.woff2", "fonts/manrope.woff2"],
-      "matches": ["<all_urls>"]
+      "resources": [
+        "blocked.html",
+        "blocked.css",
+        "blocked.js",
+        "icons/icon128.png",
+        "fonts/sora.woff2",
+        "fonts/manrope.woff2"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
     }
   ],
   "content_scripts": [
@@ -34,15 +61,37 @@
         "http://localhost:8080/*",
         "https://*.lovableproject.com/*"
       ],
-      "js": ["detector.js"],
+      "js": [
+        "detector.js"
+      ],
       "run_at": "document_start"
     },
     {
-      "matches": ["https://*.instagram.com/*", "https://instagram.com/*", "https://*.youtube.com/*", "https://youtube.com/*"],
-      "js": ["site-focus.js"],
+      "matches": [
+        "https://*.instagram.com/*",
+        "https://instagram.com/*",
+        "https://*.youtube.com/*",
+        "https://youtube.com/*"
+      ],
+      "js": [
+        "site-focus.js"
+      ],
       "run_at": "document_start",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "limit-badge.js"
+      ],
+      "run_at": "document_idle",
       "all_frames": false
     }
   ],
-  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'self'" }
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
 }

@@ -7,7 +7,8 @@
  * to red (last ~7%) so slowly you never quite see it change.
  */
 (() => {
-  if (window.top !== window || document.getElementById("studypilot-limit-host")) return;
+  if (window.top !== window || window.__studypilotBadge) return;
+  window.__studypilotBadge = true;
 
   const HOST = location.hostname.replace(/^www\./, "");
   const PREF_KEY = "badgePrefs";
@@ -65,7 +66,7 @@
     const s = left % 60;
     const pad = (v) => String(v).padStart(2, "0");
     root.querySelector(".time").innerHTML =
-      `${h ? `${h}<small>h</small>` : ""}${pad(m)}<small>m</small>${pad(s)}<small>s</small>`;
+      h ? `${h}<small>h</small>${pad(m)}<small>m</small>${pad(s)}<small>s</small>` : `${m}<small>m</small>${pad(s)}<small>s</small>`;
     const card = root.querySelector(".card");
     const { bg, shadow } = colour();
     card.style.background = bg;
@@ -95,7 +96,7 @@
     root.innerHTML = `<style>${CSS}</style>
       <div class="card${prefs.collapsed ? " collapsed" : ""}" role="timer" aria-label="Time left on this site">
         <div class="dot" title="Collapse / expand"></div>
-        <div class="body"><div class="time"></div><div class="tag">left on ${HOST}</div></div>
+        <div class="body"><div class="time"></div><div class="tag">to go on ${HOST}</div></div>
       </div>`;
     document.documentElement.append(host);
     const card = root.querySelector(".card");
