@@ -36,7 +36,7 @@
 - [x] Pomodoro presets (25/5, 50/10)
 - [x] Emergency friction pass (1/day, typed oath) on blocked page
 - [x] Subtle chimes on session start/finish/1-min warning
-- [x] Flat zip (no nested folder) for download
+- [x] Zip = one StudyPilot-Focus folder with everything inside
 
 
 ## Study superpowers (v5.1)
