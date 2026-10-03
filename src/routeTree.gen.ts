@@ -18,6 +18,7 @@ import { Route as JeeMainStudyPlanRouteImport } from './routes/jee-main-study-pl
 import { Route as NeetStudyPlanRouteImport } from './routes/neet-study-plan'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as UpscStudyPlanRouteImport } from './routes/upsc-study-plan'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedCanvasRouteImport } from './routes/_authenticated/canvas'
@@ -75,6 +76,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UpscStudyPlanRoute = UpscStudyPlanRouteImport.update({
+  id: '/upsc-study-plan',
+  path: '/upsc-study-plan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
@@ -153,6 +159,7 @@ export interface FileRoutesByFullPath {
   '/neet-study-plan': typeof NeetStudyPlanRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/upsc-study-plan': typeof UpscStudyPlanRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/canvas': typeof AuthenticatedCanvasRoute
@@ -176,6 +183,7 @@ export interface FileRoutesByTo {
   '/neet-study-plan': typeof NeetStudyPlanRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/upsc-study-plan': typeof UpscStudyPlanRoute
   '/account': typeof AuthenticatedAccountRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/canvas': typeof AuthenticatedCanvasRoute
@@ -201,6 +209,7 @@ export interface FileRoutesById {
   '/neet-study-plan': typeof NeetStudyPlanRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/upsc-study-plan': typeof UpscStudyPlanRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/canvas': typeof AuthenticatedCanvasRoute
@@ -226,6 +235,7 @@ export interface FileRouteTypes {
     | '/neet-study-plan'
     | '/reset-password'
     | '/sitemap.xml'
+    | '/upsc-study-plan'
     | '/account'
     | '/admin'
     | '/canvas'
@@ -249,6 +259,7 @@ export interface FileRouteTypes {
     | '/neet-study-plan'
     | '/reset-password'
     | '/sitemap.xml'
+    | '/upsc-study-plan'
     | '/account'
     | '/admin'
     | '/canvas'
@@ -273,6 +284,7 @@ export interface FileRouteTypes {
     | '/neet-study-plan'
     | '/reset-password'
     | '/sitemap.xml'
+    | '/upsc-study-plan'
     | '/_authenticated/account'
     | '/_authenticated/admin'
     | '/_authenticated/canvas'
@@ -298,6 +310,7 @@ export interface RootRouteChildren {
   NeetStudyPlanRoute: typeof NeetStudyPlanRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  UpscStudyPlanRoute: typeof UpscStudyPlanRoute
   ApiPublicExamsRoute: typeof ApiPublicExamsRoute
   ApiPublicExplainRoute: typeof ApiPublicExplainRoute
   ApiPublicExtensionPairRoute: typeof ApiPublicExtensionPairRoute
@@ -366,6 +379,13 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/upsc-study-plan': {
+      id: '/upsc-study-plan'
+      path: '/upsc-study-plan'
+      fullPath: '/upsc-study-plan'
+      preLoaderRoute: typeof UpscStudyPlanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/account': {
@@ -501,6 +521,7 @@ const rootRouteChildren: RootRouteChildren = {
   NeetStudyPlanRoute: NeetStudyPlanRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  UpscStudyPlanRoute: UpscStudyPlanRoute,
   ApiPublicExamsRoute: ApiPublicExamsRoute,
   ApiPublicExplainRoute: ApiPublicExplainRoute,
   ApiPublicExtensionPairRoute: ApiPublicExtensionPairRoute,
