@@ -287,11 +287,11 @@ export function ExtensionCard() {
         add straight from the toolbar.
       </p>
       <ol className="mt-4 max-w-2xl list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-        <li>Download and unzip the package.</li>
+        <li>Download and unzip the package — you get one StudyPilot-Focus folder.</li>
         <li>
           Open <span className="font-mono">chrome://extensions</span> (works in Chrome, Brave, Edge, Arc).
         </li>
-        <li>Turn on Developer mode, then click Load unpacked and pick the unzipped folder.</li>
+        <li>Turn on Developer mode, then click Load unpacked and pick the StudyPilot-Focus folder.</li>
       </ol>
       <Button className="mt-4" onClick={downloadExtension}>
         Download browser extension

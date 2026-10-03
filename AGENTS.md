@@ -11,4 +11,4 @@
 
 Nuclear Mode snapshots the distraction hosts at session start and enforces them with Chrome declarativeNetRequest; serialize rule updates so account sync cannot race or shrink active locks.
 Chrome extensions cannot prevent their own removal; never claim that blocking the extensions page can protect installation.
-Package the browser extension as a flat ZIP with manifest.json at the archive root so Chrome can load its extracted folder directly.
+Package the browser extension ZIP as a single top-level folder (StudyPilot-Focus/) containing manifest.json and every file, rebuilt after every extension change; users load that folder in Chrome.
