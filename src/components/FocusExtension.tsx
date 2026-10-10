@@ -61,20 +61,28 @@ export function useExtensionInstalled() {
   return installed;
 }
 
-export async function downloadExtension() {
+async function downloadPackage(path: string, filename: string, message: string) {
   try {
-    const response = await fetch(EXT_ZIP);
+    const response = await fetch(path);
     if (!response.ok) throw new Error("Download failed");
     const url = URL.createObjectURL(await response.blob());
     const link = document.createElement("a");
     link.href = url;
-    link.download = "studypilot-focus-extension.zip";
+    link.download = filename;
     link.click();
-    URL.revokeObjectURL(url);
-    toast.success("Extension downloaded — load it unpacked in your browser");
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast.success(message);
   } catch {
     toast.error("Could not download the extension package");
   }
+}
+
+export function downloadExtension() {
+  return downloadPackage(EXT_ZIP, "StudyPilot-Focus-Chromium.zip", "Chromium extension downloaded");
+}
+
+export function downloadFirefoxExtension() {
+  return downloadPackage("/studypilot-focus-firefox.zip", "StudyPilot-Focus-Firefox.zip", "Firefox extension downloaded");
 }
 
 /* ------------------------------------------------------------------ */

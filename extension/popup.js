@@ -484,7 +484,7 @@ async function paintSettings() {
   const strict = await chrome.runtime.sendMessage({ type: "strict.status" }).catch(() => null);
   const notes = [];
   if (anyLock) notes.push(`🔒 ${Object.keys(locks).join(", ")} locked until reset — limits and reset time can't change.`);
-  if (strict && !strict.incognito) notes.push("⚠️ Incognito is an escape hatch: open chrome://extensions → StudyPilot → Details → turn on “Allow in Incognito”.");
+  if (strict?.incognito === false) notes.push("⚠️ Incognito is an escape hatch: open chrome://extensions → StudyPilot → Details → turn on “Allow in Incognito”.");
   $("#strictPanel").textContent = notes.join(" ");
   const limits = $("#limitList");
   limits.innerHTML = "";

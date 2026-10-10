@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_BLOCKED_SITES, useProfile, useUpdateProfile } from "@/lib/data";
-import { useExtensionInstalled, downloadExtension } from "@/components/FocusExtension";
+import { useExtensionInstalled, downloadExtension, downloadFirefoxExtension } from "@/components/FocusExtension";
 
 export const Route = createFileRoute("/_authenticated/extension")({
   head: () => ({
@@ -15,6 +15,8 @@ export const Route = createFileRoute("/_authenticated/extension")({
       { name: "description", content: "Extension, distraction and daily site limit settings, synced instantly with StudyPilot Focus." },
       { property: "og:title", content: "Extension — StudyPilot" },
       { property: "og:description", content: "Control StudyPilot Focus from the website." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: SettingsPage,
@@ -131,12 +133,15 @@ function SettingsPage() {
             {status.incognito === false ? " · Incognito not allowed yet — turn on “Allow in Incognito” in chrome://extensions." : ""}
           </div>
         </div>
-        {!installed ? <Button onClick={downloadExtension}>Download extension</Button> : <Button variant="ghost" size="sm" onClick={downloadExtension}>Re-download</Button>}
+        <div className="flex flex-wrap gap-2">
+          {!installed ? <Button onClick={downloadExtension}>Download for Chrome / Edge / Brave</Button> : <Button variant="ghost" size="sm" onClick={downloadExtension}>Re-download Chromium version</Button>}
+          <Button variant="outline" onClick={downloadFirefoxExtension}>Download for Firefox</Button>
+        </div>
         {!installed ? (
           <ol className="w-full list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-            <li>Unzip the downloaded file.</li>
-            <li>Open <code>chrome://extensions</code> and turn on Developer mode (top right).</li>
-            <li>Click “Load unpacked” and pick the folder containing <code>manifest.json</code>.</li>
+            <li>Chrome, Edge or Brave: unzip the file, open <code>chrome://extensions</code>, turn on Developer mode, then choose “Load unpacked” and select the StudyPilot-Focus folder.</li>
+            <li>Firefox: unzip the Firefox file, open <code>about:debugging#/runtime/this-firefox</code>, choose “Load Temporary Add-on…”, then select <code>manifest.json</code> inside StudyPilot-Focus.</li>
+            <li>Firefox removes temporary add-ons when you fully quit the browser; load it again after restarting Firefox.</li>
             <li>Open the extension and sign in — this page will show it as connected.</li>
           </ol>
         ) : null}

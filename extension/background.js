@@ -473,11 +473,18 @@ async function beginNuclear(minutes) {
 /** How airtight the setup is: incognito coverage is the usual escape hatch. */
 async function strictStatus() {
   const [incognito, hosts] = await Promise.all([
-    new Promise((resolve) => chrome.extension.isAllowedIncognitoAccess((value) => resolve(Boolean(value)))),
+    incognitoAllowed(),
     chrome.permissions.contains({ origins: ["<all_urls>"] }),
   ]);
   const locks = await activeLocks();
   return { incognito, hosts, locks, extensionId: chrome.runtime.id };
+}
+
+/** Firefox does not expose Chrome's incognito-access query API. */
+async function incognitoAllowed() {
+  const check = chrome.extension?.isAllowedIncognitoAccess;
+  if (typeof check !== "function") return null;
+  return new Promise((resolve) => check((value) => resolve(Boolean(value))));
 }
 
 /* ------------------------------------------------------------------ events */
@@ -645,9 +652,7 @@ async function pushExtensionStatus(prefs) {
   const { authSession: session } = await chrome.storage.local.get("authSession");
   if (!session?.user?.id || !prefs) return;
   const locks = await activeLocks();
-  const [incognito] = await Promise.all([
-    new Promise((resolve) => chrome.extension.isAllowedIncognitoAccess((value) => resolve(Boolean(value)))),
-  ]);
+  const incognito = await incognitoAllowed();
   const prev = prefs.extensionStatus || {};
   const { nuclearUntil: nuclearNow = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
   const status = { locks, incognito, nuclearUntil: nuclearNow > Date.now() ? nuclearNow : 0, version: chrome.runtime.getManifest().version, seenAt: Date.now() };
@@ -828,6 +833,17 @@ async function startPomodoro(work, brk) {
 
 async function playChime(kind) {
   if (!(await settingOn("notificationsEnabled"))) return;
+  if (!chrome.offscreen || typeof chrome.runtime.getContexts !== "function") {
+    const message = kind === "warn" ? "One minute left in your focus block." : kind === "finish" ? "Your focus block is complete." : "Your focus block has started.";
+    await chrome.notifications.create(`studypilot-chime-${Date.now()}`, {
+      type: "basic",
+      iconUrl: ICON,
+      title: "StudyPilot Focus",
+      message,
+      priority: 0,
+    });
+    return;
+  }
   try {
     const url = chrome.runtime.getURL("chime.html");
     const contexts = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"], documentUrls: [url] });
