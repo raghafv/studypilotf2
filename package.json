@@ -8,7 +8,7 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
-    "package:extension": "rm -rf .extension-package && mkdir -p .extension-package/studypilot-focus && cp -R extension/. .extension-package/studypilot-focus/ && rm -f public/studypilot-focus-extension.zip && (cd .extension-package && nix run nixpkgs#zip -- -qr ../public/studypilot-focus-extension.zip studypilot-focus) && rm -rf .extension-package",
+    "package:extension": "node scripts/package-extensions.mjs",
     "lint": "eslint .",
     "format": "prettier --write ."
   },

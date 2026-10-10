@@ -27,6 +27,7 @@
 - [x] Add exams from riteshprasad.in list to Competitions
 
 ## Extension feature queue
+- [ ] Firefox-compatible extension package and browser-specific download/install guidance
 - [x] Keep original plain extension logo (16/48/128)
 - [x] Instagram cleanser: hide Reels + Explore nav, blank home feed, redirect /reels & /explore
 - [x] YouTube study mode: block /shorts, hide home feed recommendations + comments
