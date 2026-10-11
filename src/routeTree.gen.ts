@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as Class10StudyPlanRouteImport } from './routes/class-10-study-plan'
 import { Route as ConnectExtensionRouteImport } from './routes/connect-extension'
 import { Route as ExtensionRemovedRouteImport } from './routes/extension-removed'
 import { Route as FreeStudyScheduleGeneratorRouteImport } from './routes/free-study-schedule-generator'
@@ -40,6 +41,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Class10StudyPlanRoute = Class10StudyPlanRouteImport.update({
+  id: '/class-10-study-plan',
+  path: '/class-10-study-plan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConnectExtensionRoute = ConnectExtensionRouteImport.update({
@@ -152,6 +158,7 @@ const ApiPublicExtensionPairRoute = ApiPublicExtensionPairRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/class-10-study-plan': typeof Class10StudyPlanRoute
   '/connect-extension': typeof ConnectExtensionRoute
   '/extension-removed': typeof ExtensionRemovedRoute
   '/free-study-schedule-generator': typeof FreeStudyScheduleGeneratorRoute
@@ -176,6 +183,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/class-10-study-plan': typeof Class10StudyPlanRoute
   '/connect-extension': typeof ConnectExtensionRoute
   '/extension-removed': typeof ExtensionRemovedRoute
   '/free-study-schedule-generator': typeof FreeStudyScheduleGeneratorRoute
@@ -202,6 +210,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/class-10-study-plan': typeof Class10StudyPlanRoute
   '/connect-extension': typeof ConnectExtensionRoute
   '/extension-removed': typeof ExtensionRemovedRoute
   '/free-study-schedule-generator': typeof FreeStudyScheduleGeneratorRoute
@@ -228,6 +237,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/class-10-study-plan'
     | '/connect-extension'
     | '/extension-removed'
     | '/free-study-schedule-generator'
@@ -252,6 +262,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/class-10-study-plan'
     | '/connect-extension'
     | '/extension-removed'
     | '/free-study-schedule-generator'
@@ -277,6 +288,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/class-10-study-plan'
     | '/connect-extension'
     | '/extension-removed'
     | '/free-study-schedule-generator'
@@ -303,6 +315,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  Class10StudyPlanRoute: typeof Class10StudyPlanRoute
   ConnectExtensionRoute: typeof ConnectExtensionRoute
   ExtensionRemovedRoute: typeof ExtensionRemovedRoute
   FreeStudyScheduleGeneratorRoute: typeof FreeStudyScheduleGeneratorRoute
@@ -330,6 +343,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/class-10-study-plan': {
+      id: '/class-10-study-plan'
+      path: '/class-10-study-plan'
+      fullPath: '/class-10-study-plan'
+      preLoaderRoute: typeof Class10StudyPlanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/connect-extension': {
@@ -514,6 +534,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  Class10StudyPlanRoute: Class10StudyPlanRoute,
   ConnectExtensionRoute: ConnectExtensionRoute,
   ExtensionRemovedRoute: ExtensionRemovedRoute,
   FreeStudyScheduleGeneratorRoute: FreeStudyScheduleGeneratorRoute,
