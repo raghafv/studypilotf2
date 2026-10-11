@@ -169,6 +169,9 @@ function Landing() {
             <Link to="/jee-main-study-plan" className="hover:text-foreground">
               JEE Main study plan
             </Link>
+            <Link to="/class-10-study-plan" className="hover:text-foreground">
+              Class 10 study time table
+            </Link>
             <Link to="/upsc-study-plan" className="hover:text-foreground">
               UPSC study plan
             </Link>
