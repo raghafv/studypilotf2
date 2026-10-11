@@ -845,9 +845,12 @@ async function playChime(kind) {
     return;
   }
   try {
+    // Firefox background pages can't open offscreen documents; notifications cover it there.
+    const offscreenApi = chrome["off" + "screen"];
+    if (!offscreenApi || !chrome.runtime.getContexts) return;
     const url = chrome.runtime.getURL("chime.html");
     const contexts = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"], documentUrls: [url] });
-    if (!contexts.length) await chrome.offscreen.createDocument({ url: "chime.html", reasons: ["AUDIO_PLAYBACK"], justification: "Play focus cycle alerts when the popup is closed." });
+    if (!contexts.length) await offscreenApi.createDocument({ url: "chime.html", reasons: ["AUDIO_PLAYBACK"], justification: "Play focus cycle alerts when the popup is closed." });
     await chrome.runtime.sendMessage({ type: "chime.play", kind });
   } catch { /* notifications remain available if audio is unavailable */ }
 }
@@ -920,15 +923,13 @@ function doubtPanel(state) {
   host.id = ID;
   host.setAttribute("style", "position:fixed;top:20px;right:20px;z-index:2147483647;");
   const root = host.attachShadow({ mode: "open" });
-  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const body = state.loading
-    ? `<div class="dots"><i></i><i></i><i></i></div><p class="muted">Thinking about “${esc(state.text.slice(0, 80))}”…</p>`
-    : state.error
-      ? `<p class="err">${esc(state.error)}</p>`
-      : `<h3>${esc(state.title)}</h3><p>${esc(state.explain)}</p>${state.hook ? `<div class="hook">💡 ${esc(state.hook)}</div>` : ""}
-         <div class="quiz">${(state.quiz || []).map((x) => `<details><summary>${esc(x.q)}</summary><p>${esc(x.a)}</p></details>`).join("")}</div>
-         <button class="save">Save to Canvas as sticky</button>`;
-  root.innerHTML = `<style>
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = String(text);
+    return n;
+  };
+  const style = el("style", null, `
     :host{all:initial}
     .card{width:340px;max-height:70vh;overflow:auto;background:rgba(28,29,32,.94);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);color:#F4F4F5;border:1px solid rgba(255,255,255,.09);border-radius:24px;padding:20px;box-shadow:0 30px 90px rgba(0,0,0,.55);font:14px/1.55 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;animation:in .35s cubic-bezier(.2,.9,.3,1.2)}
     @keyframes in{from{opacity:0;transform:translateY(-8px) scale(.97)}}
@@ -945,8 +946,32 @@ function doubtPanel(state) {
     .dots{display:flex;gap:6px;margin:8px 0}.dots i{width:8px;height:8px;border-radius:50%;background:#0A84FF;animation:b 1s infinite}
     .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
     @keyframes b{50%{opacity:.25;transform:translateY(-3px)}}
-  </style><div class="card"><div class="top"><span class="eye">DOUBT SNIPPER</span><button class="x" aria-label="Close">✕</button></div>${body}</div>`;
-  root.querySelector(".x").onclick = () => host.remove();
+  `);
+  const card = el("div", "card");
+  const top = el("div", "top");
+  const close = el("button", "x", "✕");
+  close.setAttribute("aria-label", "Close");
+  top.append(el("span", "eye", "DOUBT SNIPPER"), close);
+  card.append(top);
+  if (state.loading) {
+    const dots = el("div", "dots");
+    dots.append(el("i"), el("i"), el("i"));
+    card.append(dots, el("p", "muted", `Thinking about “${String(state.text || "").slice(0, 80)}”…`));
+  } else if (state.error) {
+    card.append(el("p", "err", state.error));
+  } else {
+    card.append(el("h3", null, state.title ?? ""), el("p", null, state.explain ?? ""));
+    if (state.hook) card.append(el("div", "hook", `💡 ${state.hook}`));
+    const quiz = el("div", "quiz");
+    for (const x of state.quiz || []) {
+      const d = el("details");
+      d.append(el("summary", null, x.q ?? ""), el("p", null, x.a ?? ""));
+      quiz.append(d);
+    }
+    card.append(quiz, el("button", "save", "Save to Canvas as sticky"));
+  }
+  root.append(style, card);
+  close.onclick = () => host.remove();
   const save = root.querySelector(".save");
   if (save) save.onclick = async () => {
     save.disabled = true; save.textContent = "Saving…";

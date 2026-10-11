@@ -65,8 +65,13 @@
     const m = Math.floor(left / 60) % 60;
     const s = left % 60;
     const pad = (v) => String(v).padStart(2, "0");
-    root.querySelector(".time").innerHTML =
-      h ? `${h}<small>h</small>${pad(m)}<small>m</small>${pad(s)}<small>s</small>` : `${m}<small>m</small>${pad(s)}<small>s</small>`;
+    const timeNode = root.querySelector(".time");
+    const parts = h ? [[h, "h"], [pad(m), "m"], [pad(s), "s"]] : [[m, "m"], [pad(s), "s"]];
+    timeNode.replaceChildren(...parts.flatMap(([v, u]) => {
+      const small = document.createElement("small");
+      small.textContent = u;
+      return [document.createTextNode(String(v)), small];
+    }));
     const card = root.querySelector(".card");
     const { bg, shadow } = colour();
     card.style.background = bg;
@@ -93,11 +98,25 @@
     host = document.createElement("div");
     host.id = "studypilot-limit-host";
     root = host.attachShadow({ mode: "closed" });
-    root.innerHTML = `<style>${CSS}</style>
-      <div class="card${prefs.collapsed ? " collapsed" : ""}" role="timer" aria-label="Time left on this site">
-        <div class="dot" title="Collapse / expand"></div>
-        <div class="body"><div class="time"></div><div class="tag">to go on ${HOST}</div></div>
-      </div>`;
+    const style = document.createElement("style");
+    style.textContent = CSS;
+    const cardEl = document.createElement("div");
+    cardEl.className = `card${prefs.collapsed ? " collapsed" : ""}`;
+    cardEl.setAttribute("role", "timer");
+    cardEl.setAttribute("aria-label", "Time left on this site");
+    const dotEl = document.createElement("div");
+    dotEl.className = "dot";
+    dotEl.title = "Collapse / expand";
+    const bodyEl = document.createElement("div");
+    bodyEl.className = "body";
+    const timeEl = document.createElement("div");
+    timeEl.className = "time";
+    const tagEl = document.createElement("div");
+    tagEl.className = "tag";
+    tagEl.textContent = `to go on ${HOST}`;
+    bodyEl.append(timeEl, tagEl);
+    cardEl.append(dotEl, bodyEl);
+    root.append(style, cardEl);
     document.documentElement.append(host);
     const card = root.querySelector(".card");
     const dot = root.querySelector(".dot");
