@@ -25,7 +25,8 @@ async function packageExtension(target) {
       manifest.browser_specific_settings = {
         gecko: {
           id: "studypilot-focus@studypilotf2.lovable.app",
-          strict_min_version: "128.0",
+          strict_min_version: "140.0",
+          data_collection_permissions: { required: ["none"] },
         },
       };
       await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
@@ -38,6 +39,12 @@ async function packageExtension(target) {
       stdio: "inherit",
     });
     console.log(`Created ${outputPath}`);
+    if (target === "firefox") {
+      const amoPath = join(outputDir, "studypilot-focus-firefox-amo.zip");
+      await rm(amoPath, { force: true });
+      execFileSync("nix", ["run", "nixpkgs#zip", "--", "-qr", amoPath, "."], { cwd: extensionDir, stdio: "inherit" });
+      console.log(`Created ${amoPath}`);
+    }
   } finally {
     await rm(stagingDir, { recursive: true, force: true });
   }

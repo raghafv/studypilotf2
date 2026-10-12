@@ -27,7 +27,7 @@
 - [x] Add exams from riteshprasad.in list to Competitions
 
 ## Extension feature queue
-- [ ] Firefox-compatible extension package and browser-specific download/install guidance
+- [x] Firefox-compatible extension package and browser-specific download/install guidance
 - [x] Keep original plain extension logo (16/48/128)
 - [x] Instagram cleanser: hide Reels + Explore nav, blank home feed, redirect /reels & /explore
 - [x] YouTube study mode: block /shorts, hide home feed recommendations + comments
@@ -44,3 +44,10 @@
 - [x] Doubt Snipper: right-click selected text → AI explanation, memory hook, quiz, save to Canvas "Doubts" board
 - [x] Intent Shield on YouTube: ask study topic, hide unrelated videos
 - [x] Exam focus new tab: countdown, study ring, top 3 tasks
+
+## Problem fixes (Oct 2026)
+- [x] Mozilla upload ZIP (manifest at top, data permissions)
+- [x] Firefox detection + install guidance
+- [x] Instagram cleaner keeps Stories
+- [x] Typed pledge + 2-min cooldown to remove sites/limits
+- [x] New tab redesign

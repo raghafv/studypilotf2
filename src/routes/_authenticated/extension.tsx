@@ -6,7 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_BLOCKED_SITES, useProfile, useUpdateProfile } from "@/lib/data";
-import { useExtensionInstalled, downloadExtension, downloadFirefoxExtension } from "@/components/FocusExtension";
+import { useExtensionInstalled, downloadExtension, downloadFirefoxExtension, downloadAmoPackage } from "@/components/FocusExtension";
+import { useEffect as useFxEffect, useState as useFxState } from "react";
+
+function useIsFirefox() {
+  const [fx, setFx] = useFxState(false);
+  useFxEffect(() => setFx(/firefox/i.test(navigator.userAgent)), []);
+  return fx;
+}
 
 export const Route = createFileRoute("/_authenticated/extension")({
   head: () => ({
@@ -71,6 +78,7 @@ function SettingsPage() {
   }, []);
   const locks = Object.fromEntries(Object.entries(status.locks ?? {}).filter(([, until]) => Number(until) > now));
   const anyLock = Object.keys(locks).length > 0;
+  const isFirefox = useIsFirefox();
   const nuclearLive = Number(status.nuclearUntil ?? 0) > now;
   const alive = status.seenAt ? now - status.seenAt < 10 * 60_000 : false;
 
@@ -130,18 +138,29 @@ function SettingsPage() {
           </div>
           <div className="text-sm text-muted-foreground">
             {status.version ? `Version ${status.version}` : "Download and install it below to enforce these settings."}
-            {status.incognito === false ? " · Incognito not allowed yet — turn on “Allow in Incognito” in chrome://extensions." : ""}
+            {status.incognito === false ? (isFirefox ? " · Private windows not allowed yet — about:addons → StudyPilot → “Run in Private Windows”." : " · Incognito not allowed yet — turn on “Allow in Incognito” in chrome://extensions.") : ""}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {!installed ? <Button onClick={downloadExtension}>Download for Chrome / Edge / Brave</Button> : <Button variant="ghost" size="sm" onClick={downloadExtension}>Re-download Chromium version</Button>}
-          <Button variant="outline" onClick={downloadFirefoxExtension}>Download for Firefox</Button>
+          {isFirefox ? (
+            <>
+              <Button onClick={downloadFirefoxExtension}>Download for Firefox</Button>
+              <Button variant="outline" onClick={downloadAmoPackage}>Mozilla upload ZIP</Button>
+              <Button variant="ghost" size="sm" onClick={downloadExtension}>Chromium version</Button>
+            </>
+          ) : (
+            <>
+              <Button onClick={downloadExtension}>Download for Chrome / Edge / Brave</Button>
+              <Button variant="outline" onClick={downloadFirefoxExtension}>Download for Firefox</Button>
+            </>
+          )}
         </div>
         {!installed ? (
           <ol className="w-full list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
             <li>Chrome, Edge or Brave: unzip the file, open <code>chrome://extensions</code>, turn on Developer mode, then choose “Load unpacked” and select the StudyPilot-Focus folder.</li>
             <li>Firefox: unzip the Firefox file, open <code>about:debugging#/runtime/this-firefox</code>, choose “Load Temporary Add-on…”, then select <code>manifest.json</code> inside StudyPilot-Focus.</li>
-            <li>Firefox removes temporary add-ons when you fully quit the browser; load it again after restarting Firefox.</li>
+            <li>Firefox permanent install: Firefox Developer Edition → <code>about:config</code> → set <code>xpinstall.signatures.required</code> to false, then install the Firefox ZIP from <code>about:addons</code> → gear → “Install Add-on From File”. Or install the public version from Firefox Add-ons once Mozilla approves it.</li>
+            <li>Publishing to Mozilla: upload the “Mozilla upload ZIP” at addons.mozilla.org — it already has manifest.json at the top.</li>
             <li>Open the extension and sign in — this page will show it as connected.</li>
           </ol>
         ) : null}
