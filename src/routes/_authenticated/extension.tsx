@@ -78,6 +78,7 @@ function SettingsPage() {
   }, []);
   const locks = Object.fromEntries(Object.entries(status.locks ?? {}).filter(([, until]) => Number(until) > now));
   const anyLock = Object.keys(locks).length > 0;
+  const isFirefox = useIsFirefox();
   const nuclearLive = Number(status.nuclearUntil ?? 0) > now;
   const alive = status.seenAt ? now - status.seenAt < 10 * 60_000 : false;
 
