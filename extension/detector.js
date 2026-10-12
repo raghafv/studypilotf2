@@ -8,7 +8,7 @@ window.addEventListener("message", (event) => {
 
   if (event.data.type === "hello") {
     window.postMessage(
-      { source: EXT_SOURCE, type: "ready", version: chrome.runtime.getManifest().version },
+      { source: EXT_SOURCE, type: "ready", version: chrome.runtime.getManifest().version, browser: typeof browser !== "undefined" && browser.runtime?.getBrowserInfo ? "firefox" : "chromium" },
       window.location.origin,
     );
     return;

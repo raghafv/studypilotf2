@@ -1,3 +1,18 @@
+
+async function confirmLoosen(what) {
+  const pledge = "I choose distraction over my goals";
+  const typed = prompt(`Removing ${what} weakens your focus.\nType exactly:\n${pledge}`);
+  if ((typed || "").trim() !== pledge) { toast("Kept — good choice"); return false; }
+  const { loosenAt = {} } = await chrome.storage.local.get({ loosenAt: {} });
+  const now = Date.now();
+  if (!loosenAt[what] || now - loosenAt[what] > 10 * 60000) {
+    loosenAt[what] = now; await chrome.storage.local.set({ loosenAt });
+    toast("Cooling off: try again in 2 minutes"); return false;
+  }
+  if (now - loosenAt[what] < 2 * 60000) { toast("Still cooling off — wait 2 minutes"); return false; }
+  delete loosenAt[what]; await chrome.storage.local.set({ loosenAt });
+  return true;
+}
 const API = globalThis.STUDYPILOT_CONFIG;
 const APP_ORIGIN = API.appOrigin;
 const DEFAULT_BLOCKED = ["youtube.com","instagram.com","facebook.com","reddit.com","x.com","twitter.com","netflix.com","tiktok.com","snapchat.com","primevideo.com","hotstar.com","twitch.tv","discord.com"];
@@ -467,6 +482,7 @@ async function paintSettings() {
     if (nuclearLive) { remove.textContent = "🔒"; remove.disabled = true; }
     remove.onclick = async () => {
       if (nuclearLive) return toast("Locked while Nuclear Mode runs");
+      if (!(await confirmLoosen(host))) return;
       await chrome.storage.local.set({ blockedSites: state.blockedSites.filter((site) => site !== host) });
       paintSettings();
     };
@@ -484,7 +500,7 @@ async function paintSettings() {
   const strict = await chrome.runtime.sendMessage({ type: "strict.status" }).catch(() => null);
   const notes = [];
   if (anyLock) notes.push(`🔒 ${Object.keys(locks).join(", ")} locked until reset — limits and reset time can't change.`);
-  if (strict?.incognito === false) notes.push("⚠️ Incognito is an escape hatch: open chrome://extensions → StudyPilot → Details → turn on “Allow in Incognito”.");
+  if (strict?.incognito === false) notes.push(`⚠️ Incognito is an escape hatch: ${typeof browser !== "undefined" ? "open about:addons → StudyPilot → turn on “Run in Private Windows”" : "open chrome://extensions → StudyPilot → Details → turn on “Allow in Incognito”"}.");
   $("#strictPanel").textContent = notes.join(" ");
   const limits = $("#limitList");
   limits.innerHTML = "";
@@ -512,6 +528,7 @@ async function paintSettings() {
       remove.disabled = true;
     }
     remove.onclick = async () => {
+      if (!(await confirmLoosen(`${host} limit`))) return;
       const result = await chrome.runtime.sendMessage({ type: "limits.remove", host });
       if (!result?.ok) toast("Locked until the daily reset");
       else await persistSettings({ quiet: true });
