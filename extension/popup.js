@@ -672,8 +672,33 @@ $("#settingsButton").onclick = () => {
     return;
   }
   show("#settingsView");
-  paintSettings();
+  void Promise.resolve(paintSettings()).then(applySessionLock);
 };
+
+async function applySessionLock() {
+  const [nuke, pomo] = await Promise.all([
+    chrome.runtime.sendMessage({ type: "nuclear.status" }).catch(() => null),
+    chrome.runtime.sendMessage({ type: "pomodoro.status" }).catch(() => null),
+  ]);
+  const until = Math.max(nuke?.active ? Number(nuke.until || nuke.endsAt || 0) : 0, pomo?.phase === "work" ? Number(pomo.endsAt || 0) : 0);
+  const view = $("#settingsView");
+  view.querySelector(".session-lock")?.remove();
+  const locked = until > Date.now() || nuke?.active;
+  view.querySelectorAll("input, select, button:not(.back)").forEach((el) => { el.disabled = Boolean(locked) || el.disabled; });
+  if (!locked) return;
+  const box = document.createElement("div");
+  box.className = "session-lock";
+  const t = document.createElement("strong"); t.textContent = "🔒 Locked while you focus";
+  const s = document.createElement("small");
+  const paint = () => {
+    const left = Math.max(0, until - Date.now());
+    s.textContent = left ? `Settings unlock in ${Math.floor(left / 60000)}m ${Math.floor((left % 60000) / 1000)}s` : "Session ending…";
+  };
+  paint();
+  const iv = setInterval(() => { if (!document.body.contains(box)) return clearInterval(iv); paint(); if (until && Date.now() > until) { clearInterval(iv); location.reload(); } }, 1000);
+  box.append(t, s);
+  view.querySelector(".view-title").after(box);
+}
 $(".back").onclick = () => show("#appView");
 ["guardEnabled", "notificationsEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus"].forEach((id) => {
   $(`#${id}`).onchange = () => {

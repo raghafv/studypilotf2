@@ -217,3 +217,6 @@ dialog p:not(.eyebrow){margin:0;color:var(--muted);font-size:12px}
 ::-webkit-scrollbar{width:8px}
 ::-webkit-scrollbar-thumb{border:2px solid transparent;border-radius:999px;background:rgba(255,255,255,.12);background-clip:content-box}
 ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.2);background-clip:content-box}
+.session-lock{display:flex;flex-direction:column;gap:4px;margin:4px 0 12px;padding:14px 16px;border-radius:18px;background:linear-gradient(135deg,rgba(10,132,255,.18),rgba(28,29,32,.9));border:1px solid rgba(10,132,255,.35);animation:lockPulse 2.4s ease-in-out infinite}
+.session-lock small{color:#8E8E93;font-variant-numeric:tabular-nums}
+@keyframes lockPulse{50%{box-shadow:0 0 0 6px rgba(10,132,255,.08)}}
