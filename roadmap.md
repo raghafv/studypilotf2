@@ -51,3 +51,9 @@
 - [x] Instagram cleaner keeps Stories
 - [x] Typed pledge + 2-min cooldown to remove sites/limits
 - [x] New tab redesign
+
+## Queue (Oct 13)
+- [x] New tab: live focus timer, click sounds, animated bento
+- [x] Settings hard-lock during Nuclear / focus sessions
+- [x] LICENSE + compacted Chromium build
+- [x] Home page playable extension demo + browser detection
