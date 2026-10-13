@@ -4,6 +4,7 @@ const $ = (s) => document.querySelector(s);
 function tick() {
   const now = new Date();
   $("#clock").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  $("#date").textContent = now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 }
 tick();
 setInterval(tick, 10_000);
@@ -89,3 +90,56 @@ async function load() {
   }
 }
 void load();
+
+/* ------------------------------------------------ sounds (Web Audio, no files) */
+let soundOn = true;
+let actx = null;
+function tone(freq, dur = 0.05, type = "sine", vol = 0.06) {
+  if (!soundOn) return;
+  actx ||= new AudioContext();
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+  o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+}
+const click = () => { tone(1800, 0.025, "square", 0.025); tone(900, 0.04, "sine", 0.04); };
+const chime = () => [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 0.5, "sine", 0.05), i * 120));
+chrome.storage.local.get({ newtabSound: true }).then(({ newtabSound }) => { soundOn = newtabSound; $("#sound").textContent = soundOn ? "🔊" : "🔇"; });
+$("#sound").addEventListener("click", () => { soundOn = !soundOn; $("#sound").textContent = soundOn ? "🔊" : "🔇"; chrome.storage.local.set({ newtabSound: soundOn }); click(); });
+document.addEventListener("pointerdown", (e) => { if (e.target.closest("button, a, .chip")) click(); });
+
+/* ------------------------------------------------ app links */
+document.querySelectorAll("[data-path]").forEach((a) => { a.href = `${CFG.appOrigin}${a.dataset.path}`; });
+
+/* ------------------------------------------------ focus timer (shares the popup's Pomodoro) */
+let pomo = null;
+const mmss = (ms) => { const t = Math.max(0, Math.round(ms / 1000)); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60; return (h ? `${h}:${String(m).padStart(2, "0")}` : String(m).padStart(2, "0")) + `:${String(s).padStart(2, "0")}`; };
+function paintTimer() {
+  const live = pomo && pomo.endsAt > Date.now();
+  $(".dial").classList.toggle("live", Boolean(live));
+  $("#stop").classList.toggle("hidden", !live);
+  document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("hidden", Boolean(live)));
+  if (!live) {
+    $("#timeLeft").textContent = "25:00"; $("#phase").textContent = "Ready"; $("#phase").classList.remove("on");
+    $("#phaseSub").textContent = "Pick a session"; $("#dialFill").style.strokeDashoffset = "552.9"; return;
+  }
+  const total = (pomo.phase === "work" ? pomo.work : pomo.brk) * 60000;
+  const left = pomo.endsAt - Date.now();
+  $("#timeLeft").textContent = mmss(left);
+  $("#phase").textContent = pomo.phase === "work" ? "Focusing" : "Break"; $("#phase").classList.add("on");
+  $("#phaseSub").textContent = pomo.phase === "work" ? "Distractions are watching you" : "Breathe. Stretch. Water.";
+  $("#dialFill").style.strokeDashoffset = String(552.9 * (left / total));
+}
+async function refreshPomo() { pomo = await chrome.runtime.sendMessage({ type: "pomodoro.status" }).catch(() => null); paintTimer(); }
+document.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", async () => {
+  await chrome.runtime.sendMessage({ type: "pomodoro.start", work: Number(b.dataset.work), brk: Number(b.dataset.brk) }).catch(() => null);
+  chime(); await refreshPomo();
+}));
+$("#stop").addEventListener("click", async () => {
+  if (!confirm("End this focus session early? Your streak is watching.")) return;
+  await chrome.runtime.sendMessage({ type: "pomodoro.stop" }).catch(() => null); await refreshPomo();
+});
+chrome.storage.onChanged.addListener((c) => { if (c.pomodoro) { const was = pomo?.phase; pomo = c.pomodoro.newValue || null; if (was && pomo && was !== pomo.phase) chime(); paintTimer(); } });
+setInterval(paintTimer, 1000);
+void refreshPomo();

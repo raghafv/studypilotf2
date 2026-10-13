@@ -6,27 +6,48 @@
   <link rel="stylesheet" href="newtab.css" />
 </head>
 <body>
+  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
   <main class="wrap">
-    <header>
+    <header class="rise" style="--d:0">
       <div class="brand">Study<span>Pilot</span></div>
-      <div id="clock" class="clock">--:--</div>
+      <div class="head-right">
+        <button id="sound" class="pill" type="button" aria-label="Toggle sounds">🔊</button>
+        <div id="clock" class="pill clock">--:--</div>
+      </div>
     </header>
 
-    <h1 id="greeting">Focus.</h1>
+    <section class="hero rise" style="--d:1">
+      <p id="date" class="eyebrow"></p>
+      <h1 id="greeting">Focus.</h1>
+      <form id="search" class="search">
+        <input id="q" placeholder="Search Google…" autocomplete="off" />
+        <kbd>↵</kbd>
+      </form>
+    </section>
 
-    <form id="search" class="search">
-      <input id="q" placeholder="Search Google…" autocomplete="off" />
-    </form>
+    <section class="bento">
+      <article class="card focus rise" style="--d:2">
+        <div class="row"><span class="eyebrow">Focus session</span><span id="phase" class="tag">Ready</span></div>
+        <div class="dial">
+          <svg viewBox="0 0 200 200"><circle class="track" cx="100" cy="100" r="88" /><circle id="dialFill" class="fill" cx="100" cy="100" r="88" /></svg>
+          <div class="dial-text"><strong id="timeLeft">25:00</strong><small id="phaseSub">Pick a session</small></div>
+        </div>
+        <div class="presets">
+          <button class="chip" data-work="25" data-brk="5">25 / 5</button>
+          <button class="chip" data-work="50" data-brk="10">50 / 10</button>
+          <button class="chip" data-work="90" data-brk="15">90 / 15</button>
+        </div>
+        <button id="stop" class="ghost hidden" type="button">End session</button>
+      </article>
 
-    <section class="grid">
-      <article class="card exam">
+      <article class="card exam rise" style="--d:3">
         <span class="eyebrow">Next target exam</span>
         <div id="examDays" class="huge">—</div>
         <div id="examName" class="label">Pick target exams on StudyPilot</div>
         <div id="examDate" class="sub"></div>
       </article>
 
-      <article class="card ring-card">
+      <article class="card ring-card rise" style="--d:4">
         <span class="eyebrow">Today's study</span>
         <div class="ring">
           <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52" /><circle id="ringFill" class="fill" cx="60" cy="60" r="52" /></svg>
@@ -34,9 +55,17 @@
         </div>
       </article>
 
-      <article class="card tasks">
+      <article class="card tasks rise" style="--d:5">
         <span class="eyebrow">Top 3 tasks</span>
         <ol id="tasks"><li class="sub">Nothing due — you're clear.</li></ol>
+      </article>
+
+      <article class="card links rise" style="--d:6">
+        <span class="eyebrow">Jump in</span>
+        <div class="link-grid">
+          <a data-path="/dashboard">Dashboard</a><a data-path="/planner">Planner</a>
+          <a data-path="/track">Track</a><a data-path="/canvas">Canvas</a>
+        </div>
       </article>
     </section>
 

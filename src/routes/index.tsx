@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AuthPanel } from "@/components/AuthPanel";
+import { ExtensionSimulator } from "@/components/ExtensionSimulator";
 
 
 export const Route = createFileRoute("/")({
@@ -137,6 +138,10 @@ function Landing() {
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-6 pb-24">
+        <ExtensionSimulator />
       </section>
 
       <section id="get-started" className="border-t border-border">
