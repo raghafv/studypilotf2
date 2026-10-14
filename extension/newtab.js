@@ -15,19 +15,21 @@ $("#search").addEventListener("submit", (e) => {
   if (q) location.href = `https://www.google.com/search?q=${encodeURIComponent(q)}`;
 });
 
-async function api(path, retry = true) {
+async function api(path, retry = true, init = {}) {
   const { authSession: s } = await chrome.storage.local.get("authSession");
   if (!s?.access_token) return null;
-  const r = await fetch(`${CFG.url}${path}`, { headers: { apikey: CFG.publishableKey, Authorization: `Bearer ${s.access_token}` } });
+  const r = await fetch(`${CFG.url}${path}`, { ...init, headers: { apikey: CFG.publishableKey, Authorization: `Bearer ${s.access_token}`, "Content-Type": "application/json", ...(init.headers || {}) } });
   if (r.status === 401 && retry && s.refresh_token) {
     const f = await fetch(`${CFG.url}/auth/v1/token?grant_type=refresh_token`, {
       method: "POST", headers: { apikey: CFG.publishableKey, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: s.refresh_token }),
     });
     if (!f.ok) return null;
     await chrome.storage.local.set({ authSession: await f.json() });
-    return api(path, false);
+    return api(path, false, init);
   }
-  return r.ok ? r.json() : null;
+  if (!r.ok) return null;
+  const txt = await r.text();
+  return txt ? JSON.parse(txt) : true;
 }
 
 const fmt = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return h ? `${h}h ${m}m` : `${m}m`; };
@@ -45,6 +47,7 @@ function paint(d) {
   $("#studied").textContent = fmt(d.studied);
   $("#goal").textContent = `of ${fmt(d.goal)}`;
   $("#ringFill").style.strokeDashoffset = String(326.7 * (1 - Math.min(1, d.studied / d.goal)));
+  paintHabits(d.habits || []);
   const list = $("#tasks");
   if (d.tasks.length) {
     list.replaceChildren(...d.tasks.map((t) => {
@@ -64,11 +67,14 @@ async function load() {
   const uid = encodeURIComponent(s.user.id);
   const day = new Date().toLocaleDateString("en-CA");
   try {
-    const [profiles, sessions, tasks, exams] = await Promise.all([
+    const since = new Date(Date.now() - 60 * 86_400_000).toLocaleDateString("en-CA");
+    const [profiles, sessions, tasks, exams, habits, logs] = await Promise.all([
       api(`/rest/v1/profiles?id=eq.${uid}&select=name,tracked_exams,planner_prefs`),
       api(`/rest/v1/study_sessions?user_id=eq.${uid}&day=eq.${day}&select=seconds`),
       api(`/rest/v1/assignments?user_id=eq.${uid}&done=eq.false&select=title,subject,due_date&order=due_date.asc.nullslast&limit=3`),
       fetch(`${CFG.appOrigin}/api/public/exams`).then((r) => (r.ok ? r.json() : [])).catch(() => []),
+      api(`/rest/v1/habits?user_id=eq.${uid}&archived=eq.false&select=id,name,icon,target,mode&order=sort_order.asc&limit=8`),
+      api(`/rest/v1/habit_logs?user_id=eq.${uid}&day=gte.${since}&select=habit_id,day,done`),
     ]);
     const p = profiles?.[0] || {};
     const ids = Array.isArray(p.tracked_exams) ? p.tracked_exams : [];
@@ -81,6 +87,7 @@ async function load() {
       exam: next ? { name: next.name, days: Math.ceil((next.at - today) / 86_400_000), tentative: next.tentative, dateLabel: next.at.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) } : null,
       studied: (sessions || []).reduce((t, r) => t + Number(r.seconds || 0), 0),
       goal: goalHours * 3600,
+      habits: (habits || []).map((h) => ({ ...h, ...habitStats(h.id, logs || [], day) })),
       tasks: (tasks || []).map((t) => ({ title: t.title, meta: t.due_date ? new Date(`${t.due_date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : t.subject })),
     };
     paint(data);
@@ -143,3 +150,44 @@ $("#stop").addEventListener("click", async () => {
 chrome.storage.onChanged.addListener((c) => { if (c.pomodoro) { const was = pomo?.phase; pomo = c.pomodoro.newValue || null; if (was && pomo && was !== pomo.phase) chime(); paintTimer(); } });
 setInterval(paintTimer, 1000);
 void refreshPomo();
+
+/* ------------------------------------------------ habits */
+function habitStats(id, logs, day) {
+  const done = new Set(logs.filter((l) => l.habit_id === id && l.done).map((l) => l.day));
+  let streak = 0; const d = new Date();
+  if (!done.has(day)) d.setDate(d.getDate() - 1);
+  while (done.has(d.toLocaleDateString("en-CA"))) { streak++; d.setDate(d.getDate() - 1); }
+  return { doneToday: done.has(day), streak };
+}
+let habitList = [];
+function paintHabits(list) {
+  habitList = list;
+  const ul = $("#habits");
+  if (!list.length) return;
+  $("#habitCount").textContent = `${list.filter((h) => h.doneToday).length}/${list.length}`;
+  ul.replaceChildren(...list.map((h) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button"); b.type = "button"; b.className = `habit${h.doneToday ? " done" : ""}`;
+    const check = document.createElement("span"); check.className = "check"; check.textContent = h.doneToday ? "✓" : "";
+    const name = document.createElement("span"); name.className = "hname"; name.textContent = `${h.icon || ""} ${h.name}`.trim();
+    const st = document.createElement("small"); st.textContent = h.streak ? `🔥 ${h.streak}` : "";
+    b.append(check, name, st);
+    b.addEventListener("click", () => toggleHabit(h));
+    li.append(b); return li;
+  }));
+}
+async function toggleHabit(h) {
+  const day = new Date().toLocaleDateString("en-CA");
+  const { authSession: s } = await chrome.storage.local.get("authSession");
+  if (!s?.user?.id) return;
+  const next = !h.doneToday;
+  h.doneToday = next; h.streak = Math.max(0, h.streak + (next ? 1 : -1));
+  paintHabits(habitList); if (next) chime();
+  const ok = await api(`/rest/v1/habit_logs?on_conflict=habit_id,day`, true, {
+    method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify({ habit_id: h.id, user_id: s.user.id, day, done: next, value: next ? Number(h.target) || 1 : 0 }),
+  });
+  if (!ok) { $("#note").textContent = "Couldn't save that habit — check your connection."; void load(); return; }
+  const { newtabCache } = await chrome.storage.local.get("newtabCache");
+  if (newtabCache) await chrome.storage.local.set({ newtabCache: { ...newtabCache, habits: habitList } });
+}
