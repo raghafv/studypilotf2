@@ -88,13 +88,13 @@ function SettingsPage() {
   const [reset, setReset] = useState(resetTime);
   useEffect(() => setReset(resetTime), [resetTime]);
 
-  function save(patch: Prefs, message = "Saved — extension updated") {
+  function save(patch: Prefs, message = "Saved") {
     update.mutate(
       { planner_prefs: { ...prefs, ...patch } as never },
       {
         onSuccess: () => {
           notifyExtension();
-          toast.success(message);
+          toast.success(installed || alive ? `${message} — extension updated` : `${message} to your account — syncs when the extension connects`);
         },
         onError: () => toast.error("Could not save. Try again."),
       },
@@ -145,7 +145,6 @@ function SettingsPage() {
           {isFirefox ? (
             <>
               <Button onClick={downloadFirefoxExtension}>Download for Firefox</Button>
-              <Button variant="outline" onClick={downloadAmoPackage}>Mozilla upload ZIP</Button>
               <Button variant="ghost" size="sm" onClick={downloadExtension}>Chromium version</Button>
             </>
           ) : (
@@ -159,8 +158,7 @@ function SettingsPage() {
           <ol className="w-full list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
             <li>Chrome, Edge or Brave: unzip the file, open <code>chrome://extensions</code>, turn on Developer mode, then choose “Load unpacked” and select the StudyPilot-Focus folder.</li>
             <li>Firefox: unzip the Firefox file, open <code>about:debugging#/runtime/this-firefox</code>, choose “Load Temporary Add-on…”, then select <code>manifest.json</code> inside StudyPilot-Focus.</li>
-            <li>Firefox permanent install: Firefox Developer Edition → <code>about:config</code> → set <code>xpinstall.signatures.required</code> to false, then install the Firefox ZIP from <code>about:addons</code> → gear → “Install Add-on From File”. Or install the public version from Firefox Add-ons once Mozilla approves it.</li>
-            <li>Publishing to Mozilla: upload the “Mozilla upload ZIP” at addons.mozilla.org — it already has manifest.json at the top.</li>
+            <li>Firefox: a one-click “Add to Firefox” store version is coming soon (awaiting Mozilla approval).</li>
             <li>Open the extension and sign in — this page will show it as connected.</li>
           </ol>
         ) : null}
