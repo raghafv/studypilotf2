@@ -33,6 +33,7 @@
     nav a[href="/reels/"], nav a[href="/explore/"] { display: none !important; }
     /* home feed: hide posts only — Stories tray stays visible */
     html.studypilot-blank main article,
+    html.studypilot-blank main svg[aria-label="Loading..."],
     html.studypilot-blank main div:has(> article) > div:not(:has([aria-label*="tory" i])) { display: none !important; }
     html.studypilot-blank main [aria-label*="tory" i], html.studypilot-blank main [aria-label*="tory" i] * { display: revert !important; }
   `;
@@ -109,7 +110,7 @@
     root.classList.add("studypilot-blank");
     if (document.getElementById(SLATE_ID)) return;
     const anchor = document.querySelector("main") || document.querySelector("ytd-browse[page-subtype='home']") || document.body;
-    if (anchor) anchor.prepend(slateMarkup());
+    if (anchor && !IS_IG) anchor.prepend(slateMarkup());
   }
 
   /* ------------------------------------------------------------ redirects */
