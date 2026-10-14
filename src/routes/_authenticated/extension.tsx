@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_BLOCKED_SITES, useProfile, useUpdateProfile } from "@/lib/data";
-import { useExtensionInstalled, downloadExtension, downloadFirefoxExtension, downloadAmoPackage } from "@/components/FocusExtension";
+import { useExtensionInstalled, downloadExtension, downloadFirefoxExtension } from "@/components/FocusExtension";
 import { useEffect as useFxEffect, useState as useFxState } from "react";
 
 function useIsFirefox() {
