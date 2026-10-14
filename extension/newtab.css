@@ -67,3 +67,11 @@ h1{font-family:Sora;font-weight:600;font-size:clamp(40px,6vw,68px);letter-spacin
 @media (max-width:880px){.bento{grid-template-columns:1fr 1fr}.focus{grid-column:span 2;grid-row:auto}}
 @media (max-width:560px){.bento{grid-template-columns:1fr}.focus{grid-column:auto}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rise{opacity:1;transform:none}}
+#habits{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.habit{width:100%;display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--text);font:inherit;font-size:14px;cursor:pointer;text-align:left;transition:background .25s,border-color .25s,transform .2s}
+.habit:hover{background:rgba(255,255,255,.06)}.habit:active{transform:scale(.98)}
+.habit .check{width:20px;height:20px;flex:none;border-radius:50%;border:1.5px solid var(--muted);display:grid;place-items:center;font-size:12px;transition:all .25s}
+.habit.done .check{background:var(--accent);border-color:var(--accent);color:#fff}
+.habit.done .hname{color:var(--muted);text-decoration:line-through}
+.habit .hname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.habit small{color:var(--muted);font-size:12px}
