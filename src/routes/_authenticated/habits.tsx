@@ -1,11 +1,8 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { PageTitle } from "@/components/AppShell";
 import HabitsPanel from "@/components/habits/HabitsPanel";
 
 export const Route = createFileRoute("/_authenticated/habits")({
-  beforeLoad: () => {
-    throw redirect({ to: "/dashboard" });
-  },
   head: () => ({
     meta: [
       { title: "Habits — StudyPilot" },

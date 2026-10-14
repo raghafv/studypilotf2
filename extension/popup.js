@@ -428,11 +428,10 @@ function chosenMinutes() {
 }
 async function startNuclear() {
   // Chrome only grants host access from a user gesture, so ask here, not in the background.
-  const allowed = await chrome.permissions.request({ origins: ["<all_urls>"] });
-  if (!allowed) {
-    toast("Allow site access so StudyPilot can block sites");
-    return;
-  }
+  try {
+    const has = await chrome.permissions.contains({ origins: ["<all_urls>"] });
+    if (!has) await chrome.permissions.request({ origins: ["<all_urls>"] });
+  } catch (_) { /* already granted via manifest */ }
   const result = await new Promise((resolve) =>
     chrome.runtime.sendMessage({ type: "nuclear.start", minutes: chosenMinutes() }, resolve),
   );

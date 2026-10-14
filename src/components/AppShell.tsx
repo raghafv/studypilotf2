@@ -20,6 +20,7 @@ const NAV = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/planner", label: "Planner" },
   { to: "/track", label: "Track Time" },
+  { to: "/habits", label: "Habits" },
   { to: "/canvas", label: "Canvas" },
   { to: "/minitools", label: "Minitools" },
   { to: "/competitions", label: "Competitions" },
