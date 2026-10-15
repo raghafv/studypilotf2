@@ -427,21 +427,22 @@ function chosenMinutes() {
   return Math.min(1440, Math.max(1, Number($("#customMinutes").value) || selectedMinutes));
 }
 async function startNuclear() {
-  // Chrome only grants host access from a user gesture, so ask here, not in the background.
-  try {
-    const has = await chrome.permissions.contains({ origins: ["<all_urls>"] });
-    if (!has) await chrome.permissions.request({ origins: ["<all_urls>"] });
-  } catch (_) { /* already granted via manifest */ }
-  const result = await new Promise((resolve) =>
-    chrome.runtime.sendMessage({ type: "nuclear.start", minutes: chosenMinutes() }, resolve),
-  );
+  // Request synchronously inside the click so Firefox keeps the user gesture.
+  try { await chrome.permissions.request({ origins: ["<all_urls>"] }); } catch (_) { /* already granted */ }
+  const result = await new Promise((resolve) => {
+    try {
+      chrome.runtime.sendMessage({ type: "nuclear.start", minutes: chosenMinutes() }, (r) => { void chrome.runtime.lastError; resolve(r); });
+    } catch { resolve(null); }
+  });
   if (!result?.ok) {
     toast(
       result?.reason === "permission"
-        ? "Site-blocking permission is required"
+        ? "Allow StudyPilot to access all sites, then try again"
         : result?.reason === "empty"
           ? "Add distracting sites in settings first"
-          : "Could not start Nuclear Mode",
+          : result?.reason === "active"
+            ? "Nuclear Mode is already running"
+            : "Could not start Nuclear Mode — reload the extension",
     );
     return;
   }
@@ -699,6 +700,20 @@ async function applySessionLock() {
   view.querySelector(".view-title").after(box);
 }
 $(".back").onclick = () => show("#appView");
+const PROTECTIVE = { guardEnabled: "the distraction guard", limitsEnabled: "daily limits", instagramFocus: "the Instagram cleanser", youtubeFocus: "YouTube study mode" };
+["guardEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus"].forEach((id) => {
+  $(`#${id}`).addEventListener("change", async (event) => {
+    const el = $(`#${id}`);
+    if (el.checked || el.dataset.unlocked === "1") { el.dataset.unlocked = ""; return; }
+    event.stopImmediatePropagation();
+    el.checked = true;
+    if (await confirmLoosen(PROTECTIVE[id])) {
+      el.dataset.unlocked = "1";
+      el.checked = false;
+      el.dispatchEvent(new Event("change"));
+    }
+  }, { capture: true });
+});
 ["guardEnabled", "notificationsEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus"].forEach((id) => {
   $(`#${id}`).onchange = () => {
     if (id === "guardEnabled") $("#focusMode").disabled = !$("#guardEnabled").checked;
