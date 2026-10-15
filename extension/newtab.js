@@ -156,7 +156,7 @@ async function load() {
     const [profiles, sessions, tasks, exams, habits, logs] = await Promise.all([
       api(`/rest/v1/profiles?id=eq.${uid}&select=name,tracked_exams,planner_prefs`),
       api(`/rest/v1/study_sessions?user_id=eq.${uid}&day=eq.${day}&select=seconds`),
-      api(`/rest/v1/assignments?user_id=eq.${uid}&done=eq.false&select=title,subject,due_date&order=due_date.asc.nullslast&limit=3`),
+      api(`/rest/v1/assignments?user_id=eq.${uid}&done=eq.false&select=id,title,subject,due_date&order=due_date.asc.nullslast&limit=5`),
       fetch(`${CFG.appOrigin}/api/public/exams`).then((r) => (r.ok ? r.json() : [])).catch(() => []),
       api(`/rest/v1/habits?user_id=eq.${uid}&archived=eq.false&select=id,name,icon,target,mode&order=sort_order.asc&limit=8`),
       api(`/rest/v1/habit_logs?user_id=eq.${uid}&day=gte.${since}&select=habit_id,day,done`),
@@ -173,7 +173,7 @@ async function load() {
       studied: (sessions || []).reduce((t, r) => t + Number(r.seconds || 0), 0),
       goal: goalHours * 3600,
       habits: (habits || []).map((h) => ({ ...h, ...habitStats(h.id, logs || [], day) })),
-      tasks: (tasks || []).map((t) => ({ title: t.title, meta: t.due_date ? new Date(`${t.due_date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : t.subject })),
+      tasks: (tasks || []).map((t) => ({ id: t.id, title: t.title, meta: t.due_date ? new Date(`${t.due_date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : t.subject })),
     };
     paint(data);
     await chrome.storage.local.set({ newtabCache: data });
