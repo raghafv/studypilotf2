@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "StudyPilot Focus",
   "short_name": "StudyPilot",
-  "version": "5.3.1",
+  "version": "5.3.2",
   "description": "Your StudyPilot timer, plan and distraction protection in the browser.",
   "permissions": [
     "tabs",
@@ -56,7 +56,7 @@
   "content_scripts": [
     {
       "matches": [
-        "https://studypilotf.lovable.app/*",
+        "https://studypilotf2.lovable.app/*",
         "https://*.lovable.app/*",
         "http://localhost:8080/*",
         "https://*.lovableproject.com/*"

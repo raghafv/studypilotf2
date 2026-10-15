@@ -1,4 +1,4 @@
-importScripts("config.js");
+if (typeof importScripts === "function" && !globalThis.STUDYPILOT_CONFIG) importScripts("config.js");
 
 const DEFAULT_BLOCKED = [
   "youtube.com", "instagram.com", "facebook.com", "reddit.com", "x.com", "twitter.com",

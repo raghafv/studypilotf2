@@ -35,7 +35,7 @@ async function packageExtension(target) {
       const manifestPath = join(extensionDir, "manifest.json");
       const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
       manifest.permissions = manifest.permissions.filter((permission) => permission !== "offscreen");
-      manifest.background = { scripts: ["background.js"] };
+      manifest.background = { scripts: ["config.js", "background.js"] };
       manifest.browser_specific_settings = {
         gecko: {
           id: "studypilot-focus@studypilotf2.lovable.app",
