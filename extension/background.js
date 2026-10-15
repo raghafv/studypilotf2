@@ -567,6 +567,18 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       return reply(strictStatus());
     case "settings.changed":
       return reply(Promise.all([registerBadge(), syncNuclear(), syncLimitRules()]).then(() => ({ ok: true })));
+    case "pass.status":
+      return reply(passStatus());
+    case "pass.use":
+      return reply(usePass(message.host, message.oath));
+    case "pomodoro.start":
+      return reply(startPomodoro(message.work, message.brk));
+    case "pomodoro.stop":
+      return reply(stopPomodoro());
+    case "pomodoro.status":
+      return reply(chrome.storage.local.get({ pomodoro: null }).then((s) => s.pomodoro));
+    case "badge.paint":
+      return reply(paintActionBadge().then(() => ({ ok: true })));
     default:
       return false;
   }
@@ -827,7 +839,7 @@ async function startPomodoro(work, brk) {
   await chrome.storage.local.set({ pomodoro: { work: workMinutes, brk: breakMinutes, phase: "work", endsAt } });
   chrome.alarms.create("studypilot-pomodoro", { when: endsAt });
   chrome.alarms.create("studypilot-pomodoro-warn", { when: endsAt - 60_000 });
-  void playChime("start");
+  playChime("start").catch(() => {});
   return { ok: true, endsAt, work: workMinutes, brk: breakMinutes };
 }
 
@@ -890,28 +902,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "studypilot-maintenance") void paintActionBadge();
 });
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  const reply = (promise) => {
-    promise.then(sendResponse).catch(() => sendResponse(null));
-    return true;
-  };
-  switch (message?.type) {
-    case "pass.status":
-      return reply(passStatus());
-    case "pass.use":
-      return reply(usePass(message.host, message.oath));
-    case "pomodoro.start":
-      return reply(startPomodoro(message.work, message.brk));
-    case "pomodoro.stop":
-      return reply(stopPomodoro());
-    case "pomodoro.status":
-      return reply(chrome.storage.local.get({ pomodoro: null }).then((s) => s.pomodoro));
-    case "badge.paint":
-      return reply(paintActionBadge().then(() => ({ ok: true })));
-    default:
-      return false;
-  }
-});
+// Pomodoro / pass / badge messages are handled by the single router above.
 
 
 /* ------------------------------------------------------ doubt snipper */
