@@ -38,7 +38,13 @@ function paint(d) {
   if (!d) return;
   const hour = new Date().getHours();
   const part = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  $("#greeting").textContent = d.name ? `${part}, ${d.name.split(" ")[0]}.` : `${part}.`;
+  const g = $("#greeting");
+  g.replaceChildren(`${part}, `);
+  const nm = document.createElement("span");
+  nm.className = "editable"; nm.title = "Click to change your name";
+  nm.textContent = d.name ? d.name.split(" ")[0] : "add your name";
+  nm.addEventListener("click", () => editName(nm, d));
+  g.append(nm, ".");
   if (d.exam) {
     $("#examDays").textContent = `${d.exam.days}d`;
     $("#examName").textContent = d.exam.name;
@@ -48,15 +54,94 @@ function paint(d) {
   $("#goal").textContent = `of ${fmt(d.goal)}`;
   $("#ringFill").style.strokeDashoffset = String(326.7 * (1 - Math.min(1, d.studied / d.goal)));
   paintHabits(d.habits || []);
+  paintTasks(d.tasks || []);
+}
+
+async function uidOf() { const { authSession: s } = await chrome.storage.local.get("authSession"); return s?.user?.id || null; }
+
+function editName(nm, d) {
+  const input = document.createElement("input");
+  input.className = "inline-edit"; input.value = d.name || ""; input.placeholder = "Your name"; input.maxLength = 40;
+  nm.replaceWith(input); input.focus(); input.select();
+  let done = false;
+  const commit = async (save) => {
+    if (done) return; done = true;
+    const name = input.value.trim();
+    if (save && name && name !== d.name) {
+      const uid = await uidOf();
+      if (uid) await api(`/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}`, true, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ name }) });
+      d.name = name;
+      const { newtabCache } = await chrome.storage.local.get("newtabCache");
+      if (newtabCache) await chrome.storage.local.set({ newtabCache: { ...newtabCache, name } });
+    }
+    paint(d);
+  };
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") commit(true); if (e.key === "Escape") commit(false); });
+  input.addEventListener("blur", () => commit(true));
+}
+
+let taskList = [];
+function paintTasks(tasks) {
+  taskList = tasks;
   const list = $("#tasks");
-  if (d.tasks.length) {
-    list.replaceChildren(...d.tasks.map((t) => {
-      const li = document.createElement("li");
-      const a = document.createElement("span"); a.textContent = t.title;
-      const b = document.createElement("small"); b.textContent = t.meta;
-      li.append(a, b); return li;
-    }));
-  }
+  const rows = tasks.map((t, i) => {
+    const li = document.createElement("li"); li.className = "task";
+    const box = document.createElement("button"); box.className = "check"; box.type = "button"; box.title = "Mark done"; box.textContent = "";
+    box.addEventListener("click", () => taskAction(i, "done"));
+    const title = document.createElement("span"); title.className = "editable"; title.textContent = t.title; title.title = "Click to edit";
+    title.addEventListener("click", () => editTask(i, title));
+    const meta = document.createElement("small"); meta.textContent = t.meta || "";
+    const del = document.createElement("button"); del.className = "del"; del.type = "button"; del.title = "Delete"; del.textContent = "×";
+    del.addEventListener("click", () => taskAction(i, "delete"));
+    li.append(box, title, meta, del); return li;
+  });
+  const add = document.createElement("li"); add.className = "task add";
+  const form = document.createElement("form");
+  const input = document.createElement("input"); input.className = "inline-edit"; input.placeholder = "+ Add a task"; input.maxLength = 120;
+  form.append(input);
+  form.addEventListener("submit", async (e) => { e.preventDefault(); const v = input.value.trim(); if (v) await addTask(v); });
+  add.append(form);
+  list.replaceChildren(...rows, add);
+}
+
+async function saveTasksCache() {
+  const { newtabCache } = await chrome.storage.local.get("newtabCache");
+  if (newtabCache) await chrome.storage.local.set({ newtabCache: { ...newtabCache, tasks: taskList } });
+}
+async function addTask(title) {
+  const uid = await uidOf(); if (!uid) { $("#note").textContent = "Sign in to the extension to add tasks."; return; }
+  const rows = await api(`/rest/v1/assignments`, true, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ user_id: uid, title, subject: "General", done: false }) });
+  if (!rows) { $("#note").textContent = "Couldn't add that task."; return; }
+  const r = Array.isArray(rows) ? rows[0] : rows;
+  taskList = [...taskList, { id: r.id, title: r.title, meta: r.subject }];
+  paintTasks(taskList); await saveTasksCache();
+}
+async function taskAction(i, kind) {
+  const t = taskList[i]; if (!t?.id) return;
+  const q = `/rest/v1/assignments?id=eq.${encodeURIComponent(t.id)}`;
+  const ok = kind === "delete"
+    ? await api(q, true, { method: "DELETE" })
+    : await api(q, true, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ done: true }) });
+  if (!ok) { $("#note").textContent = "Couldn't update that task."; return; }
+  taskList = taskList.filter((_, j) => j !== i);
+  paintTasks(taskList); await saveTasksCache();
+}
+function editTask(i, span) {
+  const t = taskList[i]; if (!t) return;
+  const input = document.createElement("input"); input.className = "inline-edit"; input.value = t.title; input.maxLength = 120;
+  span.replaceWith(input); input.focus();
+  let done = false;
+  const commit = async (save) => {
+    if (done) return; done = true;
+    const v = input.value.trim();
+    if (save && v && v !== t.title && t.id) {
+      const ok = await api(`/rest/v1/assignments?id=eq.${encodeURIComponent(t.id)}`, true, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ title: v }) });
+      if (ok) { t.title = v; await saveTasksCache(); }
+    }
+    paintTasks(taskList);
+  };
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") commit(true); if (e.key === "Escape") commit(false); });
+  input.addEventListener("blur", () => commit(true));
 }
 
 async function load() {
