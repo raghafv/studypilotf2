@@ -1,6 +1,7 @@
 # StudyPilot roadmap
 
 ## In progress
+- [ ] Strict typed-paragraph confirmation before weakening blocks, site limits, or daily reset; every typo restarts input and shows a focus reminder
 - [x] Public experience — permanent dark presentation and authentication embedded only on the home page
 - [x] Extension rebuild — direct StudyPilot account sign-in, reliable synced data/actions, and packaged install flow
 - [x] Extension Nuclear Mode — timed blocking for the chosen distraction list with a one-time irreversible-session warning
