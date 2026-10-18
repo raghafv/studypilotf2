@@ -6,8 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_BLOCKED_SITES, useProfile, useUpdateProfile } from "@/lib/data";
-import { useExtensionInstalled, downloadExtension, downloadFirefoxExtension } from "@/components/FocusExtension";
+import { useExtensionInstalled, downloadExtension, downloadFirefoxExtension, downloadAmoPackage } from "@/components/FocusExtension";
 import { useEffect as useFxEffect, useState as useFxState } from "react";
+import { useAuth } from "@/lib/use-auth";
+
+const AMO_URL = "https://addons.mozilla.org/en-US/firefox/addon/studypilot-focus/";
+const ADMIN_EMAIL = "raghav.goyal909@gmail.com";
 
 function useIsFirefox() {
   const [fx, setFx] = useFxState(false);
@@ -53,6 +57,8 @@ function SettingsPage() {
   const { data: profile } = useProfile();
   const update = useUpdateProfile();
   const installed = useExtensionInstalled();
+  const { user } = useAuth();
+  const isAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL;
   const prefs = useMemo<Prefs>(() => {
     const raw = profile?.planner_prefs;
     return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Prefs) : {};
