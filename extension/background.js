@@ -447,8 +447,7 @@ async function syncNuclearNow({ slam = false } = {}) {
 }
 
 async function beginNuclear(minutes) {
-  const allowed = await chrome.permissions.contains({ origins: ["<all_urls>"] });
-  if (!allowed) return { ok: false, reason: "permission" };
+  // Redirect rules work without host access, so never block the start on it.
   const { nuclearUntil: runningUntil = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
   if (runningUntil > Date.now()) return { ok: false, reason: "active", until: runningUntil };
   // Read the account's latest saved list before starting, then make it immutable for this session.

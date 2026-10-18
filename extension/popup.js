@@ -427,8 +427,8 @@ function chosenMinutes() {
   return Math.min(1440, Math.max(1, Number($("#customMinutes").value) || selectedMinutes));
 }
 async function startNuclear() {
-  // Request synchronously inside the click so Firefox keeps the user gesture.
-  try { await chrome.permissions.request({ origins: ["<all_urls>"] }); } catch (_) { /* already granted */ }
+  // Ask for site access (Firefox) without awaiting, so a refusal never blocks the start.
+  try { chrome.permissions.request({ origins: ["<all_urls>"] }).catch(() => {}); } catch (_) { /* already granted */ }
   const result = await new Promise((resolve) => {
     try {
       chrome.runtime.sendMessage({ type: "nuclear.start", minutes: chosenMinutes() }, (r) => { void chrome.runtime.lastError; resolve(r); });
