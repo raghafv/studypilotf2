@@ -143,24 +143,36 @@ function SettingsPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           {isFirefox ? (
-            <>
-              <Button onClick={downloadFirefoxExtension}>Download for Firefox</Button>
-              <Button variant="ghost" size="sm" onClick={downloadExtension}>Chromium version</Button>
-            </>
+            <Button asChild><a href={AMO_URL} target="_blank" rel="noreferrer">Add to Firefox</a></Button>
           ) : (
             <>
               <Button onClick={downloadExtension}>Download for Chrome / Edge / Brave</Button>
-              <Button variant="outline" onClick={downloadFirefoxExtension}>Download for Firefox</Button>
+              <Button variant="outline" asChild><a href={AMO_URL} target="_blank" rel="noreferrer">Firefox Add-ons store</a></Button>
             </>
           )}
         </div>
         {!installed ? (
           <ol className="w-full list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-            <li>Chrome, Edge or Brave: unzip the file, open <code>chrome://extensions</code>, turn on Developer mode, then choose “Load unpacked” and select the StudyPilot-Focus folder.</li>
-            <li>Firefox: unzip the Firefox file, open <code>about:debugging#/runtime/this-firefox</code>, choose “Load Temporary Add-on…”, then select <code>manifest.json</code> inside StudyPilot-Focus.</li>
-            <li>Firefox: a one-click “Add to Firefox” store version is coming soon (awaiting Mozilla approval).</li>
-            <li>Open the extension and sign in — this page will show it as connected.</li>
+            {isFirefox ? (
+              <li>Click “Add to Firefox” on the store page, then open the extension and sign in.</li>
+            ) : (
+              <>
+                <li>Unzip the file — you get one StudyPilot-Focus folder.</li>
+                <li>Open <code>chrome://extensions</code> and turn on Developer mode.</li>
+                <li>Click “Load unpacked”, pick the StudyPilot-Focus folder, then sign in.</li>
+              </>
+            )}
           </ol>
+        ) : null}
+        {isAdmin ? (
+          <div className="w-full rounded-2xl border border-border p-4">
+            <div className="mb-2 text-sm font-semibold">Admin packages</div>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={downloadFirefoxExtension}>Firefox temporary add-on ZIP</Button>
+              <Button size="sm" variant="outline" onClick={downloadAmoPackage}>Firefox store upload ZIP</Button>
+              <Button size="sm" variant="outline" onClick={downloadExtension}>Chromium ZIP</Button>
+            </div>
+          </div>
         ) : null}
       </div>
 
