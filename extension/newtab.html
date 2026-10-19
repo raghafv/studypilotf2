@@ -6,77 +6,84 @@
   <link rel="stylesheet" href="newtab.css" />
 </head>
 <body>
-  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
-  <main class="wrap">
-    <header class="rise" style="--d:0">
-      <div class="brand">Study<span>Pilot</span></div>
-      <div class="head-right">
-        <button id="sound" class="pill" type="button" aria-label="Toggle sounds">🔊</button>
-        <div id="clock" class="pill clock">--:--</div>
+  <div id="bg" class="bg"></div>
+  <div class="shade"></div>
+
+  <header class="top">
+    <form id="search" class="search"><span>⌕</span><input id="q" placeholder="Search" autocomplete="off" /></form>
+    <div class="top-right">
+      <button id="sound" class="icon" type="button" aria-label="Toggle sounds">🔊</button>
+      <button id="nextBg" class="icon" type="button" aria-label="Next background">↻</button>
+      <button id="openDrawer" class="pill" type="button">Dashboard</button>
+    </div>
+  </header>
+
+  <main class="center">
+    <div id="nukeHud" class="nuke-hud hidden"><span class="dot"></span><span>Nuclear Mode</span><strong id="nukeLeft">--:--</strong></div>
+    <div id="clock" class="clock">--:--</div>
+    <h1 id="greeting" class="greeting">Hello.</h1>
+    <p id="date" class="date"></p>
+
+    <div class="mainfocus">
+      <p class="mf-q" id="mfLabel">What is your main focus for today?</p>
+      <form id="mfForm"><input id="mfInput" maxlength="80" autocomplete="off" /></form>
+      <div id="mfShow" class="mf-show hidden"><button id="mfCheck" class="mf-check" type="button" aria-label="Done"></button><span id="mfText"></span><button id="mfClear" class="mf-x" type="button" aria-label="Clear">×</button></div>
+    </div>
+
+    <div class="launch">
+      <div class="seg" id="modeSeg">
+        <button class="on" data-mode="pomo" type="button">Focus</button>
+        <button data-mode="count" type="button">Homework</button>
+        <button data-mode="nuke" type="button">Nuclear</button>
       </div>
-    </header>
+      <div class="opts" data-for="pomo">
+        <button class="chip" data-work="25" data-brk="5">25 / 5</button>
+        <button class="chip" data-work="50" data-brk="10">50 / 10</button>
+        <button class="chip" data-work="90" data-brk="15">90 / 15</button>
+      </div>
+      <div class="opts hidden" data-for="count">
+        <button id="countBtn" class="go" type="button">Start homework</button>
+        <span id="countTime" class="count-time hidden">00:00</span>
+      </div>
+      <div class="opts hidden" data-for="nuke">
+        <button class="nchip" data-min="15">15m</button><button class="nchip" data-min="25">25m</button>
+        <button class="nchip" data-min="45">45m</button><button class="nchip" data-min="60">1h</button><button class="nchip" data-min="120">2h</button>
+      </div>
+    </div>
 
-    <section class="hero rise" style="--d:1">
-      <p id="date" class="eyebrow"></p>
-      <h1 id="greeting">Focus.</h1>
-      <form id="search" class="search">
-        <input id="q" placeholder="Search Google…" autocomplete="off" />
-        <kbd>↵</kbd>
-      </form>
-    </section>
-
-    <section class="bento">
-      <article class="card focus rise" style="--d:2">
-        <div class="row"><span class="eyebrow">Focus session</span><span id="phase" class="tag">Ready</span></div>
-        <div class="dial">
-          <svg viewBox="0 0 200 200"><circle class="track" cx="100" cy="100" r="88" /><circle id="dialFill" class="fill" cx="100" cy="100" r="88" /></svg>
-          <div class="dial-text"><strong id="timeLeft">25:00</strong><small id="phaseSub">Pick a session</small></div>
-        </div>
-        <div class="presets">
-          <button class="chip" data-work="25" data-brk="5">25 / 5</button>
-          <button class="chip" data-work="50" data-brk="10">50 / 10</button>
-          <button class="chip" data-work="90" data-brk="15">90 / 15</button>
-        </div>
-        <button id="stop" class="ghost hidden" type="button">End session</button>
-      </article>
-
-      <article class="card exam rise" style="--d:3">
-        <span class="eyebrow">Next target exam</span>
-        <div id="examDays" class="huge">—</div>
-        <div id="examName" class="label">Pick target exams on StudyPilot</div>
-        <div id="examDate" class="sub"></div>
-      </article>
-
-      <article class="card ring-card rise" style="--d:4">
-        <span class="eyebrow">Today's study</span>
-        <div class="ring">
-          <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52" /><circle id="ringFill" class="fill" cx="60" cy="60" r="52" /></svg>
-          <div class="ring-text"><strong id="studied">0m</strong><small id="goal">of 4h</small></div>
-        </div>
-        <button class="chip start-study" data-work="25" data-brk="5" type="button">Start studying</button>
-      </article>
-
-      <article class="card tasks rise" style="--d:5">
-        <span class="eyebrow">Tasks</span>
-        <ol id="tasks"><li class="sub">Nothing due — you're clear.</li></ol>
-      </article>
-
-      <article class="card habits rise" style="--d:6">
-        <div class="row"><span class="eyebrow">Today's habits</span><span id="habitCount" class="tag">—</span></div>
-        <ul id="habits"><li class="sub">Add habits on StudyPilot to log them here.</li></ul>
-      </article>
-
-      <article class="card links rise" style="--d:7">
-        <span class="eyebrow">Jump in</span>
-        <div class="link-grid">
-          <a data-path="/dashboard">Dashboard</a><a data-path="/planner">Planner</a>
-          <a data-path="/track">Track</a><a data-path="/habits">Habits</a><a data-path="/canvas">Canvas</a>
-        </div>
-      </article>
-    </section>
-
-    <p id="note" class="sub center"></p>
+    <div class="timer-live hidden" id="timerLive">
+      <span id="phase">Ready</span><strong id="timeLeft">25:00</strong><small id="phaseSub"></small>
+      <button id="stop" class="link hidden" type="button">End session</button>
+    </div>
+    <svg class="hidden" viewBox="0 0 10 10"><circle id="dialFill" /></svg>
+    <div class="dial hidden"></div>
   </main>
+
+  <footer class="bottom">
+    <div class="quote"><span id="quote"></span><small id="quoteBy"></small></div>
+    <button id="openNotes" class="pill" type="button">Notes</button>
+  </footer>
+
+  <aside id="notes" class="notes glass hidden">
+    <div class="row"><strong>Scratchpad</strong><span><button id="copyNotes" class="link" type="button">Copy</button><button id="clearNotes" class="link" type="button">Clear</button></span></div>
+    <textarea id="notesText" placeholder="Formulas, doubts, quick thoughts…"></textarea>
+    <small id="notesSaved" class="sub">Saved on this device</small>
+  </aside>
+
+  <div id="scrim" class="scrim hidden"></div>
+  <aside id="drawer" class="drawer glass">
+    <div class="row"><strong class="dtitle">Today</strong><button id="closeDrawer" class="icon" type="button" aria-label="Close">×</button></div>
+    <section class="dcard exam"><span class="eyebrow">Next target exam</span><div class="exam-row"><div id="examDays" class="huge">—</div><div><div id="examName" class="label">Pick target exams on StudyPilot</div><div id="examDate" class="sub"></div></div></div></section>
+    <section class="dcard ring-card"><span class="eyebrow">Today's study</span>
+      <div class="ring-row"><div class="ring"><svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52" /><circle id="ringFill" class="fill" cx="60" cy="60" r="52" /></svg></div>
+      <div><strong id="studied" class="big">0m</strong><div id="goal" class="sub">of 4h</div></div></div></section>
+    <section class="dcard"><span class="eyebrow">Tasks</span><ol id="tasks"><li class="sub">Nothing due — you're clear.</li></ol></section>
+    <section class="dcard"><div class="row"><span class="eyebrow">Habits</span><span id="habitCount" class="sub">—</span></div><ul id="habits"><li class="sub">Add habits on StudyPilot to log them here.</li></ul></section>
+    <section class="dcard"><span class="eyebrow">Open StudyPilot</span>
+      <div class="link-grid"><a data-path="/dashboard">Dashboard</a><a data-path="/planner">Planner</a><a data-path="/track">Track</a><a data-path="/habits">Habits</a><a data-path="/competitions">Exams</a><a data-path="/extension">Extension</a></div></section>
+    <p id="note" class="sub"></p>
+  </aside>
+
   <script src="config.js"></script>
   <script src="newtab.js"></script>
 </body>
