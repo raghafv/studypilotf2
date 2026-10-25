@@ -108,13 +108,12 @@
       <div class="view-title"><button class="icon back" aria-label="Back">←</button><h2>Focus settings</h2></div>
       <section class="panel stack">
         <div class="toggle-list">
-          <label class="toggle-row"><span><strong>Distraction guard</strong><small>Use your distracting-sites list</small></span><input id="guardEnabled" type="checkbox" /></label>
-          <label class="toggle-row"><span><strong>Browser notifications</strong><small>Timer and limit updates</small></span><input id="notificationsEnabled" type="checkbox" /></label>
-          <label class="toggle-row"><span><strong>Daily limits</strong><small>Block sites after their allowance</small></span><input id="limitsEnabled" type="checkbox" /></label>
-          <label class="toggle-row"><span><strong>Instagram cleanser</strong><small>No Reels, no Explore, no home feed</small></span><input id="instagramFocus" type="checkbox" /></label>
+                   <label class="toggle-row"><span><strong>Instagram cleanser</strong><small>No Reels, Explore, or distraction feed</small></span><input id="instagramFocus" type="checkbox" /></label>
           <label class="toggle-row"><span><strong>YouTube study mode</strong><small>No Shorts, recommendations or comments</small></span><input id="youtubeFocus" type="checkbox" /></label>
+          <label class="toggle-row"><span><strong>Browser notifications</strong><small>Timer and limit updates</small></span><input id="notificationsEnabled" type="checkbox" /></label>
         </div>
-        <label>Regular focus behavior<select id="focusMode"><option value="off">Off</option><option value="pause">Pause timer</option><option value="subtract">Subtract study time</option></select></label>
+
+
         <div><p class="eyebrow">Distracting websites</p><div id="siteList" class="sites"></div></div>
         <div class="inline"><input id="siteInput" placeholder="instagram.com" /><button id="siteAdd" class="button">Add</button></div>
         <div>
