@@ -22,20 +22,23 @@
 
   /* ------------------------------------------------------------ the CSS */
 
-  const IG_CSS = `
-    a[href="/reels/"], a[href^="/reels/"],
-    a[href="/explore/"], a[href^="/explore/"],
+    const IG_CSS = `
+    /* Block Reels and Explore in sidebar, navigation bar, and tab lists */
+    a[href*="/reels/"], a[href*="/explore/"],
+    nav a[href*="/reels"], nav a[href*="/explore"],
     div[role="tablist"] a[href*="/reels"],
     div[role="tablist"] a[href*="/explore"],
-    svg[aria-label="Reels"], svg[aria-label="Explore"] { display: none !important; }
-    a[href="/reels/"] , a[href="/explore/"] { pointer-events: none !important; }
-    /* sidebar rows wrap the icon+label in a link; hide the whole row */
-    nav a[href="/reels/"], nav a[href="/explore/"] { display: none !important; }
-    /* home feed: hide posts only — Stories tray stays visible */
-    html.studypilot-blank main article,
-    html.studypilot-blank main svg[aria-label="Loading..."],
-    html.studypilot-blank main div:has(> article) > div:not(:has([aria-label*="tory" i])) { display: none !important; }
-    html.studypilot-blank main [aria-label*="tory" i], html.studypilot-blank main [aria-label*="tory" i] * { display: revert !important; }
+    svg[aria-label="Reels"], svg[aria-label="Explore"] { display: none !important; pointer-events: none !important; }
+
+    /* Home Feed: keep top Stories tray completely untouched, hide the infinite scroll feed */
+    html.studypilot-blank main article { display: none !important; }
+    html.studypilot-blank main svg[aria-label="Loading..."] { display: none !important; }
+    html.studypilot-blank main section > div:has(> article) { display: none !important; }
+
+    /* Ensure Stories container and its canvases/buttons always render */
+    div[role="menu"]:has(canvas),
+    header[role="banner"],
+    div:has(> div[role="button"][tabindex="0"] canvas) { display: flex !important; visibility: visible !important; }
   `;
 
   const YT_CSS = `
