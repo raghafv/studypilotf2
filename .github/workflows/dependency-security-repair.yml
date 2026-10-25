@@ -30,12 +30,13 @@ jobs:
           node-version: 22
           cache: npm
       - name: Install locked dependencies
-        run: npm ci
+        run: npm install
       - name: Upgrade packages with unresolved advisories
         run: |
           # This unused CLI dependency pulls in vulnerable @esbuild-kit packages.
           # No npm script invokes drizzle-kit, so remove it from the published app toolchain.
           npm uninstall --save-dev drizzle-kit
+          npm install esbuild@^0.28.2 --save
           npm install zod@^4.6.7
       - name: Apply compatible security fixes
         run: |
@@ -63,6 +64,5 @@ jobs:
           VITE_SUPABASE_URL: https://example.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_build_validation_only
         run: npm run build
-      - name: Report remaining high and critical advisories
-        continue-on-error: true
-        run: npm audit --audit-level=high
+      - name: Verify zero dependency vulnerabilities
+        run: npm audit
