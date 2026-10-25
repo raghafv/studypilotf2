@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { AuthPanel } from "@/components/AuthPanel";
 import { ExtensionSimulator } from "@/components/ExtensionSimulator";
 
@@ -76,6 +76,8 @@ function Landing() {
   const navigate = useNavigate();
 
   useEffect(() => {
+    // Authentication is optional for viewing the public landing page.
+    if (!isSupabaseConfigured()) return;
     let cancelled = false;
     supabase.auth.getSession().then(({ data }) => {
       if (!cancelled && data.session) {
