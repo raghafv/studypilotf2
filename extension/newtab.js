@@ -276,3 +276,47 @@ async function toggleHabit(h) {
   const { newtabCache } = await chrome.storage.local.get("newtabCache");
   if (newtabCache) await chrome.storage.local.set({ newtabCache: { ...newtabCache, habits: habitList } });
 }
+
+/* ------------------------------------------------ drawer & scratchpad */
+const drawer = $("#drawer");
+const scrim = $("#scrim");
+const notes = $("#notes");
+
+$("#openDrawer")?.addEventListener("click", () => {
+  drawer?.classList.add("open");
+  scrim?.classList.remove("hidden");
+});
+
+$("#closeDrawer")?.addEventListener("click", () => {
+  drawer?.classList.remove("open");
+  scrim?.classList.add("hidden");
+});
+
+scrim?.addEventListener("click", () => {
+  drawer?.classList.remove("open");
+  scrim?.classList.add("hidden");
+});
+
+$("#openNotes")?.addEventListener("click", () => {
+  notes?.classList.toggle("hidden");
+});
+
+$("#notesText")?.addEventListener("input", (e) => {
+  chrome.storage.local.set({ studypilot_notes: e.target.value });
+});
+
+chrome.storage.local.get({ studypilot_notes: "" }).then(({ studypilot_notes }) => {
+  if ($("#notesText") && studypilot_notes) $("#notesText").value = studypilot_notes;
+});
+
+/* Wallpaper rotation */
+const wallpapers = ["1.jpg", "2.jpg", "3.jpg", "4.jpg"];
+let currentWp = 0;
+function setWallpaper(idx) {
+  const bg = $("#bg");
+  if (!bg) return;
+  currentWp = (idx + wallpapers.length) % wallpapers.length;
+  bg.style.backgroundImage = `url('wallpapers/${wallpapers[currentWp]}')`;
+}
+$("#nextBg")?.addEventListener("click", () => setWallpaper(currentWp + 1));
+setWallpaper(Math.floor(Math.random() * wallpapers.length));
