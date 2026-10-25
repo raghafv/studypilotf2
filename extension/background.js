@@ -559,6 +559,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       return reply(usageReport());
     case "session.pair":
       return reply(redeemPairingCode(message.code));
+    case "session.signout":
+      return reply((async () => {
+        await chrome.storage.local.remove(["authSession", "newtabCache"]);
+        return { ok: true };
+      })());
     case "limit.tick":
       return reply(tickForHost(message.host));
     case "limits.set":
