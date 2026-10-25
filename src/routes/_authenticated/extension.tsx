@@ -4,7 +4,16 @@ import { toast } from "sonner";
 import { PageTitle, SectionLabel } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { DEFAULT_BLOCKED_SITES, useProfile, useUpdateProfile } from "@/lib/data";
 import { useExtensionInstalled, downloadExtension, downloadFirefoxExtension, downloadAmoPackage } from "@/components/FocusExtension";
 import { useEffect as useFxEffect, useState as useFxState } from "react";
@@ -12,6 +21,9 @@ import { useAuth } from "@/lib/use-auth";
 
 const AMO_URL = "https://addons.mozilla.org/en-US/firefox/addon/studypilot-focus/";
 const ADMIN_EMAIL = "raghav.goyal909@gmail.com";
+
+const SAFEGUARD_PLEDGE =
+  "I am intentionally unlocking this distraction, acknowledging that doing so weakens my discipline, delays my exam preparation, and wastes valuable hours that I will never get back.";
 
 function useIsFirefox() {
   const [fx, setFx] = useFxState(false);
@@ -42,7 +54,6 @@ const TOGGLES: { key: keyof Toggles; title: string; body: string }[] = [
   { key: "youtubeFocus", title: "YouTube study mode", body: "Hide Shorts, recommendations and comments while keeping videos available." },
   { key: "notificationsEnabled", title: "Notifications", body: "Browser alerts for limits, Nuclear Mode and timers." },
 ];
-
 
 function clean(host: string) {
   return host.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
@@ -93,6 +104,21 @@ function SettingsPage() {
   const [reset, setReset] = useState(resetTime);
   useEffect(() => setReset(resetTime), [resetTime]);
 
+  // Safeguard dialog state
+  const [pendingAction, setPendingAction] = useState<{ type: "block" | "limit"; target: string } | null>(null);
+  const [typedPledge, setTypedPledge] = useState("");
+
+  function handlePledgeInput(val: string) {
+    if (!SAFEGUARD_PLEDGE.startsWith(val)) {
+      setTypedPledge("");
+      toast.error("Typo detected! The time you will spend trying to remove your block can be used better somewhere else.", {
+        duration: 4000,
+      });
+      return;
+    }
+    setTypedPledge(val);
+  }
+
   function save(patch: Prefs, message = "Saved") {
     update.mutate(
       { planner_prefs: { ...prefs, ...patch } as never },
@@ -124,11 +150,31 @@ function SettingsPage() {
     setLimitHost("");
   }
 
-  function removeLimit(host: string) {
+  function requestRemoveLimit(host: string) {
     if (locks[host]) { toast.error(`${host} is locked until your reset.`); return; }
-    const next = { ...limits };
-    delete next[host];
-    save({ dailySiteLimits: next }, "Limit removed");
+    setTypedPledge("");
+    setPendingAction({ type: "limit", target: host });
+  }
+
+  function requestRemoveBlock(host: string) {
+    if (nuclearLive) { toast.error("Locked while Nuclear Mode runs."); return; }
+    setTypedPledge("");
+    setPendingAction({ type: "block", target: host });
+  }
+
+  function confirmRemoval() {
+    if (typedPledge !== SAFEGUARD_PLEDGE || !pendingAction) return;
+
+    if (pendingAction.type === "limit") {
+      const next = { ...limits };
+      delete next[pendingAction.target];
+      save({ dailySiteLimits: next }, `Limit removed for ${pendingAction.target}`);
+    } else if (pendingAction.type === "block") {
+      save({ blockedSites: blocked.filter((h) => h !== pendingAction.target) }, `Removed ${pendingAction.target}`);
+    }
+
+    setPendingAction(null);
+    setTypedPledge("");
   }
 
   return (
@@ -232,7 +278,7 @@ function SettingsPage() {
                 <span className="font-medium">{host}</span> <span className="text-muted-foreground">· {minutes} min/day</span>
                 {locks[host] ? <span className="ml-2 rounded-full bg-destructive/15 px-2 py-0.5 text-xs text-destructive">locked</span> : null}
               </span>
-              <Button size="sm" variant="ghost" disabled={Boolean(locks[host])} onClick={() => removeLimit(host)}>Remove</Button>
+              <Button size="sm" variant="ghost" disabled={Boolean(locks[host])} onClick={() => requestRemoveLimit(host)}>Remove</Button>
             </li>
           ))}
         </ul>
@@ -264,13 +310,59 @@ function SettingsPage() {
               key={host}
               className="rounded-full border border-border px-3 py-1.5 text-sm transition-colors hover:border-destructive hover:text-destructive"
               disabled={nuclearLive}
-              onClick={() => { if (nuclearLive) { toast.error("Locked while Nuclear Mode runs."); return; } save({ blockedSites: blocked.filter((h) => h !== host) }, "Removed"); }}
+              onClick={() => requestRemoveBlock(host)}
             >
               {host} ×
             </button>
           ))}
         </div>
       </div>
+
+      {/* Zero-Tolerance Typed Safeguard Dialog */}
+      <Dialog open={Boolean(pendingAction)} onOpenChange={(open) => { if (!open) { setPendingAction(null); setTypedPledge(""); } }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-destructive font-display">Zero-Tolerance Safeguard</DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground">
+              To unlock <strong>{pendingAction?.target}</strong>, you must type the exact statement below character-by-character. A single typo or misplaced punctuation resets the entire paragraph.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-3.5 text-xs select-none leading-relaxed font-mono">
+            {SAFEGUARD_PLEDGE}
+          </div>
+
+          <Textarea
+            placeholder="Start typing the statement here..."
+            value={typedPledge}
+            onChange={(e) => handlePledgeInput(e.target.value)}
+            className="h-28 text-xs font-mono"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+          />
+
+          <div className="flex justify-between items-center text-xs text-muted-foreground">
+            <span>{typedPledge.length} / {SAFEGUARD_PLEDGE.length} characters</span>
+            {typedPledge === SAFEGUARD_PLEDGE ? (
+              <span className="text-primary font-medium">✓ Statement verified</span>
+            ) : null}
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button variant="ghost" onClick={() => { setPendingAction(null); setTypedPledge(""); }}>
+              Keep Locked
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={typedPledge !== SAFEGUARD_PLEDGE}
+              onClick={confirmRemoval}
+            >
+              Confirm Unlock
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
