@@ -38,12 +38,11 @@ type Toggles = { guardEnabled: boolean; notificationsEnabled: boolean; limitsEna
 type Status = { nuclearUntil?: number; locks?: Record<string, number>; incognito?: boolean; version?: string; seenAt?: number };
 
 const TOGGLES: { key: keyof Toggles; title: string; body: string }[] = [
-  { key: "guardEnabled", title: "Distraction guard", body: "React when you open a distracting site during a study timer." },
-  { key: "notificationsEnabled", title: "Notifications", body: "Browser alerts for limits, Nuclear Mode and timers." },
-  { key: "limitsEnabled", title: "Daily site limits", body: "Block a site for the rest of the day once its allowance is used." },
   { key: "instagramFocus", title: "Instagram cleanser", body: "Hide the home feed, Reels and Explore while keeping messages and profiles." },
   { key: "youtubeFocus", title: "YouTube study mode", body: "Hide Shorts, recommendations and comments while keeping videos available." },
+  { key: "notificationsEnabled", title: "Notifications", body: "Browser alerts for limits, Nuclear Mode and timers." },
 ];
+
 
 function clean(host: string) {
   return host.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
