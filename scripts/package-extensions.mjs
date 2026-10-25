@@ -48,20 +48,23 @@ async function packageExtension(target) {
 
     await mkdir(outputDir, { recursive: true });
     await rm(outputPath, { force: true });
-    execFileSync("nix", ["run", "nixpkgs#zip", "--", "-qr", outputPath, folderName], {
-      cwd: stagingDir,
-      stdio: "inherit",
-    });
+       try {
+      execFileSync("tar", ["-a", "-c", "-f", outputPath, folderName], { cwd: stagingDir, stdio: "inherit" });
+    } catch {
+      execFileSync("powershell", ["-Command", `Compress-Archive -Path '${join(stagingDir, folderName)}' -DestinationPath '${outputPath}' -Force`], { stdio: "inherit" });
+    }
     console.log(`Created ${outputPath}`);
     if (target === "firefox") {
       const amoPath = join(outputDir, "studypilot-focus-firefox-amo.zip");
       await rm(amoPath, { force: true });
-      execFileSync("nix", ["run", "nixpkgs#zip", "--", "-qr", amoPath, "."], { cwd: extensionDir, stdio: "inherit" });
+      try {
+        execFileSync("tar", ["-a", "-c", "-f", amoPath, "*"], { cwd: extensionDir, stdio: "inherit" });
+      } catch {
+        execFileSync("powershell", ["-Command", `Compress-Archive -Path '${extensionDir}\\*' -DestinationPath '${amoPath}' -Force`], { stdio: "inherit" });
+      }
       console.log(`Created ${amoPath}`);
     }
-  } finally {
-    await rm(stagingDir, { recursive: true, force: true });
-  }
+
 }
 
 await packageExtension("chromium");
