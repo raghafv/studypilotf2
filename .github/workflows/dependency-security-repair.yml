@@ -45,6 +45,13 @@ jobs:
           else
             echo "No compatible dependency updates were available."
           fi
+      - name: Verify application production build
+        env:
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_build_validation_only
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_build_validation_only
+        run: npm run build
       - name: Report remaining high and critical advisories
         continue-on-error: true
         run: npm audit --audit-level=high
