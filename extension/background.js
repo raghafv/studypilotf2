@@ -272,18 +272,19 @@ async function applyDailyReset() {
   await syncLimitRules({ slam: false });
   chrome.alarms.create("studypilot-reset", { when: nextResetAt(resetTime) + 2000 });
 }
-
 /* ----------------------------------------------------- second-level usage */
-
-let active = { host: "", since: 0 };
 
 /** Bank the time spent on the currently focused site, to the second. */
 async function accrue() {
   const now = Date.now();
-  if (!active.host || !active.since) return;
-  const seconds = Math.max(0, Math.round((now - active.since) / 1000));
-  active.since = now;
+  const { activeState = { host: "", since: 0 } } = await chrome.storage.local.get({ activeState: { host: "", since: 0 } });
+  if (!activeState.host || !activeState.since) return;
+
+  const seconds = Math.max(0, Math.round((now - activeState.since) / 1000));
+  // Keep timestamp fresh even across SW wake/sleep
+  await chrome.storage.local.set({ activeState: { host: activeState.host, since: now } });
   if (seconds <= 0) return;
+
   const resetTime = await getResetTime();
   const day = studyDayKey(resetTime);
   const { dailyUsage = {} } = await chrome.storage.local.get({ dailyUsage: {} });
@@ -295,7 +296,7 @@ async function accrue() {
     }),
   );
   const usage = Object.fromEntries(Object.entries(dailyUsage).filter(([key]) => keep.has(key.slice(0, 10))));
-  const key = `${day}:${active.host}`;
+  const key = `${day}:${activeState.host}`;
   usage[key] = (usage[key] || 0) + seconds;
   await chrome.storage.local.set({ dailyUsage: usage });
 }
@@ -304,7 +305,9 @@ async function refreshActiveTab() {
   await accrue();
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   const host = hostOf(tab?.url || "");
-  active = { host, since: host ? Date.now() : 0 };
+  await chrome.storage.local.set({
+    activeState: { host: host || "", since: host ? Date.now() : 0 }
+  });
 }
 
 /** Called by the on-page countdown every few seconds — the moment the budget
@@ -312,7 +315,11 @@ async function refreshActiveTab() {
 async function tickForHost(host) {
   const site = hostOf(`https://${cleanHost(host)}`) || cleanHost(host);
   if (!site) return { limited: false };
-  if (active.host !== site) active = { host: site, since: Date.now() };
+    const { activeState = { host: "", since: 0 } } = await chrome.storage.local.get({ activeState: { host: "", since: 0 } });
+  if (activeState.host !== site) {
+    await chrome.storage.local.set({ activeState: { host: site, since: Date.now() } });
+  }
+
   await accrue();
   const snapshot = await limitSnapshot();
   if (!snapshot.enabled) return { limited: false };
