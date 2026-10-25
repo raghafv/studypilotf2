@@ -724,7 +724,7 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
 
 /** A pass buys 3 minutes on one site, once per study day, after a typed oath. */
 const PASS_MINUTES = 3;
-const OATH = "i am choosing to break my own focus";
+const OATH = "I accept that bypassing this focus lock delays my goals, breaks my momentum, and trades my future success for cheap dopamine. I will finish what I started. I accept that bypassing this focus lock delays my goals, breaks my momentum, and trades my future success for cheap dopamine. I will finish what I started. I accept that bypassing this focus lock delays my goals, breaks my momentum, and trades my future success for cheap dopamine. I will finish what I started.";
 
 async function activePasses() {
   const { limitPasses = {} } = await chrome.storage.local.get({ limitPasses: {} });
@@ -747,7 +747,7 @@ async function passStatus() {
 async function usePass(host, oath) {
   const site = cleanHost(host);
   if (!site) return { ok: false, reason: "host" };
-  if (String(oath || "").trim().toLowerCase().replace(/[.!]$/, "") !== OATH) return { ok: false, reason: "oath" };
+  if (String(oath || "").trim() !== OATH) return { ok: false, reason: "oath" };
   const status = await passStatus();
   if (!status.available) return { ok: false, reason: "used" };
   const { nuclearUntil = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
