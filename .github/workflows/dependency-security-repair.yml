@@ -33,7 +33,9 @@ jobs:
         run: npm ci
       - name: Upgrade packages with unresolved advisories
         run: |
-          npm install --save-dev drizzle-kit@latest
+          # This unused CLI dependency pulls in vulnerable @esbuild-kit packages.
+          # No npm script invokes drizzle-kit, so remove it from the published app toolchain.
+          npm uninstall --save-dev drizzle-kit
           npm install zod@^4.6.7
       - name: Apply compatible security fixes
         run: |
