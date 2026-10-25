@@ -143,7 +143,9 @@ async function createArchive(sourceDir, outputPath, rootFolder = null) {
   end.writeUInt16LE(0, 20);
 
   await writeFile(outputPath, Buffer.concat([localData, centralDirectory, end]));
-}function packageExtension(target) {
+}
+
+async function packageExtension(target) {
   const stagingDir = await mkdtemp(
     join(tmpdir(), `studypilot-${target}-`),
   );
