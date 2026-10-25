@@ -605,7 +605,15 @@ function openConnectTab(provider) {
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== "local" || !changes.authSession?.newValue || session) return;
+  if (area !== "local" || !changes.authSession) return;
+  if (!changes.authSession.newValue) {
+    session = null;
+    profile = null;
+    timer = null;
+    show("#loginView");
+    return;
+  }
+  if (session) return;
   session = changes.authSession.newValue;
   loadProfile().catch((error) => toast(error.message));
 });
