@@ -161,7 +161,7 @@ const urlCache = new Map<string, string>();
 export async function signedUrl(path: string) {
   const cached = urlCache.get(path);
   if (cached) return cached;
-  const { data, error } = await supabase.storage.from("canvas").createSignedUrl(path, 60 * 60 * 8);
+ supabase.storage.from("canvas").createSignedUrl(path, 60 * 15);
   if (error || !data) throw error ?? new Error("No URL");
   urlCache.set(path, data.signedUrl);
   return data.signedUrl;
