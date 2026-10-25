@@ -40,6 +40,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   async function signOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
+    // Revoke the extension's separately stored session before signing out here.
+    window.postMessage(
+      { source: "studypilot-app", type: "session.signout" },
+      window.location.origin,
+    );
     await supabase.auth.signOut();
     navigate({ to: "/", replace: true });
   }
