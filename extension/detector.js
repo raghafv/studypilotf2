@@ -19,6 +19,11 @@ window.addEventListener("message", (event) => {
     return;
   }
 
+  if (event.data.type === "session.signout") {
+    chrome.runtime.sendMessage({ type: "session.signout" }, () => void chrome.runtime.lastError);
+    return;
+  }
+
   // The page hands over a single-use pairing code only; the extension redeems it
   // over HTTPS so session tokens never travel through page messages.
   if (event.data.type === "pairing-code" && typeof event.data.code === "string") {
