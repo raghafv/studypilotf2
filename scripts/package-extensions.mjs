@@ -48,7 +48,7 @@ async function packageExtension(target) {
 
     await mkdir(outputDir, { recursive: true });
     await rm(outputPath, { force: true });
-       try {
+    try {
       execFileSync("tar", ["-a", "-c", "-f", outputPath, folderName], { cwd: stagingDir, stdio: "inherit" });
     } catch {
       execFileSync("powershell", ["-Command", `Compress-Archive -Path '${join(stagingDir, folderName)}' -DestinationPath '${outputPath}' -Force`], { stdio: "inherit" });
@@ -64,7 +64,9 @@ async function packageExtension(target) {
       }
       console.log(`Created ${amoPath}`);
     }
-
+  } finally {
+    await rm(stagingDir, { recursive: true, force: true });
+  }
 }
 
 await packageExtension("chromium");
