@@ -156,14 +156,19 @@ export async function uploadCanvasImage(file: Blob, ext = "png") {
   return path;
 }
 
-const urlCache = new Map<string, string>();
+const urlCache = new Map<string, { url: string; expiresAt: number }>();
 
 export async function signedUrl(path: string) {
   const cached = urlCache.get(path);
-  if (cached) return cached;
- supabase.storage.from("canvas").createSignedUrl(path, 60 * 15);
-  if (error || !data) throw error ?? new Error("No URL");
-  urlCache.set(path, data.signedUrl);
+  if (cached && cached.expiresAt > Date.now() + 5_000) return cached.url;
+
+  // Keep private image URLs short-lived and never reuse an expired URL.
+  const { data, error } = await supabase.storage.from("canvas").createSignedUrl(path, 60);
+  if (error || !data) {
+    urlCache.delete(path);
+    throw error ?? new Error("No URL");
+  }
+  urlCache.set(path, { url: data.signedUrl, expiresAt: Date.now() + 45_000 });
   return data.signedUrl;
 }
 
