@@ -73,8 +73,22 @@ async function paintPass() {
   }
 }
 
+passInput.addEventListener("paste", (e) => {
+  e.preventDefault();
+  passNote.textContent = "Pasting is disabled. You must type the entire paragraph accurately.";
+});
+
 passInput.addEventListener("input", () => {
-  passGo.disabled = normalise(passInput.value) !== oathText;
+  const current = passInput.value;
+  // If the user makes a single mistake, reset immediately
+  if (!oathText.startsWith(current)) {
+    passInput.value = "";
+    passGo.disabled = true;
+    passNote.textContent = "Mistake detected! Reset to start. The time you spend trying to bypass your lock is better spent studying.";
+    return;
+  }
+  passNote.textContent = "";
+  passGo.disabled = current !== oathText;
 });
 
 passGo.addEventListener("click", async () => {
