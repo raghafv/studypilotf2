@@ -31,6 +31,10 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Upgrade packages with unresolved advisories
+        run: |
+          npm install --save-dev drizzle-kit@latest
+          npm install zod@^4.6.7
       - name: Apply compatible security fixes
         run: |
           set +e
