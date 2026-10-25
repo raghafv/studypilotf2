@@ -724,7 +724,7 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
 
 /** A pass buys 3 minutes on one site, once per study day, after a typed oath. */
 const PASS_MINUTES = 3;
-const OATH = "I accept that bypassing this focus lock delays my goals, breaks my momentum, and trades my future success for cheap dopamine. I will finish what I started. I accept that bypassing this focus lock delays my goals, breaks my momentum, and trades my future success for cheap dopamine. I will finish what I started. I accept that bypassing this focus lock delays my goals, breaks my momentum, and trades my future success for cheap dopamine. I will finish what I started.";
+const OATH = "I understand that extending my focus limit is a conscious choice to interrupt my progress for temporary satisfaction. I created these restrictions for a reason, and bypassing them defeats the purpose of having discipline in the first place. My goals require consistent effort, not excuses, and every distraction makes it harder to maintain momentum. I will not trade the results I want tomorrow for a few minutes of entertainment today. I accept responsibility for my decisions and choose to finish what I started.";
 
 async function activePasses() {
   const { limitPasses = {} } = await chrome.storage.local.get({ limitPasses: {} });
