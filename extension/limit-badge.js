@@ -93,13 +93,25 @@
     try { chrome.storage.local.set({ [PREF_KEY]: prefs }); } catch { /* context gone */ }
   }
 
-  function mount() {
+    function mount() {
     if (host) return;
+    const target = document.body || document.documentElement;
+    if (!target) return;
     host = document.createElement("div");
     host.id = "studypilot-limit-host";
-    root = host.attachShadow({ mode: "closed" });
+    Object.assign(host.style, {
+      position: "fixed",
+      zIndex: "2147483647",
+      top: "0",
+      left: "0",
+      width: "0",
+      height: "0",
+      overflow: "visible",
+      pointerEvents: "none"
+    });
+    root = host.attachShadow({ mode: "open" });
     const style = document.createElement("style");
-    style.textContent = CSS;
+    style.textContent = CSS + `\n.card { pointer-events: auto; }`;
     const cardEl = document.createElement("div");
     cardEl.className = `card${prefs.collapsed ? " collapsed" : ""}`;
     cardEl.setAttribute("role", "timer");
@@ -117,12 +129,13 @@
     bodyEl.append(timeEl, tagEl);
     cardEl.append(dotEl, bodyEl);
     root.append(style, cardEl);
-    document.documentElement.append(host);
+    target.appendChild(host);
     const card = root.querySelector(".card");
     const dot = root.querySelector(".dot");
     place(card);
     wire(card, dot);
   }
+
 
   function unmount() {
     host?.remove();
