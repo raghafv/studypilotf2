@@ -1,0 +1,50 @@
+name: Dependency security repair
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/dependency-security-repair.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  audit-and-repair:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Apply compatible security fixes
+        run: |
+          set +e
+          npm audit fix
+          audit_fix_status=$?
+          set -e
+          echo "npm audit fix exit status: $audit_fix_status"
+      - name: Commit patched dependency lockfile
+        run: |
+          if ! git diff --quiet -- package.json package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package.json package-lock.json
+            git commit -m "Fix vulnerable dependency versions"
+            git push
+          else
+            echo "No compatible dependency updates were available."
+          fi
+      - name: Report remaining high and critical advisories
+        continue-on-error: true
+        run: npm audit --audit-level=high
