@@ -385,7 +385,7 @@ document.querySelectorAll(".nchip").forEach((b) => b.addEventListener("click", a
   const m = Number(b.dataset.min);
   if (!confirm(`Start Nuclear Mode for ${b.textContent}? Distracting sites stay blocked until it ends — it cannot be stopped.`)) return;
   const r = await chrome.runtime.sendMessage({ type: "nuclear.start", minutes: m }).catch(() => null);
-  if (!r || r.ok === false) { alert(r?.error || "Could not start Nuclear Mode."); return; }
+  if (!r || r.ok === false) { alert({ empty: "Add sites to your block list first.", active: "Nuclear Mode is already running." }[r?.reason] || "Could not start Nuclear Mode."); return; }
   chime(); await refreshNuke();
 }));
 chrome.storage.onChanged.addListener((c) => { if (c.nuclearUntil) { nukeUntil = Number(c.nuclearUntil.newValue) || 0; paintNuke(); } });
