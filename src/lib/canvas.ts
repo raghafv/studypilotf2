@@ -173,7 +173,7 @@ export async function signedUrl(path: string) {
 }
 
 export function useSignedUrl(path: string | null) {
-  const [url, setUrl] = useState<string | null>(path ? (urlCache.get(path) ?? null) : null);
+  const [url, setUrl] = useState<string | null>(path ? (urlCache.get(path)?.url ?? null) : null);
   useEffect(() => {
     let alive = true;
     if (!path) {
