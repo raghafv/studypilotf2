@@ -209,7 +209,7 @@ let pomo = null;
 const mmss = (ms) => { const t = Math.max(0, Math.round(ms / 1000)); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60; return (h ? `${h}:${String(m).padStart(2, "0")}` : String(m).padStart(2, "0")) + `:${String(s).padStart(2, "0")}`; };
 function paintTimer() {
   const live = pomo && pomo.endsAt > Date.now();
-  $(".dial").classList.toggle("live", Boolean(live));
+  $(".dial").classList.toggle("live", Boolean(live)); $("#timerLive").classList.toggle("hidden", !live);
   $("#stop").classList.toggle("hidden", !live);
   document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("hidden", Boolean(live)));
   if (!live) {
@@ -320,3 +320,88 @@ function setWallpaper(idx) {
 }
 $("#nextBg")?.addEventListener("click", () => setWallpaper(currentWp + 1));
 setWallpaper(Math.floor(Math.random() * wallpapers.length));
+
+/* ------------------------------------------------ main focus (saved per day) */
+const todayKey = () => new Date().toLocaleDateString("en-CA");
+async function paintFocus() {
+  const { mainFocus } = await chrome.storage.local.get("mainFocus");
+  const f = mainFocus && mainFocus.day === todayKey() ? mainFocus : null;
+  $("#mfForm").classList.toggle("hidden", Boolean(f));
+  $("#mfShow").classList.toggle("hidden", !f);
+  $("#mfLabel").textContent = f ? "Today" : "What is your main focus for today?";
+  if (f) { $("#mfText").textContent = f.text; $("#mfShow").classList.toggle("done", Boolean(f.done)); $("#mfCheck").textContent = f.done ? "✓" : ""; }
+}
+$("#mfForm").addEventListener("submit", async (e) => {
+  e.preventDefault(); const text = $("#mfInput").value.trim(); if (!text) return;
+  await chrome.storage.local.set({ mainFocus: { day: todayKey(), text, done: false } }); $("#mfInput").value = ""; void paintFocus();
+});
+$("#mfCheck").addEventListener("click", async () => {
+  const { mainFocus } = await chrome.storage.local.get("mainFocus"); if (!mainFocus) return;
+  mainFocus.done = !mainFocus.done; await chrome.storage.local.set({ mainFocus }); if (mainFocus.done) chime(); void paintFocus();
+});
+$("#mfClear").addEventListener("click", async () => { await chrome.storage.local.remove("mainFocus"); void paintFocus(); });
+void paintFocus();
+
+/* ------------------------------------------------ mode switcher */
+$("#modeSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-mode]"); if (!b) return;
+  $("#modeSeg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".opts").forEach((o) => o.classList.toggle("hidden", o.dataset.for !== b.dataset.mode));
+});
+
+/* ------------------------------------------------ homework stopwatch */
+let hw = null;
+async function paintHw() {
+  const { homeworkStart } = await chrome.storage.local.get("homeworkStart"); hw = homeworkStart || null;
+  $("#countBtn").textContent = hw ? "Finish homework" : "Start homework";
+  $("#countTime").classList.toggle("hidden", !hw);
+}
+setInterval(() => { if (hw) $("#countTime").textContent = mmss(Date.now() - hw); }, 1000);
+$("#countBtn").addEventListener("click", async () => {
+  if (!hw) { await chrome.storage.local.set({ homeworkStart: Date.now() }); chime(); }
+  else {
+    const mins = Math.round((Date.now() - hw) / 60000);
+    await chrome.storage.local.remove("homeworkStart");
+    $("#note").textContent = `Homework logged: ${mins} min.`;
+    $("#countTime").textContent = `${mins}m done`; chime();
+  }
+  await paintHw(); if (!hw) $("#countTime").classList.remove("hidden");
+});
+void paintHw();
+
+/* ------------------------------------------------ nuclear mode on home */
+let nukeUntil = 0;
+function paintNuke() {
+  const live = nukeUntil > Date.now();
+  $("#nukeHud").classList.toggle("hidden", !live);
+  document.querySelectorAll(".nchip").forEach((c) => { c.disabled = live; c.style.opacity = live ? ".4" : ""; });
+  if (live) $("#nukeLeft").textContent = mmss(nukeUntil - Date.now());
+}
+async function refreshNuke() {
+  const s = await chrome.runtime.sendMessage({ type: "nuclear.status" }).catch(() => null);
+  nukeUntil = Number(s?.until) || 0; paintNuke();
+}
+document.querySelectorAll(".nchip").forEach((b) => b.addEventListener("click", async () => {
+  const m = Number(b.dataset.min);
+  if (!confirm(`Start Nuclear Mode for ${b.textContent}? Distracting sites stay blocked until it ends — it cannot be stopped.`)) return;
+  const r = await chrome.runtime.sendMessage({ type: "nuclear.start", minutes: m }).catch(() => null);
+  if (!r || r.ok === false) { alert({ empty: "Add sites to your block list first.", active: "Nuclear Mode is already running." }[r?.reason] || "Could not start Nuclear Mode."); return; }
+  chime(); await refreshNuke();
+}));
+chrome.storage.onChanged.addListener((c) => { if (c.nuclearUntil) { nukeUntil = Number(c.nuclearUntil.newValue) || 0; paintNuke(); } });
+setInterval(paintNuke, 1000);
+void refreshNuke();
+
+/* ------------------------------------------------ scratchpad actions */
+$("#copyNotes").addEventListener("click", async () => {
+  await navigator.clipboard.writeText($("#notesText").value).catch(() => null);
+  $("#notesSaved").textContent = "Copied ✓"; setTimeout(() => ($("#notesSaved").textContent = "Saved on this device"), 1500);
+});
+$("#clearNotes").addEventListener("click", () => {
+  if (!$("#notesText").value || !confirm("Clear the scratchpad?")) return;
+  $("#notesText").value = ""; chrome.storage.local.set({ studypilot_notes: "" });
+});
+
+/* ------------------------------------------------ quote */
+const QUOTES = [["The secret of getting ahead is getting started.", "Mark Twain"], ["Discipline is choosing what you want most over what you want now.", "Abraham Lincoln"], ["Small daily improvements are the key to staggering long-term results.", "Unknown"], ["It always seems impossible until it's done.", "Nelson Mandela"], ["Focus on being productive instead of busy.", "Tim Ferriss"]];
+{ const q = QUOTES[new Date().getDate() % QUOTES.length]; $("#quote").textContent = `“${q[0]}”`; $("#quoteBy").textContent = q[1]; }
