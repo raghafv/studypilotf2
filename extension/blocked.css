@@ -1,11 +1,9 @@
-@font-face{font-family:"Sora";src:url("fonts/sora.woff2") format("woff2");font-weight:400 700;font-display:swap}
-@font-face{font-family:"Manrope";src:url("fonts/manrope.woff2") format("woff2");font-weight:300 800;font-display:swap}
 
 :root{
   color-scheme:dark;
   --bg:#111214;--surface:#1C1D20;--raised:#232428;
   --text:#F4F4F5;--muted:#8E8E93;--subtle:#6A6B70;
-  --line:rgba(255,255,255,.08);--accent:#0A84FF;
+  --line:rgba(255,255,255,.08);--accent:#F4F4F5;
   --ease:cubic-bezier(.32,.72,0,1);
 }
 *{box-sizing:border-box}
@@ -14,16 +12,16 @@ body{
   margin:0;display:grid;place-items:center;padding:32px;
   background:
     radial-gradient(90% 60% at 50% 0%, rgba(255,69,58,.12), transparent 60%),
-    radial-gradient(70% 60% at 50% 110%, rgba(10,132,255,.12), transparent 60%),
+    radial-gradient(70% 60% at 50% 110%, rgba(255,255,255,.08), transparent 60%),
     var(--bg);
   color:var(--text);
-  font:15px/1.6 "Manrope",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  font:15px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;
   -webkit-font-smoothing:antialiased;letter-spacing:-.01em;
 }
 main{
   width:min(480px,100%);padding:40px 36px;text-align:center;
   border:1px solid var(--line);border-radius:28px;
-  background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0)),var(--surface);
+  background:var(--bg,#111214);
   box-shadow:0 40px 90px -40px #000;
   animation:rise .5s var(--ease) both;
 }
@@ -31,15 +29,15 @@ main{
 .mark{
   width:54px;height:54px;margin:0 auto 22px;display:grid;place-items:center;
   border-radius:18px;background:var(--raised);border:1px solid var(--line);
-  font-family:"Sora",system-ui,sans-serif;font-weight:700;letter-spacing:-.03em;color:var(--accent);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;font-weight:700;letter-spacing:-.03em;color:var(--accent);
 }
 .eyebrow{margin:0;color:var(--subtle);font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
-h1{margin:10px 0 12px;font-family:"Sora",system-ui,sans-serif;font-size:29px;font-weight:700;letter-spacing:-.035em;line-height:1.15}
+h1{margin:10px 0 12px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;font-size:29px;font-weight:700;letter-spacing:-.035em;line-height:1.15}
 p{margin:0 auto;max-width:36ch;color:var(--muted);font-size:14px}
 #remaining{
   margin:26px auto 24px;display:inline-block;padding:12px 22px;
   border:1px solid var(--line);border-radius:999px;background:var(--raised);
-  font-family:"Sora",system-ui,sans-serif;font-size:22px;font-weight:600;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;font-size:22px;font-weight:600;
   font-variant-numeric:tabular-nums;letter-spacing:-.02em;
 }
 button{
@@ -92,7 +90,7 @@ button:active{transform:scale(.98)}
   padding: 11px 16px;
   border-radius: 14px;
   border: none;
-  background: #0a84ff;
+  background: #F4F4F5;
   color: #fff;
   font-weight: 600;
   font-size: 14px;

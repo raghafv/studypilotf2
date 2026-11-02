@@ -84,7 +84,7 @@
       "color:#8E8E93",
     ].join(";"));
     const ring = document.createElement("div");
-    ring.setAttribute("style", "width:54px;height:54px;border-radius:18px;background:linear-gradient(135deg,#0A84FF,#0a5cff);box-shadow:0 14px 40px rgba(10,132,255,.35);margin-bottom:6px");
+    ring.setAttribute("style", "width:54px;height:54px;border-radius:18px;background:#F4F4F5;box-shadow:none;margin-bottom:6px");
     const title = document.createElement("div");
     title.textContent = "Feed paused by StudyPilot";
     title.setAttribute("style", "font-size:17px;font-weight:600;color:#F4F4F5;letter-spacing:-.01em");
@@ -148,7 +148,7 @@
     card.setAttribute("style", "width:min(440px,90vw);background:#1C1D20;border:1px solid rgba(255,255,255,.08);border-radius:26px;padding:28px;box-shadow:0 40px 120px rgba(0,0,0,.6);color:#F4F4F5;display:flex;flex-direction:column;gap:14px");
     const eyebrow = document.createElement("div");
     eyebrow.textContent = "INTENT SHIELD";
-    eyebrow.setAttribute("style", "font-size:11px;letter-spacing:.14em;color:#0A84FF;font-weight:700");
+    eyebrow.setAttribute("style", "font-size:11px;letter-spacing:.14em;color:#8E8E93;font-weight:700");
     const title = document.createElement("div");
     title.textContent = "What are you here to study?";
     title.setAttribute("style", "font-size:22px;font-weight:650;letter-spacing:-.02em");
@@ -162,7 +162,7 @@
     const go = document.createElement("button");
     go.type = "submit";
     go.textContent = "Focus on this";
-    go.setAttribute("style", "background:#0A84FF;color:#fff;border:0;border-radius:14px;padding:13px;font-size:15px;font-weight:600;cursor:pointer");
+    go.setAttribute("style", "background:#F4F4F5;color:#111214;border:0;border-radius:14px;padding:13px;font-size:15px;font-weight:600;cursor:pointer");
     card.append(eyebrow, title, copy, input, go);
     card.addEventListener("submit", (event) => {
       event.preventDefault();
