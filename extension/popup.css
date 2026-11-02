@@ -79,8 +79,8 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--a
 .button:hover,.icon:hover,.link-grid button:hover,.duration:hover{background:var(--hover);border-color:var(--line-strong)}
 .button:active,.icon:active,.link-grid button:active,.duration:active{transform:scale(.97)}
 .button:disabled{opacity:.45;cursor:default;transform:none}
-.button.primary{background:var(--accent);border-color:transparent;color:#fff;box-shadow:0 6px 18px -10px var(--accent)}
-.button.primary:hover{background:#2b95ff}
+.button.primary{background:var(--accent);border-color:transparent;color:#111214;box-shadow:none}
+.button.primary:hover{background:#FFFFFF}
 .button.danger{background:var(--danger-soft);border-color:rgba(255,69,58,.35);color:#FF6F66}
 .button.danger:hover{background:rgba(255,69,58,.22);border-color:rgba(255,69,58,.5)}
 .button.wide{width:100%}
@@ -97,7 +97,7 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--a
 .status{border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:rgba(255,255,255,.04);color:var(--muted);font-size:10px;font-weight:600}
 .duration-row{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:12px}
 .duration{padding:10px 4px;text-align:center;color:var(--muted)}
-.duration.active{background:var(--accent-soft);border-color:rgba(255,255,255,.08);color:#7CC0FF}
+.duration.active{background:var(--accent-soft);border-color:rgba(255,255,255,.08);color:#F4F4F5}
 .duration-row input{min-height:38px;padding:6px;text-align:center;font-size:12px}
 
 /* ---------- target exam + focus cycles ---------- */
