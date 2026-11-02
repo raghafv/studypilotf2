@@ -41,9 +41,21 @@
         <button class="chip" data-work="50" data-brk="10">50 / 10</button>
         <button class="chip" data-work="90" data-brk="15">90 / 15</button>
       </div>
-      <div class="opts hidden" data-for="count">
-        <button id="countBtn" class="go" type="button">Start homework</button>
-        <span id="countTime" class="count-time hidden">00:00</span>
+      <div class="opts hidden hwset" data-for="count">
+        <div class="hw-top">
+          <div><span class="hw-eyebrow">Homework set</span>
+            <div class="hw-subjects" id="hwSubjects">
+              <button class="on" data-sub="Physics" type="button">Physics</button><button data-sub="Chemistry" type="button">Chemistry</button><button data-sub="Maths" type="button">Maths</button><button data-sub="English" type="button">English</button>
+            </div></div>
+          <div class="hw-clockwrap"><span class="hw-eyebrow" id="hwQLabel">Question 1</span><div class="hw-clock" id="hwClock">00:00:00</div></div>
+        </div>
+        <div class="hw-actions"><button id="hwNext" class="go" type="button">Start question 1</button><button id="hwFinish" class="ghost hidden" type="button">Finish set</button></div>
+        <div class="hw-stats">
+          <div><span class="hw-eyebrow">Questions done</span><strong id="hwDone">0</strong></div>
+          <div><span class="hw-eyebrow">Average per question</span><strong id="hwAvg">—</strong></div>
+          <div><span class="hw-eyebrow">Fastest</span><strong id="hwFast">—</strong></div>
+          <div><span class="hw-eyebrow">Slowest</span><strong id="hwSlow">—</strong></div>
+        </div>
       </div>
       <div class="opts hidden" data-for="nuke">
         <button class="nchip" data-min="15">15m</button><button class="nchip" data-min="25">25m</button>

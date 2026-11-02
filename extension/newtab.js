@@ -349,25 +349,44 @@ $("#modeSeg").addEventListener("click", (e) => {
   document.querySelectorAll(".opts").forEach((o) => o.classList.toggle("hidden", o.dataset.for !== b.dataset.mode));
 });
 
-/* ------------------------------------------------ homework stopwatch */
-let hw = null;
-async function paintHw() {
-  const { homeworkStart } = await chrome.storage.local.get("homeworkStart"); hw = homeworkStart || null;
-  $("#countBtn").textContent = hw ? "Finish homework" : "Start homework";
-  $("#countTime").classList.toggle("hidden", !hw);
+/* ------------------------------------------------ homework set: question-by-question timer */
+// state: { subject, qStart (ms|null), splits: [ms] } persisted so new tabs keep the run
+let hw = { subject: "Physics", qStart: null, splits: [] };
+const hms = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(t / 3600), Math.floor((t % 3600) / 60), t % 60].map((n) => String(n).padStart(2, "0")).join(":"); };
+const short = (ms) => { const t = Math.round(ms / 1000); const m = Math.floor(t / 60), s = t % 60; return m ? `${m}m ${String(s).padStart(2, "0")}s` : `${s}s`; };
+const saveHw = () => chrome.storage.local.set({ homeworkSet: hw });
+function paintHw() {
+  const n = hw.splits.length, running = Boolean(hw.qStart);
+  document.querySelectorAll("#hwSubjects button").forEach((b) => { b.classList.toggle("on", b.dataset.sub === hw.subject); b.disabled = running || n > 0; });
+  $("#hwQLabel").textContent = `Question ${n + 1}`;
+  $("#hwNext").textContent = running ? `Next question (Q${n + 2})` : n ? `Resume question ${n + 1}` : "Start question 1";
+  $("#hwFinish").classList.toggle("hidden", !running && !n);
+  $("#hwDone").textContent = String(n);
+  $("#hwAvg").textContent = n ? short(hw.splits.reduce((a, b) => a + b, 0) / n) : "—";
+  $("#hwFast").textContent = n ? short(Math.min(...hw.splits)) : "—";
+  $("#hwSlow").textContent = n ? short(Math.max(...hw.splits)) : "—";
+  $("#hwClock").textContent = hms(running ? Date.now() - hw.qStart : 0);
 }
-setInterval(() => { if (hw) $("#countTime").textContent = mmss(Date.now() - hw); }, 1000);
-$("#countBtn").addEventListener("click", async () => {
-  if (!hw) { await chrome.storage.local.set({ homeworkStart: Date.now() }); chime(); }
-  else {
-    const mins = Math.round((Date.now() - hw) / 60000);
-    await chrome.storage.local.remove("homeworkStart");
-    $("#note").textContent = `Homework logged: ${mins} min.`;
-    $("#countTime").textContent = `${mins}m done`; chime();
-  }
-  await paintHw(); if (!hw) $("#countTime").classList.remove("hidden");
+setInterval(() => { if (hw.qStart) $("#hwClock").textContent = hms(Date.now() - hw.qStart); }, 250);
+$("#hwSubjects").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-sub]"); if (!b || b.disabled) return;
+  hw.subject = b.dataset.sub; saveHw(); paintHw();
 });
-void paintHw();
+$("#hwNext").addEventListener("click", () => {
+  if (hw.qStart) hw.splits.push(Date.now() - hw.qStart);
+  hw.qStart = Date.now(); saveHw(); paintHw(); chime();
+});
+$("#hwFinish").addEventListener("click", async () => {
+  if (hw.qStart) hw.splits.push(Date.now() - hw.qStart);
+  const n = hw.splits.length, total = hw.splits.reduce((a, b) => a + b, 0);
+  $("#note").textContent = n ? `${hw.subject} set complete: ${n} question${n === 1 ? "" : "s"} in ${Math.round(total / 60000)}m (avg ${short(total / n)}).` : "";
+  const { homeworkHistory = [] } = await chrome.storage.local.get("homeworkHistory");
+  if (n) homeworkHistory.unshift({ subject: hw.subject, count: n, total, at: Date.now() });
+  await chrome.storage.local.set({ homeworkHistory: homeworkHistory.slice(0, 50) });
+  const subject = hw.subject; hw = { subject, qStart: null, splits: [] }; saveHw(); paintHw(); chime();
+  if (n) { const t = $("#hwQLabel"); t.textContent = `Done · ${n} in ${short(total)}`; }
+});
+chrome.storage.local.get("homeworkSet").then(({ homeworkSet }) => { if (homeworkSet?.splits) hw = homeworkSet; paintHw(); });
 
 /* ------------------------------------------------ nuclear mode on home */
 let nukeUntil = 0;
