@@ -723,7 +723,8 @@ const PROTECTIVE = { guardEnabled: "the distraction guard", limitsEnabled: "dail
   }, { capture: true });
 });
 ["guardEnabled", "notificationsEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus"].forEach((id) => {
-  $(`#${id}`).onchange = () => {
+  const el = $(`#${id}`); if (!el) return;
+  el.onchange = () => {
     if (id === "guardEnabled") $("#focusMode").disabled = !$("#guardEnabled").checked;
     if (id === "limitsEnabled" && $("#limitsEnabled").checked) {
       chrome.permissions.request({ origins: ["<all_urls>"] }).catch(() => false);
@@ -731,7 +732,7 @@ const PROTECTIVE = { guardEnabled: "the distraction guard", limitsEnabled: "dail
     onToggleChanged(id).catch((error) => toast(error.message));
   };
 });
-$("#focusMode").onchange = () => void persistSettings({ quiet: true });
+if ($("#focusMode")) $("#focusMode").onchange = () => void persistSettings({ quiet: true });
 $("#timerStart").onclick = () => startTimer();
 $("#timerPause").onclick = () => pauseTimer();
 $("#timerSave").onclick = () => saveTimer();
