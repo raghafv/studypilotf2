@@ -170,7 +170,7 @@ function SettingsPage() {
   }
 
   function confirmRemoval() {
-    if (typedPledge !== SAFEGUARD_PLEDGE || !pendingAction) return;
+    if (typedPledge !== SAFEGUARD_PLEDGE || !pendingAction || waitLeft > 0) return;
 
     if (pendingAction.type === "limit") {
       const next = { ...limits };
@@ -362,10 +362,10 @@ function SettingsPage() {
             </Button>
             <Button
               variant="destructive"
-              disabled={typedPledge !== SAFEGUARD_PLEDGE}
+              disabled={typedPledge !== SAFEGUARD_PLEDGE || waitLeft > 0}
               onClick={confirmRemoval}
             >
-              Confirm Unlock
+              {waitLeft > 0 ? `Wait ${waitLeft}s` : "Confirm Unlock"}
             </Button>
           </DialogFooter>
         </DialogContent>
