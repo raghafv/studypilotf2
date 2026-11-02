@@ -1,8 +1,8 @@
 
 async function confirmLoosen(what) {
-  const pledge = "I choose distraction over my goals";
-  const typed = prompt(`Removing ${what} weakens your focus.\nType exactly:\n${pledge}`);
-  if ((typed || "").trim() !== pledge) { toast("Kept — good choice"); return false; }
+  const pledge = "I am intentionally unlocking this distraction, acknowledging that doing so weakens my discipline, delays my exam preparation, and wastes valuable hours that I will never get back.";
+  const typed = prompt(`Removing ${what} weakens your focus.\nType exactly (any typo cancels):\n\n${pledge}`);
+  if ((typed || "") !== pledge) { toast("The time you will spend trying to remove your block can be used better somewhere else."); return false; }
   const { loosenAt = {} } = await chrome.storage.local.get({ loosenAt: {} });
   const now = Date.now();
   if (!loosenAt[what] || now - loosenAt[what] > 10 * 60000) {
