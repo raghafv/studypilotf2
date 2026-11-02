@@ -666,7 +666,7 @@ $("#togglePassword").onclick = () => {
   const input = $("#password");
   const reveal = input.type === "password";
   input.type = reveal ? "text" : "password";
-  $("#togglePassword").textContent = reveal ? "🙈" : "👁";
+  $("#togglePassword").style.opacity = reveal ? "1" : ".55";
   $("#togglePassword").setAttribute("aria-label", reveal ? "Hide password" : "Show password");
   input.focus();
 };
