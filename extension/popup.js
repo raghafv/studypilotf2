@@ -666,7 +666,7 @@ $("#togglePassword").onclick = () => {
   const input = $("#password");
   const reveal = input.type === "password";
   input.type = reveal ? "text" : "password";
-  $("#togglePassword").textContent = reveal ? "🙈" : "👁";
+  $("#togglePassword").style.opacity = reveal ? "1" : ".55";
   $("#togglePassword").setAttribute("aria-label", reveal ? "Hide password" : "Show password");
   input.focus();
 };
@@ -710,7 +710,7 @@ async function applySessionLock() {
 $(".back").onclick = () => show("#appView");
 const PROTECTIVE = { guardEnabled: "the distraction guard", limitsEnabled: "daily limits", instagramFocus: "the Instagram cleanser", youtubeFocus: "YouTube study mode" };
 ["guardEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus"].forEach((id) => {
-  $(`#${id}`).addEventListener("change", async (event) => {
+  $(`#${id}`)?.addEventListener("change", async (event) => {
     const el = $(`#${id}`);
     if (el.checked || el.dataset.unlocked === "1") { el.dataset.unlocked = ""; return; }
     event.stopImmediatePropagation();
@@ -723,7 +723,8 @@ const PROTECTIVE = { guardEnabled: "the distraction guard", limitsEnabled: "dail
   }, { capture: true });
 });
 ["guardEnabled", "notificationsEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus"].forEach((id) => {
-  $(`#${id}`).onchange = () => {
+  const el = $(`#${id}`); if (!el) return;
+  el.onchange = () => {
     if (id === "guardEnabled") $("#focusMode").disabled = !$("#guardEnabled").checked;
     if (id === "limitsEnabled" && $("#limitsEnabled").checked) {
       chrome.permissions.request({ origins: ["<all_urls>"] }).catch(() => false);
@@ -731,7 +732,7 @@ const PROTECTIVE = { guardEnabled: "the distraction guard", limitsEnabled: "dail
     onToggleChanged(id).catch((error) => toast(error.message));
   };
 });
-$("#focusMode").onchange = () => void persistSettings({ quiet: true });
+if ($("#focusMode")) $("#focusMode").onchange = () => void persistSettings({ quiet: true });
 $("#timerStart").onclick = () => startTimer();
 $("#timerPause").onclick = () => pauseTimer();
 $("#timerSave").onclick = () => saveTimer();

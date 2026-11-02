@@ -791,7 +791,7 @@ async function paintActionBadge() {
     }
     const minutes = Math.ceil(entry.remaining / 60);
     const ratio = entry.allowed ? entry.remaining / entry.allowed : 0;
-    await chrome.action.setBadgeBackgroundColor({ color: ratio <= 0 ? "#FF3B30" : ratio < 0.2 ? "#FF9F0A" : "#0A84FF" });
+    await chrome.action.setBadgeBackgroundColor({ color: ratio <= 0 ? "#FF3B30" : ratio < 0.2 ? "#FF9F0A" : "#3A3B3F" });
     await chrome.action.setBadgeText({ text: entry.remaining <= 0 ? "0" : String(minutes) });
   } catch {
     /* no tab access yet */
@@ -936,16 +936,16 @@ function doubtPanel(state) {
     .card{width:340px;max-height:70vh;overflow:auto;background:rgba(28,29,32,.94);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);color:#F4F4F5;border:1px solid rgba(255,255,255,.09);border-radius:24px;padding:20px;box-shadow:0 30px 90px rgba(0,0,0,.55);font:14px/1.55 -apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;animation:in .35s cubic-bezier(.2,.9,.3,1.2)}
     @keyframes in{from{opacity:0;transform:translateY(-8px) scale(.97)}}
     .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-    .eye{font-size:10.5px;letter-spacing:.14em;color:#0A84FF;font-weight:700}
+    .eye{font-size:10.5px;letter-spacing:.14em;color:#8E8E93;font-weight:700}
     .x{background:rgba(255,255,255,.08);border:0;color:#F4F4F5;width:26px;height:26px;border-radius:50%;cursor:pointer}
     h3{margin:0 0 6px;font-size:17px;letter-spacing:-.01em}
     p{margin:0 0 10px;color:#D4D4D8}.muted{color:#8E8E93}.err{color:#FF6B6B}
     .hook{background:rgba(10,132,255,.12);border:1px solid rgba(10,132,255,.25);border-radius:14px;padding:10px 12px;margin:6px 0 12px;font-size:13px}
     details{background:#111214;border-radius:12px;padding:9px 12px;margin-bottom:6px;cursor:pointer}
     summary{font-weight:600;font-size:13px}details p{margin:6px 0 0;font-size:13px;color:#8E8E93}
-    .save{width:100%;margin-top:8px;background:#0A84FF;color:#fff;border:0;border-radius:14px;padding:11px;font-weight:600;cursor:pointer;font-size:13.5px}
+    .save{width:100%;margin-top:8px;background:#F4F4F5;color:#111214;border:0;border-radius:14px;padding:11px;font-weight:600;cursor:pointer;font-size:13.5px}
     .save:disabled{opacity:.6}
-    .dots{display:flex;gap:6px;margin:8px 0}.dots i{width:8px;height:8px;border-radius:50%;background:#0A84FF;animation:b 1s infinite}
+    .dots{display:flex;gap:6px;margin:8px 0}.dots i{width:8px;height:8px;border-radius:50%;background:#8E8E93;animation:b 1s infinite}
     .dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
     @keyframes b{50%{opacity:.25;transform:translateY(-3px)}}
   `);

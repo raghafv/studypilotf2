@@ -197,8 +197,8 @@ function tone(freq, dur = 0.05, type = "sine", vol = 0.06) {
 }
 const click = () => { tone(1800, 0.025, "square", 0.025); tone(900, 0.04, "sine", 0.04); };
 const chime = () => [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 0.5, "sine", 0.05), i * 120));
-chrome.storage.local.get({ newtabSound: true }).then(({ newtabSound }) => { soundOn = newtabSound; $("#sound").textContent = soundOn ? "🔊" : "🔇"; });
-$("#sound").addEventListener("click", () => { soundOn = !soundOn; $("#sound").textContent = soundOn ? "🔊" : "🔇"; chrome.storage.local.set({ newtabSound: soundOn }); click(); });
+chrome.storage.local.get({ newtabSound: true }).then(({ newtabSound }) => { soundOn = newtabSound; $("#sound").style.opacity = soundOn ? "1" : ".4"; });
+$("#sound").addEventListener("click", () => { soundOn = !soundOn; $("#sound").style.opacity = soundOn ? "1" : ".4"; chrome.storage.local.set({ newtabSound: soundOn }); click(); });
 document.addEventListener("pointerdown", (e) => { if (e.target.closest("button, a, .chip")) click(); });
 
 /* ------------------------------------------------ app links */
