@@ -710,7 +710,7 @@ async function applySessionLock() {
 $(".back").onclick = () => show("#appView");
 const PROTECTIVE = { guardEnabled: "the distraction guard", limitsEnabled: "daily limits", instagramFocus: "the Instagram cleanser", youtubeFocus: "YouTube study mode" };
 ["guardEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus"].forEach((id) => {
-  $(`#${id}`).addEventListener("change", async (event) => {
+  $(`#${id}`)?.addEventListener("change", async (event) => {
     const el = $(`#${id}`);
     if (el.checked || el.dataset.unlocked === "1") { el.dataset.unlocked = ""; return; }
     event.stopImmediatePropagation();
