@@ -107,13 +107,6 @@ function SettingsPage() {
   // Safeguard dialog state
   const [pendingAction, setPendingAction] = useState<{ type: "block" | "limit"; target: string } | null>(null);
   const [typedPledge, setTypedPledge] = useState("");
-  const [waitLeft, setWaitLeft] = useState(0);
-  useEffect(() => {
-    if (!pendingAction) return;
-    setWaitLeft(30);
-    const id = setInterval(() => setWaitLeft((s) => (s > 0 ? s - 1 : 0)), 1000);
-    return () => clearInterval(id);
-  }, [pendingAction]);
 
   function handlePledgeInput(val: string) {
     if (!SAFEGUARD_PLEDGE.startsWith(val)) {
@@ -170,7 +163,7 @@ function SettingsPage() {
   }
 
   function confirmRemoval() {
-    if (typedPledge !== SAFEGUARD_PLEDGE || !pendingAction || waitLeft > 0) return;
+    if (typedPledge !== SAFEGUARD_PLEDGE || !pendingAction) return;
 
     if (pendingAction.type === "limit") {
       const next = { ...limits };
@@ -362,10 +355,10 @@ function SettingsPage() {
             </Button>
             <Button
               variant="destructive"
-              disabled={typedPledge !== SAFEGUARD_PLEDGE || waitLeft > 0}
+              disabled={typedPledge !== SAFEGUARD_PLEDGE}
               onClick={confirmRemoval}
             >
-              {waitLeft > 0 ? `Wait ${waitLeft}s` : "Confirm Unlock"}
+              Confirm Unlock
             </Button>
           </DialogFooter>
         </DialogContent>
