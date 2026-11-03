@@ -42,12 +42,12 @@ p{margin:0 auto;max-width:36ch;color:var(--muted);font-size:14px}
 }
 button{
   display:block;width:100%;padding:13px 18px;cursor:pointer;
-  border:0;border-radius:14px;background:var(--accent);color:#fff;
+  border:0;border-radius:14px;background:var(--accent);color:#111214;
   font:inherit;font-weight:600;
   box-shadow:0 10px 26px -14px var(--accent);
   transition:transform .14s var(--ease),background .18s var(--ease);
 }
-button:hover{background:#2b95ff}
+button:hover{background:#FFFFFF;color:#111214}
 button:active{transform:scale(.98)}
 
 /* ------------------------------------------------ emergency friction pass */
