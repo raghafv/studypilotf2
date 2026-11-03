@@ -383,6 +383,12 @@ $("#hwFinish").addEventListener("click", async () => {
   const { homeworkHistory = [] } = await chrome.storage.local.get("homeworkHistory");
   if (n) homeworkHistory.unshift({ subject: hw.subject, count: n, total, at: Date.now() });
   await chrome.storage.local.set({ homeworkHistory: homeworkHistory.slice(0, 50) });
+  const uid = n && total >= 1000 ? await uidOf() : null;
+  if (uid) {
+    const end = new Date(), start = new Date(end.getTime() - total);
+    const ok = await api(`/rest/v1/study_sessions`, true, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ user_id: uid, day: end.toLocaleDateString("en-CA"), seconds: Math.round(total / 1000), subject: hw.subject, mode: "homework", started_at: start.toISOString(), ended_at: end.toISOString() }) }).catch(() => null);
+    if (ok) void load();
+  }
   const subject = hw.subject; hw = { subject, qStart: null, splits: [] }; saveHw(); paintHw(); chime();
   if (n) { const t = $("#hwQLabel"); t.textContent = `Done · ${n} in ${short(total)}`; }
 });

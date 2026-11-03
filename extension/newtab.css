@@ -89,3 +89,25 @@ ol,ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:
 .link-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .link-grid a{padding:9px;border-radius:12px;background:rgba(255,255,255,.05);text-align:center;font-size:13px;font-weight:600}
 .link-grid a:hover{background:rgba(255,255,255,.08)}
+.hwset{flex-direction:column;align-items:stretch;gap:14px;width:min(560px,92vw);margin:0 auto;padding:20px;border-radius:24px;background:rgba(17,18,20,.55);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(24px)}
+.hwset.hidden{display:none}
+.hw-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.hw-eyebrow{display:block;font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8E8E93;margin-bottom:6px}
+.hw-subjects{display:flex;gap:6px;flex-wrap:wrap}
+.hw-subjects button{padding:7px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#F4F4F5;font-size:13px;font-weight:600;transition:background .2s,color .2s}
+.hw-subjects button:hover:not(:disabled){background:rgba(255,255,255,.09)}
+.hw-subjects button.on{background:#F4F4F5;color:#111214;border-color:#F4F4F5}
+.hw-subjects button:disabled:not(.on){opacity:.35;cursor:not-allowed}
+.hw-clockwrap{text-align:right}
+.hw-clock{font-size:40px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1;color:#F4F4F5}
+.hw-actions{display:flex;gap:8px}
+.hw-actions button{flex:1;padding:12px 16px;border-radius:14px;font-weight:600;font-size:14px}
+.hw-actions .go{background:#F4F4F5;color:#111214;border-color:#F4F4F5}
+.hw-actions .go:hover{background:#fff}
+.hw-actions .ghost{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);color:#F4F4F5}
+.hw-actions .hidden{display:none}
+.hw-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.hw-stats>div{padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
+.hw-stats .hw-eyebrow{font-size:9px;margin-bottom:4px}
+.hw-stats strong{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+@media (max-width:560px){.hw-stats{grid-template-columns:repeat(2,1fr)}.hw-clockwrap{text-align:left}}
