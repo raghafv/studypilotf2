@@ -218,3 +218,7 @@ dialog p:not(.eyebrow){margin:0;color:var(--muted);font-size:12px}
 .session-lock{display:flex;flex-direction:column;gap:4px;margin:4px 0 12px;padding:14px 16px;border-radius:18px;background:var(--bg,#111214);border:1px solid rgba(255,255,255,.08);animation:lockPulse 2.4s ease-in-out infinite}
 .session-lock small{color:#8E8E93;font-variant-numeric:tabular-nums}
 @keyframes lockPulse{50%{box-shadow:0 0 0 6px rgba(255,255,255,.08)}}
+
+/* v5.4 frosted glass */
+body{background:rgba(17,18,20,.86)}
+.card,.panel,section,.tile{background:rgba(28,29,32,.5)!important;border:1px solid rgba(255,255,255,.1)!important;-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border-radius:18px}

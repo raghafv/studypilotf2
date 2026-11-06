@@ -315,12 +315,12 @@ async function refreshActiveTab() {
 async function tickForHost(host) {
   const site = hostOf(`https://${cleanHost(host)}`) || cleanHost(host);
   if (!site) return { limited: false };
-    const { activeState = { host: "", since: 0 } } = await chrome.storage.local.get({ activeState: { host: "", since: 0 } });
+  // Bank the previous site's time first, then switch the active site.
+  await accrue();
+  const { activeState = { host: "", since: 0 } } = await chrome.storage.local.get({ activeState: { host: "", since: 0 } });
   if (activeState.host !== site) {
     await chrome.storage.local.set({ activeState: { host: site, since: Date.now() } });
   }
-
-  await accrue();
   const snapshot = await limitSnapshot();
   if (!snapshot.enabled) return { limited: false };
   const entry = snapshot.limits.find((item) => hostMatches(site, item.host));
@@ -646,7 +646,8 @@ async function pullAccountSettings() {
     const nuclearLive = nu > Date.now();
     const remote = prefs.dailySiteLimits && typeof prefs.dailySiteLimits === "object" ? prefs.dailySiteLimits : {};
     const { dailyLimits: local = {} } = await chrome.storage.local.get({ dailyLimits: {} });
-    const dailyLimits = { ...remote };
+    // An account that never saved limits must not wipe the ones set in the extension.
+    const dailyLimits = Object.keys(remote).length || prefs.dailySiteLimits ? { ...remote } : { ...local };
     // A locked site can never be loosened or removed from the website either.
     Object.keys(locks).forEach((host) => {
       if (local[host]) dailyLimits[host] = Math.min(Number(local[host]), Number(remote[host]) || Infinity);

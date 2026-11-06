@@ -24,7 +24,7 @@
       position: fixed; z-index: 2147483647; display: flex; align-items: center; gap: 10px;
       padding: 9px 14px 9px 10px; border-radius: 16px; color: #fff; cursor: grab; user-select: none;
       font: 600 13px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
-      -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+      -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7);
       border: 1px solid rgba(255,255,255,.18);
       transition: background 20s linear, box-shadow 20s linear, border-radius .35s cubic-bezier(.2,.8,.2,1),
         padding .35s cubic-bezier(.2,.8,.2,1), width .35s, height .35s;
@@ -186,7 +186,9 @@
       unmount();
       return;
     }
-    remaining = state.remaining;
+    // Never jump back up mid-day: only a new allowance or a fresh day may raise it.
+    const fresh = !root || state.allowed !== allowed || state.remaining >= state.allowed - 2;
+    remaining = fresh ? state.remaining : Math.min(remaining, state.remaining);
     allowed = state.allowed;
     mount();
     paint();
@@ -198,7 +200,8 @@
     paint();
     if (remaining <= 0) void sync();
   }, 1000);
-  const polling = setInterval(() => void sync(), 5000);
+  // Hidden tabs must not poll: each poll marks this site as the active one.
+  const polling = setInterval(() => { if (!document.hidden && document.hasFocus()) void sync(); }, 5000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) void sync(); });
   window.addEventListener("pagehide", () => { clearInterval(ticking); clearInterval(polling); });
 

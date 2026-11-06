@@ -311,15 +311,25 @@ chrome.storage.local.get({ studypilot_notes: "" }).then(({ studypilot_notes }) =
 
 /* Wallpaper rotation */
 const wallpapers = ["1.jpg", "2.jpg", "3.jpg", "4.jpg"];
-let currentWp = 0;
-function setWallpaper(idx) {
-  const bg = $("#bg");
-  if (!bg) return;
+let currentWp = 0, wpTop = false, wpTimer = 0;
+// Two stacked layers: the next photo loads, then fades in over the old one.
+function setWallpaper(idx, instant = false) {
+  const a = $("#bg"), b = $("#bg2");
+  if (!a || !b) return;
   currentWp = (idx + wallpapers.length) % wallpapers.length;
-  bg.style.backgroundImage = `url('wallpapers/${wallpapers[currentWp]}')`;
+  const url = `wallpapers/${wallpapers[currentWp]}`;
+  const img = new Image();
+  img.onload = () => {
+    const layer = instant ? a : (wpTop ? a : b);
+    layer.style.backgroundImage = `url('${url}')`;
+    if (!instant) { wpTop = !wpTop; b.classList.toggle("show", wpTop); }
+  };
+  img.src = url;
+  clearInterval(wpTimer);
+  wpTimer = setInterval(() => { if (!document.hidden) setWallpaper(currentWp + 1); }, 20000);
 }
 $("#nextBg")?.addEventListener("click", () => setWallpaper(currentWp + 1));
-setWallpaper(Math.floor(Math.random() * wallpapers.length));
+setWallpaper(Math.floor(Math.random() * wallpapers.length), true);
 
 /* ------------------------------------------------ main focus (saved per day) */
 const todayKey = () => new Date().toLocaleDateString("en-CA");
@@ -347,7 +357,13 @@ $("#modeSeg").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-mode]"); if (!b) return;
   $("#modeSeg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
   document.querySelectorAll(".opts").forEach((o) => o.classList.toggle("hidden", o.dataset.for !== b.dataset.mode));
+  $("#hwBackdrop").classList.toggle("hidden", b.dataset.mode !== "count");
 });
+// Homework opens as a popup over the home page; closing returns to Focus.
+const closeHw = () => $("#modeSeg").querySelector('[data-mode="pomo"]').click();
+$("#hwClose").addEventListener("click", closeHw);
+$("#hwBackdrop").addEventListener("click", closeHw);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#hwBackdrop").classList.contains("hidden")) closeHw(); });
 
 /* ------------------------------------------------ homework set: question-by-question timer */
 // state: { subject, qStart (ms|null), splits: [ms] } persisted so new tabs keep the run
@@ -406,13 +422,31 @@ async function refreshNuke() {
   const s = await chrome.runtime.sendMessage({ type: "nuclear.status" }).catch(() => null);
   nukeUntil = Number(s?.until) || 0; paintNuke();
 }
-document.querySelectorAll(".nchip").forEach((b) => b.addEventListener("click", async () => {
-  const m = Number(b.dataset.min);
-  if (!confirm(`Start Nuclear Mode for ${b.textContent}? Distracting sites stay blocked until it ends — it cannot be stopped.`)) return;
-  const r = await chrome.runtime.sendMessage({ type: "nuclear.start", minutes: m }).catch(() => null);
-  if (!r || r.ok === false) { alert({ empty: "Add sites to your block list first.", active: "Nuclear Mode is already running." }[r?.reason] || "Could not start Nuclear Mode."); return; }
-  chime(); await refreshNuke();
-}));
+// Tap once to arm, tap again to lock. Native confirm() dialogs get swallowed on new tab pages.
+let armed = null, armTimer = 0;
+const nukeMsg = (t) => { const el = $("#nukeMsg"); if (el) el.textContent = t || ""; };
+document.querySelectorAll(".nchip").forEach((b) => {
+  b.dataset.label = b.textContent;
+  b.addEventListener("click", async () => {
+    if (b.disabled) return;
+    if (armed !== b) {
+      document.querySelectorAll(".nchip").forEach((c) => { c.classList.remove("armed"); c.textContent = c.dataset.label; });
+      armed = b; b.classList.add("armed"); b.textContent = "Tap to lock";
+      nukeMsg(`Blocks your distraction list for ${b.dataset.label}. It can't be stopped.`);
+      clearTimeout(armTimer);
+      armTimer = setTimeout(() => { armed = null; b.classList.remove("armed"); b.textContent = b.dataset.label; nukeMsg(""); }, 4000);
+      return;
+    }
+    clearTimeout(armTimer); armed = null; b.classList.remove("armed"); b.textContent = b.dataset.label;
+    nukeMsg("Starting...");
+    const r = await chrome.runtime.sendMessage({ type: "nuclear.start", minutes: Number(b.dataset.min) }).catch(() => null);
+    if (!r || r.ok === false) {
+      nukeMsg({ empty: "Add sites to your block list first.", active: "Nuclear Mode is already running.", rules: "Chrome refused the block rules. Reload the extension." }[r?.reason] || "Couldn't start. Reload the extension and try again.");
+      return;
+    }
+    nukeMsg(""); chime(); nukeUntil = Number(r.until) || 0; paintNuke();
+  });
+});
 chrome.storage.onChanged.addListener((c) => { if (c.nuclearUntil) { nukeUntil = Number(c.nuclearUntil.newValue) || 0; paintNuke(); } });
 setInterval(paintNuke, 1000);
 void refreshNuke();
