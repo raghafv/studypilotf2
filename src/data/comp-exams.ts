@@ -13,6 +13,8 @@ export type CompExam = {
   colleges: string;
   tips: string;
   difficultyNote: string;
+  regUrl?: string;
+  regWindow?: string;
 };
 
 export const COMP_EXAMS: CompExam[] = [
@@ -43,8 +45,8 @@ export const COMP_EXAMS: CompExam[] = [
   ═══════════════════════════ */
 
   /* ── Engineering ── */
-  {id:'jee-main',name:'JEE Main',body:'NTA',date:'2027-01-20',type:'Engineering',streams:['pcm','pcmb'],goals:['engineering'],
-   difficulty:5,tentative:true,
+  {id:'jee-main',name:'JEE Main — Session 1',body:'NTA',date:'2027-01-20',type:'Engineering',streams:['pcm','pcmb'],goals:['engineering'],
+   difficulty:5,
    desc:'Paper 1 — Physics, Chemistry, Maths. Best of two sessions counts for JEE Advanced cutoff.',
    syllabus:'Physics: Mechanics, Thermodynamics, Electromagnetism, Optics, Modern Physics\nChemistry: Physical, Organic & Inorganic (NCERT Class 11 & 12)\nMaths: Algebra, Calculus, Coordinate Geometry, Trigonometry, Vectors & 3D',
    colleges:'NITs, IIITs, GFTIs — top picks: NIT Trichy, NIT Warangal, IIIT Hyderabad, BITS (via score)',
@@ -107,7 +109,7 @@ export const COMP_EXAMS: CompExam[] = [
    tips:'NCERT is everything for inorganic and most of organic.',
    difficultyNote:'Moderate-high. Organic chemistry needs regular revision.'},
 
-  {id:'viteee',name:'VITEEE',body:'VIT',date:'2027-04-10',type:'Engineering',streams:['pcm','pcb','pcmb'],goals:['engineering'],
+  {id:'viteee',name:'VITEEE',body:'VIT',date:'2027-04-27',type:'Engineering',streams:['pcm','pcb','pcmb'],goals:['engineering'],
    difficulty:2,tentative:true,
    desc:'PCM/PCB + Aptitude + English. VIT Vellore, Chennai, Bhopal & AP campuses.',
    syllabus:'Physics, Chemistry, Maths or Biology + Aptitude & English at moderate level',
@@ -482,3 +484,40 @@ export const COMP_EXAMS: CompExam[] = [
    difficultyNote:'Easy-moderate.'},
 
 ];
+
+/* Newly added PCM engineering exams (verified Nov 2026) */
+COMP_EXAMS.push(
+  {id:'met-27',name:'MET — Manipal Entrance Test (Phase 1)',body:'MAHE Manipal',date:'2027-04-10',type:'Engineering',streams:['pcm','pcmb'],goals:['engineering'],
+   difficulty:3,tentative:true,
+   desc:'Online test for B.Tech at Manipal Institute of Technology (Manipal & Bengaluru) and MAHE campuses. Phase 1 in April, Phase 2 in May.',
+   syllabus:'Physics, Chemistry, Mathematics, English & General Aptitude (Class 11–12 level).',
+   colleges:'MIT Manipal, MIT Bengaluru, MAHE Jaipur & Sikkim campuses.',
+   tips:'Fee ₹2000. Speed matters; practise mixed mocks. JEE Main rank can also be used for some seats.',
+   difficultyNote:'Moderate — easier than JEE Main, but competitive for CSE.'},
+  {id:'jee-main-s2-27',name:'JEE Main — Session 2',body:'NTA',date:'2027-04-01',type:'Engineering',streams:['pcm','pcmb'],goals:['engineering'],
+   difficulty:5,tentative:true,
+   desc:'April attempt of JEE Main. Best of both sessions counts.',
+   syllabus:'Same as Session 1 — Physics, Chemistry, Maths (NCERT 11 & 12).',
+   colleges:'NITs, IIITs, GFTIs; qualifier for JEE Advanced.',
+   tips:'Use Session 1 analysis to fix weak chapters.',
+   difficultyNote:'Same difficulty as Session 1.'},
+);
+
+/** Official registration portals and latest windows (checked 6 Nov 2026). */
+export const REG_INFO: Record<string, { url: string; window: string }> = {
+  'jee-main': { url: 'https://jeemain.nta.nic.in/', window: 'Open: 24 Oct – 22 Nov 2026 · Exam 20–28 Jan 2027' },
+  'jee-main-s2-27': { url: 'https://jeemain.nta.nic.in/', window: 'Registration expected Feb 2027' },
+  'met-27': { url: 'https://manipal.edu/mu/admission.html', window: 'Open: 19 Oct 2026 – 15 Mar 2027 (Phase 1)' },
+  'viteee': { url: 'https://viteee.vit.ac.in/', window: 'Open: 20 Oct 2026 – 31 Mar 2027 · Exam 27 Apr – 2 May 2027' },
+  'bitsat': { url: 'https://www.bitsadmission.com/', window: 'Registration expected Dec 2026' },
+  'jee-advanced': { url: 'https://jeeadv.ac.in/', window: 'Opens after JEE Main Session 2 results (Apr 2027)' },
+  'srmjeee': { url: 'https://www.srmist.edu.in/admission-india/engineering/', window: 'Phase 1 registration usually Nov–Apr' },
+  'comedk': { url: 'https://www.comedk.org/', window: 'Registration usually Feb–Mar' },
+  'mhtcet': { url: 'https://cetcell.mahacet.org/', window: 'Registration usually Jan–Feb' },
+  'wbjee': { url: 'https://wbjeeb.nic.in/', window: 'Registration usually Jan–Feb' },
+  'kcet-27': { url: 'https://cetonline.karnataka.gov.in/kea/', window: 'Registration usually Jan–Feb' },
+  'ioqm-26': { url: 'https://www.mtai.org.in/', window: 'Via MTA India / school' },
+  'ioqp-26': { url: 'https://www.iapt.org.in/', window: 'Via IAPT' },
+  'nda-27': { url: 'https://upsc.gov.in/', window: 'Apply on upsconline.gov.in, usually Dec–Jan' },
+  'cbse-math': { url: 'https://www.cbse.gov.in/', window: 'Via your school' },
+};

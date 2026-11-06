@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { COMP_EXAMS, type CompExam } from "@/data/comp-exams";
+import { COMP_EXAMS, REG_INFO, type CompExam } from "@/data/comp-exams";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -266,6 +266,9 @@ export function CompetitionsExplorer({
                     )}
                   </div>
                   <p className="line-clamp-1 text-xs text-muted-foreground">{exam.desc}</p>
+                  {REG_INFO[exam.id] && (
+                    <p className="text-[11px] font-medium text-foreground">{REG_INFO[exam.id].window}</p>
+                  )}
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
                       Difficulty
@@ -296,6 +299,11 @@ export function CompetitionsExplorer({
                   >
                     {isTracked ? "Tracking ✓" : "Add to profile"}
                   </Button>
+                  {REG_INFO[exam.id] && (
+                    <Button size="sm" variant="secondary" asChild>
+                      <a href={REG_INFO[exam.id].url} target="_blank" rel="noopener noreferrer">Register ↗</a>
+                    </Button>
+                  )}
                 </div>
               </div>
             );
@@ -332,6 +340,14 @@ export function CompetitionsExplorer({
                     ? "Tracking — remove from profile"
                     : "Add to my profile"}
                 </Button>
+
+                {REG_INFO[selected.id] && (
+                  <div className="rounded-lg border border-border bg-surface p-3 text-sm">
+                    <div className="section-label">Registration</div>
+                    <p className="mt-1">{REG_INFO[selected.id].window}</p>
+                    <a className="mt-1 inline-block font-medium underline" href={REG_INFO[selected.id].url} target="_blank" rel="noopener noreferrer">Open official form ↗</a>
+                  </div>
+                )}
 
                 <div className="flex items-center gap-3">
                   <span className="section-label">Difficulty</span>
