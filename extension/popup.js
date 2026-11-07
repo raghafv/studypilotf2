@@ -1,17 +1,34 @@
 
 async function confirmLoosen(what) {
   const pledge = "I am intentionally unlocking this distraction, acknowledging that doing so weakens my discipline, delays my exam preparation, and wastes valuable hours that I will never get back.";
-  const typed = prompt(`Removing ${what} weakens your focus.\nType exactly (any typo cancels):\n\n${pledge}`);
-  if ((typed || "") !== pledge) { toast("The time you will spend trying to remove your block can be used better somewhere else."); return false; }
-  const { loosenAt = {} } = await chrome.storage.local.get({ loosenAt: {} });
-  const now = Date.now();
-  if (!loosenAt[what] || now - loosenAt[what] > 10 * 60000) {
-    loosenAt[what] = now; await chrome.storage.local.set({ loosenAt });
-    toast("Cooling off: try again in 2 minutes"); return false;
-  }
-  if (now - loosenAt[what] < 2 * 60000) { toast("Still cooling off — wait 2 minutes"); return false; }
-  delete loosenAt[what]; await chrome.storage.local.set({ loosenAt });
-  return true;
+  const norm = (s) => String(s || "").replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").replace(/^ /, "");
+  return new Promise((resolve) => {
+    const dlg = document.createElement("dialog");
+    dlg.setAttribute("style", "width:340px;max-width:92vw;border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px;background:rgba(28,29,32,.96);color:#F4F4F5;font:13px/1.5 -apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif");
+    const title = document.createElement("strong"); title.textContent = `Remove ${what}?`;
+    const help = document.createElement("p"); help.textContent = "Type this exactly. One typo wipes it."; help.style.cssText = "margin:6px 0;color:#8E8E93";
+    const quote = document.createElement("p"); quote.textContent = pledge; quote.style.cssText = "user-select:none;margin:8px 0;padding:10px;border-radius:12px;background:rgba(255,255,255,.06);font-size:12px";
+    const box = document.createElement("textarea"); box.rows = 5; box.spellcheck = false; box.setAttribute("autocomplete", "off");
+    box.style.cssText = "width:100%;box-sizing:border-box;border-radius:12px;padding:8px;background:rgba(0,0,0,.3);color:inherit;border:1px solid rgba(255,255,255,.12);font:inherit;font-size:12px;resize:none";
+    const count = document.createElement("p"); count.style.cssText = "margin:6px 0;color:#8E8E93;font-size:11px";
+    const row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px;justify-content:flex-end";
+    const keep = document.createElement("button"); keep.className = "button"; keep.textContent = "Keep locked";
+    const go = document.createElement("button"); go.className = "button danger"; go.textContent = "Unlock"; go.disabled = true;
+    row.append(keep, go); dlg.append(title, help, quote, box, count, row); document.body.append(dlg);
+    const paintCount = () => { count.textContent = `${box.value.length} / ${pledge.length}`; go.disabled = box.value !== pledge; };
+    box.addEventListener("paste", (e) => e.preventDefault());
+    box.addEventListener("input", () => {
+      const v = norm(box.value);
+      if (!pledge.startsWith(v)) { box.value = ""; toast("The time you will spend trying to remove your block can be used better somewhere else."); }
+      else box.value = v;
+      paintCount();
+    });
+    const done = (ok) => { dlg.close(); dlg.remove(); resolve(ok); };
+    keep.onclick = () => done(false);
+    go.onclick = () => done(box.value === pledge);
+    dlg.addEventListener("cancel", () => done(false));
+    paintCount(); dlg.showModal(); box.focus();
+  });
 }
 const API = globalThis.STUDYPILOT_CONFIG;
 const APP_ORIGIN = API.appOrigin;

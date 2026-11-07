@@ -109,6 +109,7 @@ function SettingsPage() {
   const [typedPledge, setTypedPledge] = useState("");
 
   function handlePledgeInput(val: string) {
+    val = val.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").replace(/^ /, "");
     if (!SAFEGUARD_PLEDGE.startsWith(val)) {
       setTypedPledge("");
       toast.error("Typo detected! The time you will spend trying to remove your block can be used better somewhere else.", {

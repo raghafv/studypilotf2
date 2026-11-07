@@ -163,13 +163,16 @@
     });
     card.addEventListener("pointerup", (event) => {
       card.classList.remove("dragging");
-      const onDot = event.composedPath().includes(dot);
-      if (!moved && (onDot || prefs.collapsed)) {
-        prefs.collapsed = !prefs.collapsed;
-        card.classList.toggle("collapsed", prefs.collapsed);
-        requestAnimationFrame(() => place(card));
-      }
       origin = null;
+      savePrefs();
+    });
+    // Double-click the dot to shrink to a dot; double-click again to expand.
+    dot.addEventListener("dblclick", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      prefs.collapsed = !prefs.collapsed;
+      card.classList.toggle("collapsed", prefs.collapsed);
+      requestAnimationFrame(() => place(card));
       savePrefs();
     });
     window.addEventListener("resize", () => place(card));
