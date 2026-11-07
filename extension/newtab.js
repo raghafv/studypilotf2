@@ -360,6 +360,7 @@ $("#modeSeg").addEventListener("click", (e) => {
   $("#hwBackdrop").classList.toggle("hidden", b.dataset.mode !== "count");
 });
 // Homework opens as a popup over the home page; closing returns to Focus.
+{ const s = document.querySelector(".hwset"); if (s) document.body.appendChild(s); }
 const closeHw = () => $("#modeSeg").querySelector('[data-mode="pomo"]').click();
 $("#hwClose").addEventListener("click", closeHw);
 $("#hwBackdrop").addEventListener("click", closeHw);
