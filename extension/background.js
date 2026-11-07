@@ -214,7 +214,7 @@ async function slamOpenTabs(hosts) {
       }
     }
   } catch {
-    /* no host access yet — the rules still cover new navigations */
+    /* no host access yet, the rules still cover new navigations */
   }
 }
 
@@ -310,7 +310,7 @@ async function refreshActiveTab() {
   });
 }
 
-/** Called by the on-page countdown every few seconds — the moment the budget
+/** Called by the on-page countdown every few seconds, the moment the budget
  *  hits zero the site is blocked, without waiting for a one-minute alarm. */
 async function tickForHost(host) {
   const site = hostOf(`https://${cleanHost(host)}`) || cleanHost(host);
@@ -979,7 +979,7 @@ function doubtPanel(state) {
   if (save) save.onclick = async () => {
     save.disabled = true; save.textContent = "Saving…";
     const res = await chrome.runtime.sendMessage({ type: "doubt.save", note: state }).catch(() => null);
-    save.textContent = res?.ok ? "Saved to your “Doubts” board ✓" : "Couldn't save — sign in to the extension";
+    save.textContent = res?.ok ? "Saved to your “Doubts” board ✓" : "Couldn't save, sign in to the extension";
   };
   document.documentElement.append(host);
 }
@@ -1007,7 +1007,7 @@ async function snipDoubt(text, tab) {
     const data = await response.json().catch(() => ({}));
     await showDoubt(tab.id, response.ok ? { ...base, ...data } : { ...base, error: data.error || "Couldn't explain that right now." });
   } catch {
-    await showDoubt(tab.id, { ...base, error: "You're offline — try again when connected." });
+    await showDoubt(tab.id, { ...base, error: "You're offline, try again when connected." });
   }
 }
 

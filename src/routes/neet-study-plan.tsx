@@ -5,16 +5,16 @@ export const Route = createFileRoute("/neet-study-plan")({
   component: NeetStudyPlanPage,
   head: () => ({
     meta: [
-      { title: "NEET Study Plan — Day-by-Day Revision Planner for Biology, Physics & Chemistry | StudyPilot" },
+      { title: "NEET Study Plan, Day-by-Day Revision Planner for Biology, Physics & Chemistry | StudyPilot" },
       {
         name: "description",
         content:
           "Build a realistic NEET study plan in minutes. Rate each chapter's difficulty, add your exam date, and get a day-by-day revision schedule with buffers for Biology, Physics and Chemistry.",
       },
-      { property: "og:title", content: "NEET Study Plan — StudyPilot" },
+      { property: "og:title", content: "NEET Study Plan | StudyPilot" },
       {
         property: "og:description",
-        content: "Turn your NEET syllabus into a day-by-day revision plan with buffers for Biology, Physics and Chemistry — free to start.",
+        content: "Turn your NEET syllabus into a day-by-day revision plan with buffers for Biology, Physics and Chemistry, free to start.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://studypilotf2.lovable.app/neet-study-plan" },
@@ -44,7 +44,7 @@ const steps = [
   {
     icon: CalendarCheck,
     title: "Add your NEET date",
-    body: "Set your target attempt — May 2027 or later — and StudyPilot works backwards from it.",
+    body: "Set your target attempt, May 2027 or later, and StudyPilot works backwards from it.",
   },
   {
     icon: ListChecks,
@@ -84,7 +84,7 @@ function NeetStudyPlanPage() {
         NEET study plan, built around your weak chapters
       </h1>
       <p className="mt-4 text-lg text-muted-foreground">
-        A good NEET plan isn't a timetable you copy from a topper — it's one that knows which
+        A good NEET plan isn't a timetable you copy from a topper, it's one that knows which
         chapters scare you. StudyPilot turns the NEET syllabus and your exam date into a
         day-by-day revision schedule that spends your hours where they actually move marks.
       </p>
@@ -113,7 +113,7 @@ function NeetStudyPlanPage() {
       <ul className="mt-4 list-disc space-y-2 pl-6 text-muted-foreground">
         <li>Weak chapters automatically get more time and earlier slots, so you're not cramming them in the last month.</li>
         <li>Revision buffers are built in before every mock test, not as an afterthought.</li>
-        <li>When you fall behind, the plan reshuffles — a paper timetable just guilt-trips you.</li>
+        <li>When you fall behind, the plan reshuffles, a paper timetable just guilt-trips you.</li>
         <li>It works alongside your coaching schedule: fill in the hours you actually have, and the plan fits around them.</li>
       </ul>
 

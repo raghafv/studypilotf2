@@ -34,7 +34,7 @@ function clock(totalSeconds: number) {
   return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 }
 
-/** Signed "1h 04m 09s" — always hours, minutes and seconds. */
+/** Signed "1h 04m 09s", always hours, minutes and seconds. */
 function hms(totalSeconds: number) {
   const s = Math.abs(Math.floor(totalSeconds));
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -243,7 +243,7 @@ function CountUpPanel() {
       subject_types: nextTypes,
     } as never);
     setEditing(null);
-    toast.success(`${name} removed — its logged sessions are kept in your history.`);
+    toast.success(`${name} removed, its logged sessions are kept in your history.`);
   }
 
   return (
@@ -745,7 +745,7 @@ function StatsPanel() {
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
                       <span>{KIND_META[k].label}</span>
                       <span>
-                        {s.started_at ? istClock(s.started_at) : "—"} →{" "}
+                        {s.started_at ? istClock(s.started_at) : "-"} →{" "}
                         {s.ended_at ? istClock(s.ended_at) : istClock(s.created_at)}
                       </span>
                       <span>{s.mode}</span>

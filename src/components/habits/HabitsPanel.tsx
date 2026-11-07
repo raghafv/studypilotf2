@@ -52,7 +52,7 @@ function isDueOn(habit: Habit, day: string): boolean {
   return days.includes(weekdayOf(day));
 }
 
-/** Whether a log counts as a "success" for streak/completion purposes. Never punitive — just yes/no. */
+/** Whether a log counts as a "success" for streak/completion purposes. Never punitive, just yes/no. */
 function isSuccess(habit: Habit, log: HabitLog | undefined): boolean {
   if (!log) return false;
   if (habit.mode === "build") {

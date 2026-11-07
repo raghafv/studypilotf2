@@ -165,7 +165,7 @@ function CalculatorPanel() {
   ];
 
   return (
-    <ToolCard title="Calculator" hint="Supports + − × ÷, brackets, % and ^ for powers — or snap a photo of a problem.">
+    <ToolCard title="Calculator" hint="Supports + − × ÷, brackets, % and ^ for powers, or snap a photo of a problem.">
       <Input
         value={expression}
         onChange={(e) => setExpression(e.target.value)}

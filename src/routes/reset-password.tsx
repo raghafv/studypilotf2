@@ -10,9 +10,9 @@ export const Route = createFileRoute("/reset-password")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Reset password — StudyPilot" },
+      { title: "Reset password | StudyPilot" },
       { name: "description", content: "Set a new password for your StudyPilot study workspace." },
-      { property: "og:title", content: "Reset password — StudyPilot" },
+      { property: "og:title", content: "Reset password | StudyPilot" },
       { property: "og:description", content: "Set a new password for your StudyPilot account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -41,7 +41,7 @@ let profile = null;
 let timer = null;          // { subject, base, startedAt, firstStartedAt } | null
 let selectedMinutes = 25;
 let busy = false;          // a timer action is in flight
-let lastLocalWrite = 0;    // ms — suppress remote refresh right after our own write
+let lastLocalWrite = 0;    // ms, suppress remote refresh right after our own write
 let settings = { ...DEFAULT_SETTINGS };
 
 /* ---------------------------------------------------------------- utils */
@@ -152,7 +152,7 @@ async function syncSettingsFromProfile() {
   const blockedSites = Array.isArray(prefs.blockedSites) ? prefs.blockedSites : DEFAULT_BLOCKED;
   const focusMode = ["off", "pause", "subtract"].includes(prefs.distractionMode) ? prefs.distractionMode : "pause";
   const remote = prefs.dailySiteLimits && typeof prefs.dailySiteLimits === "object" ? prefs.dailySiteLimits : {};
-  // Locked sites keep their local limit — the website cannot loosen them either.
+  // Locked sites keep their local limit, the website cannot loosen them either.
   const snap = await chrome.runtime.sendMessage({ type: "limits.snapshot" }).catch(() => null);
   const locks = snap?.locks || {};
   const local = (await chrome.storage.local.get({ dailyLimits: {} })).dailyLimits;
@@ -232,7 +232,7 @@ function paintTimer() {
   $("#timerNote").textContent = busy
     ? "Syncing…"
     : running
-      ? "Running — synced to your StudyPilot account."
+      ? "Running, synced to your StudyPilot account."
       : "Synced to your StudyPilot account.";
 }
 async function paintNuclear() {
@@ -333,7 +333,7 @@ function saveTimer() {
         });
         toast(`Saved ${format(seconds)} to ${finished.subject}`);
       } else {
-        toast("Timer cleared — too short to save");
+        toast("Timer cleared, too short to save");
       }
     } catch (error) {
       timer = finished;
@@ -355,7 +355,7 @@ async function refreshTimerFromAccount() {
       paintTimer();
     }
   } catch {
-    /* offline — keep showing local state */
+    /* offline, keep showing local state */
   }
 }
 
@@ -459,7 +459,7 @@ async function startNuclear() {
           ? "Add distracting sites in settings first"
           : result?.reason === "active"
             ? "Nuclear Mode is already running"
-            : "Could not start Nuclear Mode — reload the extension",
+            : "Could not start Nuclear Mode, reload the extension",
     );
     return;
   }
@@ -516,7 +516,7 @@ async function paintSettings() {
   $("#limitsEnabled").disabled = anyLock;
   const strict = await chrome.runtime.sendMessage({ type: "strict.status" }).catch(() => null);
   const notes = [];
-  if (anyLock) notes.push(`🔒 ${Object.keys(locks).join(", ")} locked until reset — limits and reset time can't change.`);
+  if (anyLock) notes.push(`🔒 ${Object.keys(locks).join(", ")} locked until reset, limits and reset time can't change.`);
   if (strict?.incognito === false) notes.push(`⚠️ Incognito is an escape hatch: ${typeof browser !== "undefined" ? "open about:addons → StudyPilot → turn on “Run in Private Windows”" : "open chrome://extensions → StudyPilot → Details → turn on “Allow in Incognito”"}.`);
   $("#strictPanel").textContent = notes.join(" ");
   const limits = $("#limitList");
@@ -587,7 +587,7 @@ async function persistSettings({ quiet = false } = {}) {
   };
   const saved = await patchProfile({ planner_prefs: prefs }).catch(() => null);
   if (saved === null) {
-    if (!quiet) toast("Saved on this device — could not sync to your account");
+    if (!quiet) toast("Saved on this device, could not sync to your account");
     return false;
   }
   if (profile) profile.planner_prefs = prefs;

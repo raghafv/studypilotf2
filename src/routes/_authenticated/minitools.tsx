@@ -5,9 +5,9 @@ import { MinitoolsPanels } from "@/components/minitools/MinitoolsPanels";
 export const Route = createFileRoute("/_authenticated/minitools")({
   head: () => ({
     meta: [
-      { title: "Minitools — StudyPilot" },
+      { title: "Minitools | StudyPilot" },
       { name: "description", content: "Calculator, unit converter, percentile estimator and equation solver for quick study maths." },
-      { property: "og:title", content: "Minitools — StudyPilot" },
+      { property: "og:title", content: "Minitools | StudyPilot" },
       { property: "og:description", content: "Fast study utilities: calculator, converters and solvers." },
     ],
   }),

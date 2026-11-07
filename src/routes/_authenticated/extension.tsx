@@ -34,9 +34,9 @@ function useIsFirefox() {
 export const Route = createFileRoute("/_authenticated/extension")({
   head: () => ({
     meta: [
-      { title: "Extension — StudyPilot" },
+      { title: "Extension | StudyPilot" },
       { name: "description", content: "Extension, distraction and daily site limit settings, synced instantly with StudyPilot Focus." },
-      { property: "og:title", content: "Extension — StudyPilot" },
+      { property: "og:title", content: "Extension | StudyPilot" },
       { property: "og:description", content: "Control StudyPilot Focus from the website." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -126,7 +126,7 @@ function SettingsPage() {
       {
         onSuccess: () => {
           notifyExtension();
-          toast.success(installed || alive ? `${message} — extension updated` : `${message} to your account — syncs when the extension connects`);
+          toast.success(installed || alive ? `${message}, extension updated` : `${message} to your account, syncs when the extension connects`);
         },
         onError: () => toast.error("Could not save. Try again."),
       },
@@ -135,7 +135,7 @@ function SettingsPage() {
 
   function setToggle(key: keyof Toggles, value: boolean) {
     if (key === "limitsEnabled" && !value && anyLock) {
-      toast.error("A limit ran out today — limits stay on until your reset.");
+      toast.error("A limit ran out today, limits stay on until your reset.");
       return;
     }
     const next = { ...toggles, [key]: value };
@@ -180,7 +180,7 @@ function SettingsPage() {
 
   return (
     <>
-      <PageTitle title="Extension" sub="Everything here syncs straight to the StudyPilot Focus extension — change it on either side and the other follows." />
+      <PageTitle title="Extension" sub="Everything here syncs straight to the StudyPilot Focus extension, change it on either side and the other follows." />
 
       <div className="panel mb-8 flex flex-wrap items-center gap-4 rounded-3xl p-6">
         <span className={`size-2.5 rounded-full ${alive || installed ? "bg-primary" : "bg-destructive"}`} />
@@ -190,7 +190,7 @@ function SettingsPage() {
           </div>
           <div className="text-sm text-muted-foreground">
             {status.version ? `Version ${status.version}` : "Download and install it below to enforce these settings."}
-            {status.incognito === false ? (isFirefox ? " · Private windows not allowed yet — about:addons → StudyPilot → “Run in Private Windows”." : " · Incognito not allowed yet — turn on “Allow in Incognito” in chrome://extensions.") : ""}
+            {status.incognito === false ? (isFirefox ? " · Private windows not allowed yet, about:addons → StudyPilot → “Run in Private Windows”." : " · Incognito not allowed yet, turn on “Allow in Incognito” in chrome://extensions.") : ""}
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -209,7 +209,7 @@ function SettingsPage() {
               <li>Click “Add to Firefox” on the store page, then open the extension and sign in.</li>
             ) : (
               <>
-                <li>Unzip the file — you get one StudyPilot-Focus folder.</li>
+                <li>Unzip the file, you get one StudyPilot-Focus folder.</li>
                 <li>Open <code>chrome://extensions</code> and turn on Developer mode.</li>
                 <li>Click “Load unpacked”, pick the StudyPilot-Focus folder, then sign in.</li>
               </>

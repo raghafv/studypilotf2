@@ -5,16 +5,16 @@ export const Route = createFileRoute("/free-study-schedule-generator")({
   component: ScheduleGeneratorPage,
   head: () => ({
     meta: [
-      { title: "Free Study Schedule Generator — Turn Your Datesheet Into a Day-by-Day Plan | StudyPilot" },
+      { title: "Free Study Schedule Generator, Turn Your Datesheet Into a Day-by-Day Plan | StudyPilot" },
       {
         name: "description",
         content:
           "Free study schedule generator for exam season. Upload your datesheet, rate each chapter's difficulty, and get a realistic day-by-day revision plan with buffers. No sign-up needed to try.",
       },
-      { property: "og:title", content: "Free Study Schedule Generator — StudyPilot" },
+      { property: "og:title", content: "Free Study Schedule Generator | StudyPilot" },
       {
         property: "og:description",
-        content: "Upload your datesheet, rate your chapters, and get a day-by-day study plan with revision buffers — free.",
+        content: "Upload your datesheet, rate your chapters, and get a day-by-day study plan with revision buffers, free.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://studypilotf2.lovable.app/free-study-schedule-generator" },
@@ -44,7 +44,7 @@ const steps = [
   {
     icon: CalendarCheck,
     title: "Add your exam dates",
-    body: "Type in each subject and its exam date — or upload a photo of your datesheet and let StudyPilot read it for you.",
+    body: "Type in each subject and its exam date, or upload a photo of your datesheet and let StudyPilot read it for you.",
   },
   {
     icon: ListChecks,
@@ -67,7 +67,7 @@ function ScheduleGeneratorPage() {
       </h1>
       <p className="mt-4 text-lg text-muted-foreground">
         Stop guessing what to study each day. StudyPilot turns your exam datesheet into a
-        concrete day-by-day plan — which chapters to study, in what order, and when to revise —
+        concrete day-by-day plan, which chapters to study, in what order, and when to revise -
         built around the days you actually have left.
       </p>
 
@@ -85,7 +85,7 @@ function ScheduleGeneratorPage() {
       <ul className="mt-4 list-disc space-y-2 pl-6 text-muted-foreground">
         <li>Hard chapters automatically get more time and earlier slots, so you're not cramming them the night before.</li>
         <li>Revision buffers are built in before every exam, not as an afterthought.</li>
-        <li>When you fall behind, the plan reshuffles — a paper timetable just guilt-trips you.</li>
+        <li>When you fall behind, the plan reshuffles, a paper timetable just guilt-trips you.</li>
         <li>It works for school datesheets and competitive exams like JEE, NEET, CUET and boards.</li>
       </ul>
 

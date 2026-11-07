@@ -108,7 +108,7 @@ export function useCreateItem(boardId: string | null) {
   });
 }
 
-/** Optimistic patch — canvas dragging must feel instant, the write follows. */
+/** Optimistic patch, canvas dragging must feel instant, the write follows. */
 export function useUpdateItem(boardId: string | null) {
   const qc = useQueryClient();
   return useMutation({

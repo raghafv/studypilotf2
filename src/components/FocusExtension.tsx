@@ -1,5 +1,5 @@
 /**
- * StudyPilot Focus — everything the web app shows about the browser extension.
+ * StudyPilot Focus, everything the web app shows about the browser extension.
  *
  * Detection uses a small, read-only handshake. Account data and timer actions
  * are handled directly by the signed-in extension.
@@ -233,7 +233,7 @@ export function DistractionSettingsDialog({
               </span>
             ))}
             {sites.length === 0 ? (
-              <span className="text-xs text-muted-foreground">No sites — nothing will be watched.</span>
+              <span className="text-xs text-muted-foreground">No sites, nothing will be watched.</span>
             ) : null}
           </div>
           <Button
@@ -299,7 +299,7 @@ export function ExtensionCard() {
         add straight from the toolbar.
       </p>
       <ol className="mt-4 max-w-2xl list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
-        <li>Download and unzip the package — you get one StudyPilot-Focus folder.</li>
+        <li>Download and unzip the package, you get one StudyPilot-Focus folder.</li>
         <li>
           Open <span className="font-mono">chrome://extensions</span> (works in Chrome, Brave, Edge, Arc).
         </li>

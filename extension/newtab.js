@@ -178,7 +178,7 @@ async function load() {
     paint(data);
     await chrome.storage.local.set({ newtabCache: data });
   } catch {
-    $("#note").textContent = "Offline — showing your last saved plan.";
+    $("#note").textContent = "Offline, showing your last saved plan.";
   }
 }
 void load();
@@ -272,7 +272,7 @@ async function toggleHabit(h) {
     method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
     body: JSON.stringify({ habit_id: h.id, user_id: s.user.id, day, done: next, value: next ? Number(h.target) || 1 : 0 }),
   });
-  if (!ok) { $("#note").textContent = "Couldn't save that habit — check your connection."; void load(); return; }
+  if (!ok) { $("#note").textContent = "Couldn't save that habit, check your connection."; void load(); return; }
   const { newtabCache } = await chrome.storage.local.get("newtabCache");
   if (newtabCache) await chrome.storage.local.set({ newtabCache: { ...newtabCache, habits: habitList } });
 }
@@ -379,9 +379,9 @@ function paintHw() {
   $("#hwNext").textContent = running ? `Next question (Q${n + 2})` : n ? `Resume question ${n + 1}` : "Start question 1";
   $("#hwFinish").classList.toggle("hidden", !running && !n);
   $("#hwDone").textContent = String(n);
-  $("#hwAvg").textContent = n ? short(hw.splits.reduce((a, b) => a + b, 0) / n) : "—";
-  $("#hwFast").textContent = n ? short(Math.min(...hw.splits)) : "—";
-  $("#hwSlow").textContent = n ? short(Math.max(...hw.splits)) : "—";
+  $("#hwAvg").textContent = n ? short(hw.splits.reduce((a, b) => a + b, 0) / n) : "-";
+  $("#hwFast").textContent = n ? short(Math.min(...hw.splits)) : "-";
+  $("#hwSlow").textContent = n ? short(Math.max(...hw.splits)) : "-";
   $("#hwClock").textContent = hms(running ? Date.now() - hw.qStart : 0);
 }
 setInterval(() => { if (hw.qStart) $("#hwClock").textContent = hms(Date.now() - hw.qStart); }, 250);

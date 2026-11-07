@@ -11,9 +11,9 @@ import { startTour } from "@/components/onboarding/OnboardingFlow";
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({
     meta: [
-      { title: "Account — StudyPilot" },
+      { title: "Account | StudyPilot" },
       { name: "description", content: "Update your StudyPilot profile, stream, goal and manage your study data." },
-      { property: "og:title", content: "Account — StudyPilot" },
+      { property: "og:title", content: "Account | StudyPilot" },
       { property: "og:description", content: "Manage your StudyPilot profile and study data." },
     ],
   }),

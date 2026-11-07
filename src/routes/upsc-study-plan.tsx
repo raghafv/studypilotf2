@@ -5,16 +5,16 @@ export const Route = createFileRoute("/upsc-study-plan")({
   component: UpscStudyPlanPage,
   head: () => ({
     meta: [
-      { title: "UPSC Study Plan — Day-by-Day Revision Planner for Prelims & Mains | StudyPilot" },
+      { title: "UPSC Study Plan, Day-by-Day Revision Planner for Prelims & Mains | StudyPilot" },
       {
         name: "description",
         content:
           "Build a realistic UPSC study plan in minutes. Add your Prelims or Mains date, rate each subject's difficulty, and get a day-by-day schedule with revision buffers for GS, CSAT and your optional.",
       },
-      { property: "og:title", content: "UPSC Study Plan — StudyPilot" },
+      { property: "og:title", content: "UPSC Study Plan | StudyPilot" },
       {
         property: "og:description",
-        content: "Turn the UPSC syllabus into a day-by-day study and revision plan with buffers for Prelims, Mains and your optional subject — free to start.",
+        content: "Turn the UPSC syllabus into a day-by-day study and revision plan with buffers for Prelims, Mains and your optional subject, free to start.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://studypilotf2.lovable.app/upsc-study-plan" },
@@ -44,7 +44,7 @@ const steps = [
   {
     icon: CalendarCheck,
     title: "Add your exam date",
-    body: "Set your target — Prelims, Mains or both — and StudyPilot works backwards from it.",
+    body: "Set your target, Prelims, Mains or both, and StudyPilot works backwards from it.",
   },
   {
     icon: ListChecks,
@@ -84,7 +84,7 @@ function UpscStudyPlanPage() {
         UPSC study plan, built around your weak subjects
       </h1>
       <p className="mt-4 text-lg text-muted-foreground">
-        A good UPSC plan isn't a timetable you copy from a topper — it's one that knows which
+        A good UPSC plan isn't a timetable you copy from a topper, it's one that knows which
         subjects scare you. StudyPilot turns the UPSC syllabus and your exam date into a
         day-by-day schedule that spends your hours where they actually move marks.
       </p>
@@ -113,7 +113,7 @@ function UpscStudyPlanPage() {
       <ul className="mt-4 list-disc space-y-2 pl-6 text-muted-foreground">
         <li>Weak subjects automatically get more time and earlier slots, so you're not cramming them in the last month.</li>
         <li>Revision buffers are built in before every mock test, not as an afterthought.</li>
-        <li>When you fall behind, the plan reshuffles — a paper timetable just guilt-trips you.</li>
+        <li>When you fall behind, the plan reshuffles, a paper timetable just guilt-trips you.</li>
         <li>Current affairs get a fixed daily slot, so it never eats the time meant for static subjects.</li>
       </ul>
 

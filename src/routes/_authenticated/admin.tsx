@@ -10,10 +10,10 @@ import { listRoster } from "@/lib/admin.functions";
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
-      { title: "Admin roster — StudyPilot" },
+      { title: "Admin roster | StudyPilot" },
       { name: "description", content: "Internal StudyPilot admin roster of registered students, verification status and signup dates." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: "Admin roster — StudyPilot" },
+      { property: "og:title", content: "Admin roster | StudyPilot" },
       { property: "og:description", content: "Internal StudyPilot student roster for admins." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 });
 
 const fmt = (d: string | null) =>
-  d ? new Date(d).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) : "—";
+  d ? new Date(d).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) : "-";
 
 function AdminPage() {
   const { data: isAdmin, isLoading } = useIsAdmin();
@@ -94,7 +94,7 @@ function AdminPage() {
             <tbody>
               {rows.map((u) => (
                 <tr key={u.id} className="border-b border-border last:border-0">
-                  <td className="p-3">{u.email ?? "—"}</td>
+                  <td className="p-3">{u.email ?? "-"}</td>
                   <td className="p-3">
                     <span className={`rounded-full px-2 py-0.5 text-xs ${u.verified ? "bg-foreground text-background" : "border border-border text-muted-foreground"}`}>
                       {u.verified ? "Verified" : "Unverified"}

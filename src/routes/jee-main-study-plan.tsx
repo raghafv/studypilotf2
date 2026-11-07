@@ -5,16 +5,16 @@ export const Route = createFileRoute("/jee-main-study-plan")({
   component: JeeMainStudyPlanPage,
   head: () => ({
     meta: [
-      { title: "JEE Main Study Plan — Day-by-Day Revision Planner for Physics, Chemistry & Maths | StudyPilot" },
+      { title: "JEE Main Study Plan, Day-by-Day Revision Planner for Physics, Chemistry & Maths | StudyPilot" },
       {
         name: "description",
         content:
           "Build a realistic JEE Main study plan in minutes. Rate each chapter's difficulty, add your exam date, and get a day-by-day revision schedule with buffers for Physics, Chemistry and Maths.",
       },
-      { property: "og:title", content: "JEE Main Study Plan — StudyPilot" },
+      { property: "og:title", content: "JEE Main Study Plan | StudyPilot" },
       {
         property: "og:description",
-        content: "Turn your JEE Main syllabus into a day-by-day revision plan with buffers for Physics, Chemistry and Maths — free to start.",
+        content: "Turn your JEE Main syllabus into a day-by-day revision plan with buffers for Physics, Chemistry and Maths, free to start.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://studypilotf2.lovable.app/jee-main-study-plan" },
@@ -44,7 +44,7 @@ const steps = [
   {
     icon: CalendarCheck,
     title: "Add your JEE Main date",
-    body: "Set your target attempt — the January or April session — and StudyPilot works backwards from it.",
+    body: "Set your target attempt, the January or April session, and StudyPilot works backwards from it.",
   },
   {
     icon: ListChecks,
@@ -84,7 +84,7 @@ function JeeMainStudyPlanPage() {
         JEE Main study plan, built around your weak chapters
       </h1>
       <p className="mt-4 text-lg text-muted-foreground">
-        A good JEE Main plan isn't a timetable you copy from a topper — it's one that knows which
+        A good JEE Main plan isn't a timetable you copy from a topper, it's one that knows which
         chapters scare you. StudyPilot turns the JEE Main syllabus and your exam date into a
         day-by-day revision schedule that spends your hours where they actually move marks.
       </p>
@@ -113,7 +113,7 @@ function JeeMainStudyPlanPage() {
       <ul className="mt-4 list-disc space-y-2 pl-6 text-muted-foreground">
         <li>Weak chapters automatically get more time and earlier slots, so you're not cramming them in the last month.</li>
         <li>Revision buffers are built in before every mock test, not as an afterthought.</li>
-        <li>When you fall behind, the plan reshuffles — a paper timetable just guilt-trips you.</li>
+        <li>When you fall behind, the plan reshuffles, a paper timetable just guilt-trips you.</li>
         <li>It works alongside your coaching schedule: fill in the hours you actually have, and the plan fits around them.</li>
       </ul>
 

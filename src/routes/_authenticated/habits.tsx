@@ -5,9 +5,9 @@ import HabitsPanel from "@/components/habits/HabitsPanel";
 export const Route = createFileRoute("/_authenticated/habits")({
   head: () => ({
     meta: [
-      { title: "Habits — StudyPilot" },
+      { title: "Habits | StudyPilot" },
       { name: "description", content: "Build good habits and gently reduce the ones holding you back." },
-      { property: "og:title", content: "Habits — StudyPilot" },
+      { property: "og:title", content: "Habits | StudyPilot" },
       { property: "og:description", content: "Track daily habits and streaks, without the guilt." },
     ],
   }),

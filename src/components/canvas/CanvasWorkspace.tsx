@@ -321,7 +321,7 @@ export function CanvasWorkspace() {
           </p>
           <div className="mt-2 max-h-72 space-y-1 overflow-y-auto">
             {(items ?? []).length === 0 ? (
-              <p className="text-xs text-muted-foreground">Nothing yet — paste an image or add a note.</p>
+              <p className="text-xs text-muted-foreground">Nothing yet, paste an image or add a note.</p>
             ) : null}
             {(items ?? []).map((it) => (
               <button

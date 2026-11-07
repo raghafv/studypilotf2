@@ -22,7 +22,7 @@ function render() {
       copy.textContent = "This site unlocks at your daily reset. Nothing can raise or remove the limit before then.";
     }
     const left = nuclearLeft || Math.max(0, Math.ceil((lockUntil - now) / 1000));
-    remaining.textContent = left ? clock(left) : "Unlocked — refresh the site";
+    remaining.textContent = left ? clock(left) : "Unlocked, refresh the site";
   });
 }
 
@@ -100,7 +100,7 @@ passGo.addEventListener("click", async () => {
       result?.reason === "used"
         ? "Today's pass is already spent."
         : result?.reason === "nuclear"
-          ? "Nuclear Mode is running — no passes during a session."
+          ? "Nuclear Mode is running, no passes during a session."
           : "That sentence didn't match. Type it exactly.";
     return;
   }

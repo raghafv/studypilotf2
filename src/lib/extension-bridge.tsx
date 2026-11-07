@@ -4,7 +4,7 @@
  * Publishes a compact snapshot of today's study state for the browser
  * extension, and executes the commands the extension popup sends back
  * (timer control + quick add). All writes go through the existing data
- * layer — the extension never talks to the backend on its own.
+ * layer, the extension never talks to the backend on its own.
  */
 import { useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
@@ -120,7 +120,7 @@ export function ExtensionBridge() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile, schedule, assignments, exams, timers.state, timers.tick]);
 
-  /* Mirror the distraction settings into the extension — the website owns them. */
+  /* Mirror the distraction settings into the extension, the website owns them. */
   const focusSettings = studySettingsOf(profile);
   useEffect(() => {
     window.postMessage(
@@ -140,12 +140,12 @@ export function ExtensionBridge() {
 
   snapRef.current = snapshot;
 
-  /* Publish — localStorage for cold reads, postMessage for the content script. */
+  /* Publish, localStorage for cold reads, postMessage for the content script. */
   useEffect(() => {
     try {
       window.localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
     } catch {
-      /* quota — snapshot is a nicety */
+      /* quota, snapshot is a nicety */
     }
     window.postMessage({ source: APP_SOURCE, type: "snapshot", snapshot }, window.location.origin);
   }, [snapshot]);
@@ -201,10 +201,10 @@ export function ExtensionBridge() {
           const p = timers.state.pomodoro;
           if (c && !c.startedAt) {
             timers.startCountUp(c.subject);
-            toast.success("Timer resumed — distracting site closed");
+            toast.success("Timer resumed, distracting site closed");
           } else if (p && !p.endsAt) {
             timers.startPomodoro(p.subject);
-            toast.success("Pomodoro resumed — distracting site closed");
+            toast.success("Pomodoro resumed, distracting site closed");
           }
           break;
         }

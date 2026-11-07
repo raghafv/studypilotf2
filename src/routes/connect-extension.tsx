@@ -13,7 +13,7 @@ export const Route = createFileRoute("/connect-extension")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Connect StudyPilot Focus — sign in to the extension" },
+      { title: "Connect StudyPilot Focus, sign in to the extension" },
       {
         name: "description",
         content:
@@ -78,7 +78,7 @@ function ConnectExtension() {
     };
     window.addEventListener("message", onMessage);
 
-    // Only an opaque, single-use, 60-second pairing code is broadcast to the page —
+    // Only an opaque, single-use, 60-second pairing code is broadcast to the page -
     // never the access or refresh token.
     const send = () =>
       window.postMessage(
@@ -123,7 +123,7 @@ function ConnectExtension() {
       {phase === "signed-out" ? (
         <>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Sign in with your StudyPilot account here. The extension picks the session up automatically —
+            Sign in with your StudyPilot account here. The extension picks the session up automatically -
             no second password prompt.
           </p>
           <div className="mt-8">
@@ -141,7 +141,7 @@ function ConnectExtension() {
           <h2 className="font-display text-xl font-semibold tracking-tight">You can continue on the extension</h2>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
             {email ? <span className="text-foreground">{email}</span> : "Your account"} is now signed in inside
-            StudyPilot Focus. Open the extension from your toolbar — your subjects, timer and focus settings are
+            StudyPilot Focus. Open the extension from your toolbar, your subjects, timer and focus settings are
             already there.
           </p>
           <Button className="mt-6 w-full" onClick={() => window.close()}>

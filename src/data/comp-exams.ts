@@ -20,19 +20,19 @@ export type CompExam = {
 export const COMP_EXAMS: CompExam[] = [
 
   /* ═══════════════════════════
-     2026 — TENTATIVE DATES
+     2026, TENTATIVE DATES
   ═══════════════════════════ */
 
   // Olympiads (cycle runs Oct–Nov 2026)
-  {id:'ioqm-26',name:'IOQM — Maths Olympiad',body:'HBCSE',date:'2026-10-26',type:'Olympiad',streams:['pcm','pcmb'],goals:['engineering','all'],
+  {id:'ioqm-26',name:'IOQM, Maths Olympiad',body:'HBCSE',date:'2026-10-26',type:'Olympiad',streams:['pcm','pcmb'],goals:['engineering','all'],
    difficulty:5,tentative:true,
    desc:'Indian Olympiad Qualifier in Mathematics. Pathway to IMO.',
-   syllabus:'Number Theory, Combinatorics, Geometry, Algebra — creative problem-solving, no calculus.',
+   syllabus:'Number Theory, Combinatorics, Geometry, Algebra, creative problem-solving, no calculus.',
    colleges:'Olympiad medals recognised globally. IITs give direct admission to medalists.',
    tips:'Practice ISI/CMI problems and previous CRMO papers.',
    difficultyNote:'Extremely hard. Requires mathematical creativity beyond standard curriculum.'},
 
-  {id:'ioqp-26',name:'IOQP — Physics Olympiad',body:'HBCSE',date:'2026-11-29',type:'Olympiad',streams:['pcm','pcmb'],goals:['engineering','all'],
+  {id:'ioqp-26',name:'IOQP, Physics Olympiad',body:'HBCSE',date:'2026-11-29',type:'Olympiad',streams:['pcm','pcmb'],goals:['engineering','all'],
    difficulty:5,tentative:true,
    desc:'Indian Olympiad Qualifier in Physics. Top performers represent India at IPhO.',
    syllabus:'Classical Mechanics, Electricity & Magnetism, Thermodynamics, Optics, Modern Physics.',
@@ -41,22 +41,22 @@ export const COMP_EXAMS: CompExam[] = [
    difficultyNote:'Very hard. Requires first-principles thinking, not just formulas.'},
 
   /* ═══════════════════════════
-     2027 — TENTATIVE DATES
+     2027, TENTATIVE DATES
   ═══════════════════════════ */
 
   /* ── Engineering ── */
-  {id:'jee-main',name:'JEE Main — Session 1',body:'NTA',date:'2027-01-20',type:'Engineering',streams:['pcm','pcmb'],goals:['engineering'],
+  {id:'jee-main',name:'JEE Main, Session 1',body:'NTA',date:'2027-01-20',type:'Engineering',streams:['pcm','pcmb'],goals:['engineering'],
    difficulty:5,
-   desc:'Paper 1 — Physics, Chemistry, Maths. Best of two sessions counts for JEE Advanced cutoff.',
+   desc:'Paper 1, Physics, Chemistry, Maths. Best of two sessions counts for JEE Advanced cutoff.',
    syllabus:'Physics: Mechanics, Thermodynamics, Electromagnetism, Optics, Modern Physics\nChemistry: Physical, Organic & Inorganic (NCERT Class 11 & 12)\nMaths: Algebra, Calculus, Coordinate Geometry, Trigonometry, Vectors & 3D',
-   colleges:'NITs, IIITs, GFTIs — top picks: NIT Trichy, NIT Warangal, IIIT Hyderabad, BITS (via score)',
+   colleges:'NITs, IIITs, GFTIs, top picks: NIT Trichy, NIT Warangal, IIIT Hyderabad, BITS (via score)',
    tips:'180 questions, 3 hrs. No negative marking for numerical type. 90-percentile+ gets NIT.',
    difficultyNote:"One of India's hardest competitive exams. Consistent 10-12 months prep needed."},
 
   {id:'nid',name:'NID DAT',body:'NID',date:'2027-01-10',type:'Design',streams:['pcm','pcb','pcmb','commerce','humanities'],goals:['design'],
    difficulty:4,tentative:true,
    desc:'National Institute of Design Design Aptitude Test. For B.Des and M.Des programs.',
-   syllabus:'No fixed syllabus — tests visual reasoning, spatial ability, observation, creativity, drawing.',
+   syllabus:'No fixed syllabus, tests visual reasoning, spatial ability, observation, creativity, drawing.',
    colleges:'NID Ahmedabad, NID Bangalore, NID Jorhat, NID Amaravati',
    tips:'Portfolio and creativity test are key. No prior art background required but helps.',
    difficultyNote:'Unique. Tests innate creativity more than rote knowledge.'},
@@ -65,11 +65,11 @@ export const COMP_EXAMS: CompExam[] = [
    difficulty:3,tentative:true,
    desc:'National Institute of Fashion Technology entrance for B.Des, B.FTech, M.Des.',
    syllabus:'Creative Ability Test (CAT): Drawing, colour, observation\nGeneral Ability Test (GAT): English, GK, Quant, Communication',
-   colleges:'NIFT Delhi, NIFT Mumbai, NIFT Bangalore, NIFT Chennai, NIFT Kolkata — all 18 campuses',
+   colleges:'NIFT Delhi, NIFT Mumbai, NIFT Bangalore, NIFT Chennai, NIFT Kolkata, all 18 campuses',
    tips:'Start observing fashion, materials, textures. Practice freehand drawing. CAT score weighs more.',
    difficultyNote:'Creative aptitude focused. Different from conventional competitive exams.'},
 
-  {id:'cbse-eng',name:'CBSE Board — English',body:'CBSE',date:'2027-02-24',type:'Board',streams:['pcm','pcb','pcmb','commerce','humanities'],goals:['engineering','medical','commerce','law','design','all'],
+  {id:'cbse-eng',name:'CBSE Board, English',body:'CBSE',date:'2027-02-24',type:'Board',streams:['pcm','pcb','pcmb','commerce','humanities'],goals:['engineering','medical','commerce','law','design','all'],
    difficulty:2,tentative:true,
    desc:'Class 12 English Core / English Elective Board Examination.',
    syllabus:'Reading Comprehension, Writing (Letters, Notices, Articles), Literature (Flamingo + Vistas), Grammar',
@@ -77,7 +77,7 @@ export const COMP_EXAMS: CompExam[] = [
    tips:'Score 90+ is achievable with consistent practice.',
    difficultyNote:'Scoring subject. Consistent practice = 90+ marks.'},
 
-  {id:'cbse-phy',name:'CBSE Board — Physics',body:'CBSE',date:'2027-03-04',type:'Board',streams:['pcm','pcb','pcmb'],goals:['engineering','medical','all'],
+  {id:'cbse-phy',name:'CBSE Board, Physics',body:'CBSE',date:'2027-03-04',type:'Board',streams:['pcm','pcb','pcmb'],goals:['engineering','medical','all'],
    difficulty:3,tentative:true,
    desc:'Class 12 Physics Board Examination.',
    syllabus:'Electrostatics, Current Electricity, Magnetism, EMI, Optics, Dual Nature, Atoms & Nuclei, Semiconductors',
@@ -85,15 +85,15 @@ export const COMP_EXAMS: CompExam[] = [
    tips:'Full NCERT + back questions. Derivations carry 5-7 marks each.',
    difficultyNote:'Moderate. Numerical + theory balance. NCERT derivations are non-negotiable.'},
 
-  {id:'cbse-bio',name:'CBSE Board — Biology',body:'CBSE',date:'2027-03-14',type:'Board',streams:['pcb','pcmb'],goals:['medical','all'],
+  {id:'cbse-bio',name:'CBSE Board, Biology',body:'CBSE',date:'2027-03-14',type:'Board',streams:['pcb','pcmb'],goals:['medical','all'],
    difficulty:2,tentative:true,
    desc:'Class 12 Biology Board Examination.',
    syllabus:'Reproduction, Genetics & Evolution, Biology in Human Welfare, Biotechnology, Ecology',
    colleges:'Essential for NEET eligibility.',
-   tips:'Read NCERT Biology like a novel — every line is important. Diagrams are scoring.',
+   tips:'Read NCERT Biology like a novel, every line is important. Diagrams are scoring.',
    difficultyNote:'NCERT-heavy. Very scoring if NCERT is thoroughly read.'},
 
-  {id:'cbse-math',name:'CBSE Board — Mathematics',body:'CBSE',date:'2027-03-16',type:'Board',streams:['pcm','pcmb'],goals:['engineering','commerce','all'],
+  {id:'cbse-math',name:'CBSE Board, Mathematics',body:'CBSE',date:'2027-03-16',type:'Board',streams:['pcm','pcmb'],goals:['engineering','commerce','all'],
    difficulty:3,tentative:true,
    desc:'Class 12 Mathematics Board Examination.',
    syllabus:'Relations & Functions, Matrices, Continuity & Differentiability, Integration, 3D Geometry, Probability',
@@ -101,7 +101,7 @@ export const COMP_EXAMS: CompExam[] = [
    tips:'Score 90+ is very achievable. Integration + 3D Geometry are high-weight chapters.',
    difficultyNote:'Scoring if practiced regularly.'},
 
-  {id:'cbse-chem',name:'CBSE Board — Chemistry',body:'CBSE',date:'2027-03-10',type:'Board',streams:['pcm','pcb','pcmb'],goals:['engineering','medical','all'],
+  {id:'cbse-chem',name:'CBSE Board, Chemistry',body:'CBSE',date:'2027-03-10',type:'Board',streams:['pcm','pcb','pcmb'],goals:['engineering','medical','all'],
    difficulty:3,tentative:true,
    desc:'Class 12 Chemistry Board Examination.',
    syllabus:'Solid State, Solutions, Electrochemistry, Chemical Kinetics, Organic Chemistry, Polymers, Biomolecules',
@@ -128,7 +128,7 @@ export const COMP_EXAMS: CompExam[] = [
   {id:'mhtcet',name:'MHT CET',body:'Maharashtra',date:'2027-04-25',type:'Engineering',streams:['pcm','pcb','pcmb'],goals:['engineering','medical'],
    difficulty:3,tentative:true,
    desc:'Maharashtra state engineering & pharmacy entrance. PCM and PCB tracks.',
-   syllabus:'Physics, Chemistry, Maths/Biology — Maharashtra state board Class 11 & 12',
+   syllabus:'Physics, Chemistry, Maths/Biology, Maharashtra state board Class 11 & 12',
    colleges:'COEP Pune, VJTI Mumbai, ICT Mumbai, government colleges across Maharashtra',
    tips:'Score 150/200 for top government colleges.',
    difficultyNote:'Moderate. Maharashtra state board students have an advantage.'},
@@ -136,7 +136,7 @@ export const COMP_EXAMS: CompExam[] = [
   {id:'comedk',name:'COMEDK UGET',body:'COMEDK',date:'2027-05-08',type:'Engineering',streams:['pcm','pcmb'],goals:['engineering'],
    difficulty:3,tentative:true,
    desc:'Karnataka private engineering colleges. PCM-based. ~190 colleges.',
-   syllabus:'Physics, Chemistry, Maths — Karnataka state board + NCERT Class 11 & 12',
+   syllabus:'Physics, Chemistry, Maths, Karnataka state board + NCERT Class 11 & 12',
    colleges:'RV College of Engineering, BMS College, MSRIT, PES University',
    tips:'Good option for Karnataka-based students. Score 130+ for good colleges.',
    difficultyNote:'Moderate difficulty. Easier than JEE.'},
@@ -144,10 +144,10 @@ export const COMP_EXAMS: CompExam[] = [
   {id:'neet',name:'NEET UG',body:'NTA',date:'2027-05-04',type:'Medical',streams:['pcb','pcmb'],goals:['medical'],
    difficulty:5,tentative:true,
    desc:'Single national entrance for MBBS, BDS, BAMS, BHMS. Mandatory for all medical admissions.',
-   syllabus:'Physics: Class 11 & 12 NCERT\nChemistry: Physical, Organic, Inorganic (NCERT strictly)\nBiology: Botany & Zoology — NCERT is the Bible',
+   syllabus:'Physics: Class 11 & 12 NCERT\nChemistry: Physical, Organic, Inorganic (NCERT strictly)\nBiology: Botany & Zoology, NCERT is the Bible',
    colleges:'AIIMS Delhi, JIPMER, Maulana Azad, top government medical colleges',
    tips:'720 max marks. AIIMS Delhi needs 715+. Government MBBS needs 600+.',
-   difficultyNote:'Extremely competitive — 20 lakh students, ~1 lakh MBBS seats.'},
+   difficultyNote:'Extremely competitive, 20 lakh students, ~1 lakh MBBS seats.'},
 
   {id:'clat',name:'CLAT',body:'NLU',date:'2027-05-11',type:'Law',streams:['commerce','humanities','pcm','pcb','pcmb'],goals:['law','engineering','medical','commerce','all'],
    difficulty:3,tentative:true,
@@ -157,7 +157,7 @@ export const COMP_EXAMS: CompExam[] = [
    tips:'Rank under 200 for NLSIU Bangalore. Strong GK and reading speed are key.',
    difficultyNote:'Moderate. Open to all streams.'},
 
-  {id:'du-bcom',name:'CUET UG — B.Com / Economics',body:'NTA',date:'2027-05-12',type:'Commerce',streams:['commerce','humanities','pcm','pcb','pcmb'],goals:['commerce','all'],
+  {id:'du-bcom',name:'CUET UG, B.Com / Economics',body:'NTA',date:'2027-05-12',type:'Commerce',streams:['commerce','humanities','pcm','pcb','pcmb'],goals:['commerce','all'],
    difficulty:3,tentative:true,
    desc:'Central University Common Entrance Test for B.Com, BA Economics at Delhi University and 200+ central universities.',
    syllabus:'Accountancy, Business Studies, Economics (Class 12) + English + General Test',
@@ -170,14 +170,14 @@ export const COMP_EXAMS: CompExam[] = [
    desc:'PCM + English + Logical Reasoning. Online exam. BITS Pilani, Goa & Hyderabad.',
    syllabus:'Physics, Chemistry, Maths (JEE-level) + English Proficiency + Logical Reasoning',
    colleges:'BITS Pilani, BITS Goa, BITS Hyderabad.',
-   tips:'Score 300+ for CS at Pilani. Speed matters — 150 Qs in 3 hrs.',
+   tips:'Score 300+ for CS at Pilani. Speed matters, 150 Qs in 3 hrs.',
    difficultyNote:'Moderate-hard. Faster than JEE.'},
 
   {id:'ipmat',name:'IPMAT',body:'IIM Indore',date:'2027-05-18',type:'MBA',streams:['commerce','pcm','pcmb','humanities','pcb'],goals:['commerce','engineering','all'],
    difficulty:4,tentative:true,
-   desc:'Integrated Programme in Management Admission Test — 5-year BA+MBA at IIM Indore & IIM Rohtak.',
+   desc:'Integrated Programme in Management Admission Test, 5-year BA+MBA at IIM Indore & IIM Rohtak.',
    syllabus:'Quantitative Ability (Class 10-12 Maths)\nVerbal Ability (Reading Comprehension, Grammar)',
-   colleges:'IIM Indore, IIM Rohtak — direct MBA from top IIMs after 5 years.',
+   colleges:'IIM Indore, IIM Rohtak, direct MBA from top IIMs after 5 years.',
    tips:'Only ~200 seats. Quant speed is critical.',
    difficultyNote:'Hard for a Class 12 exam. One of the best career tracks in India.'},
 
@@ -185,43 +185,43 @@ export const COMP_EXAMS: CompExam[] = [
    difficulty:5,tentative:true,
    desc:'Top ~2.5 lakh JEE Main qualifiers only. Gateway to all 23 IITs. Two papers of 3 hours each.',
    syllabus:'Physics: In-depth Mechanics, Waves, Electricity & Magnetism, Modern Physics\nChemistry: Organic reactions, Coordination Chemistry, Electrochemistry\nMaths: Complex Numbers, Probability, Matrices, advanced Calculus',
-   colleges:'All 23 IITs — IIT Bombay, IIT Delhi, IIT Madras, IIT Kanpur, IIT Kharagpur, IIT Roorkee',
+   colleges:'All 23 IITs, IIT Bombay, IIT Delhi, IIT Madras, IIT Kanpur, IIT Kharagpur, IIT Roorkee',
    tips:'Rank under 1000 = CS at top 5 IITs. Rank under 5000 = any branch at a good IIT.',
    difficultyNote:"Hardest UG entrance in India. Past papers from 2000+ are the best prep material."},
 
   {id:'aiims',name:'AIIMS MBBS',body:'AIIMS',date:'2027-05-28',type:'Medical',streams:['pcb','pcmb'],goals:['medical'],
    difficulty:5,tentative:true,
    desc:'Separate entrance for 7 AIIMS institutes. Top medical education in India.',
-   syllabus:'Same as NEET — Physics, Chemistry, Biology (NCERT Class 11 & 12) + GK + Aptitude',
+   syllabus:'Same as NEET, Physics, Chemistry, Biology (NCERT Class 11 & 12) + GK + Aptitude',
    colleges:'AIIMS Delhi, AIIMS Jodhpur, AIIMS Bhopal, AIIMS Bhubaneswar, AIIMS Rishikesh',
    tips:'Only ~800 seats across all AIIMS. Need near-perfect Biology + strong Physics.',
    difficultyNote:'Hardest medical entrance. Delhi AIIMS admission is a once-in-a-generation achievement.'},
 
   {id:'wbjee',name:'WBJEE',body:'WBJEEB',date:'2027-04-27',type:'Engineering',streams:['pcm','pcmb'],goals:['engineering'],
    difficulty:3,tentative:true,
-   desc:'West Bengal Joint Entrance — PCM. For government & private engineering colleges in WB.',
-   syllabus:'Physics, Chemistry, Maths — WBCHSE Class 11 & 12 syllabus',
+   desc:'West Bengal Joint Entrance, PCM. For government & private engineering colleges in WB.',
+   syllabus:'Physics, Chemistry, Maths, WBCHSE Class 11 & 12 syllabus',
    colleges:'Jadavpur University, IIEST Shibpur, MAKAUT-affiliated colleges',
    tips:'Jadavpur University CSE is top-tier. Score 180+ for good options.',
    difficultyNote:'Moderate difficulty. Jadavpur Engineering is a fantastic achievement.'},
 
   {id:'cat',name:'CAT',body:'IIMs',date:'2027-11-28',type:'MBA',streams:['commerce','humanities','pcm','pcb','pcmb'],goals:['commerce'],
    difficulty:5,tentative:true,
-   desc:'Common Admission Test for MBA/PGDM at IIMs. Only for graduates — plan ahead.',
+   desc:'Common Admission Test for MBA/PGDM at IIMs. Only for graduates, plan ahead.',
    syllabus:'Verbal Ability & Reading Comprehension\nData Interpretation & Logical Reasoning\nQuantitative Aptitude',
    colleges:'IIM Ahmedabad, IIM Bangalore, IIM Calcutta, IIM Lucknow, IIM Kozhikode',
    tips:'99 percentile+ for IIM-ABC. Any graduate can apply.',
    difficultyNote:'Very hard. Needs 6-12 months dedicated prep.'},
 
   /* ═══════════════════════════
-     2028 — TENTATIVE DATES
+     2028, TENTATIVE DATES
   ═══════════════════════════ */
 
   {id:'jee-main-28',name:'JEE Main',body:'NTA',date:'2028-01-20',type:'Engineering',streams:['pcm','pcmb'],goals:['engineering'],
    difficulty:5,tentative:true,
-   desc:'Paper 1 — Physics, Chemistry, Maths. Best of two sessions counts for JEE Advanced cutoff.',
+   desc:'Paper 1, Physics, Chemistry, Maths. Best of two sessions counts for JEE Advanced cutoff.',
    syllabus:'Physics: Mechanics, Thermodynamics, Electromagnetism, Optics, Modern Physics\nChemistry: Physical, Organic & Inorganic (NCERT Class 11 & 12)\nMaths: Algebra, Calculus, Coordinate Geometry, Trigonometry, Vectors & 3D',
-   colleges:'NITs, IIITs, GFTIs — top picks: NIT Trichy, NIT Warangal, IIIT Hyderabad, BITS (via score)',
+   colleges:'NITs, IIITs, GFTIs, top picks: NIT Trichy, NIT Warangal, IIIT Hyderabad, BITS (via score)',
    tips:'180 questions, 3 hrs. No negative marking for numerical type. 90-percentile+ gets NIT.',
    difficultyNote:"One of India's hardest competitive exams."},
 
@@ -244,7 +244,7 @@ export const COMP_EXAMS: CompExam[] = [
   {id:'jee-adv-28',name:'JEE Advanced',body:'IIT',date:'2028-05-26',type:'Engineering',streams:['pcm','pcmb'],goals:['engineering'],
    difficulty:5,tentative:true,
    desc:'Top ~2.5 lakh JEE Main qualifiers only. Gateway to all 23 IITs.',
-   syllabus:'Physics, Chemistry, Maths — deep conceptual problems beyond NCERT',
+   syllabus:'Physics, Chemistry, Maths, deep conceptual problems beyond NCERT',
    colleges:'All 23 IITs',
    tips:'Rank under 1000 = CS at top 5 IITs.',
    difficultyNote:"Hardest UG entrance in India."},
@@ -273,7 +273,7 @@ export const COMP_EXAMS: CompExam[] = [
    tips:'99 percentile+ for IIM-ABC.',
    difficultyNote:'Very hard. Needs dedicated prep.'},
 
-  {id:'ioqm-28',name:'IOQM — Maths Olympiad',body:'HBCSE',date:'2028-10-26',type:'Olympiad',streams:['pcm','pcmb'],goals:['engineering','all'],
+  {id:'ioqm-28',name:'IOQM, Maths Olympiad',body:'HBCSE',date:'2028-10-26',type:'Olympiad',streams:['pcm','pcmb'],goals:['engineering','all'],
    difficulty:5,tentative:true,
    desc:'Indian Olympiad Qualifier in Mathematics. Pathway to IMO.',
    syllabus:'Number Theory, Combinatorics, Geometry, Algebra.',
@@ -286,10 +286,10 @@ export const COMP_EXAMS: CompExam[] = [
   {id:'neet-pg-27',name:'NEET PG',body:'NBEMS',date:'2027-03-14',type:'Medical',streams:['pcb','pcmb'],goals:['medical'],
    difficulty:5,tentative:true,
    desc:'Postgraduate medical entrance for MD/MS/PG Diploma seats after MBBS.',
-   syllabus:'Entire MBBS curriculum — 19 subjects, clinical-heavy MCQs.',
+   syllabus:'Entire MBBS curriculum, 19 subjects, clinical-heavy MCQs.',
    colleges:'Government & private medical colleges across India (MD/MS).',
    tips:'Application opens in January; revise with grand tests and PYQs.',
-   difficultyNote:'Extremely competitive — lakhs of MBBS grads for limited PG seats.'},
+   difficultyNote:'Extremely competitive, lakhs of MBBS grads for limited PG seats.'},
 
   {id:'ini-cet-27',name:'INI-CET',body:'AIIMS New Delhi',date:'2027-05-09',type:'Medical',streams:['pcb','pcmb'],goals:['medical'],
    difficulty:5,tentative:true,
@@ -297,7 +297,7 @@ export const COMP_EXAMS: CompExam[] = [
    syllabus:'MBBS curriculum with emphasis on clinical application.',
    colleges:'AIIMS (all), JIPMER, PGIMER Chandigarh, NIMHANS.',
    tips:'Held twice a year (May & November session). Application 3–4 months prior.',
-   difficultyNote:'Tougher than NEET PG — fewer seats, elite institutes.'},
+   difficultyNote:'Tougher than NEET PG, fewer seats, elite institutes.'},
 
   {id:'fmge-27',name:'FMGE',body:'NBEMS',date:'2027-06-27',type:'Medical',streams:['pcb','pcmb'],goals:['medical'],
    difficulty:4,tentative:true,
@@ -312,7 +312,7 @@ export const COMP_EXAMS: CompExam[] = [
    desc:'Karnataka Common Entrance Test for engineering, pharmacy and agri courses.',
    syllabus:'Karnataka PUC 1 & 2 Physics, Chemistry, Maths/Biology.',
    colleges:'RVCE, BMSCE, MSRIT, UVCE and other Karnataka colleges.',
-   tips:'Board marks carry 50% weightage — balance boards and CET.',
+   tips:'Board marks carry 50% weightage, balance boards and CET.',
    difficultyNote:'Moderate; speed-based.'},
 
   {id:'gate-27',name:'GATE',body:'IITs (rotating)',date:'2027-02-06',type:'Engineering (PG)',streams:['pcm','pcmb'],goals:['engineering'],
@@ -321,7 +321,7 @@ export const COMP_EXAMS: CompExam[] = [
    syllabus:'Engineering mathematics, general aptitude and core discipline syllabus.',
    colleges:'IITs, IISc, NITs for M.Tech; ONGC, NTPC, IOCL, BHEL via PSU hiring.',
    tips:'Application Aug–Oct. Score valid 3 years.',
-   difficultyNote:'Hard — needs deep conceptual command of your branch.'},
+   difficultyNote:'Hard, needs deep conceptual command of your branch.'},
 
   {id:'upsc-cse-27',name:'UPSC Civil Services (Prelims)',body:'UPSC',date:'2027-05-23',type:'Civil Services',streams:['pcm','pcb','pcmb','commerce','humanities'],goals:['all'],
    difficulty:5,tentative:true,
@@ -329,7 +329,7 @@ export const COMP_EXAMS: CompExam[] = [
    syllabus:'Prelims: GS Paper I & CSAT. Mains: 9 descriptive papers. Interview.',
    colleges:'LBSNAA and service academies.',
    tips:'Notification in February. Start with NCERTs, then current affairs daily.',
-   difficultyNote:'Among the toughest exams in the world — ~0.2% selection.'},
+   difficultyNote:'Among the toughest exams in the world, ~0.2% selection.'},
 
   {id:'nda-27',name:'UPSC NDA (I)',body:'UPSC',date:'2027-04-11',type:'Defence',streams:['pcm','pcmb','pcb','commerce','humanities'],goals:['all'],
    difficulty:4,tentative:true,
@@ -368,7 +368,7 @@ export const COMP_EXAMS: CompExam[] = [
    desc:'Non-technical popular categories recruitment in Indian Railways.',
    syllabus:'Maths, General Intelligence & Reasoning, General Awareness.',
    colleges:'Indian Railways zones across India.',
-   tips:'Long cycles — CBT 1 comes 6–12 months after notification.',
+   tips:'Long cycles, CBT 1 comes 6–12 months after notification.',
    difficultyNote:'Moderate difficulty, very high competition.'},
 
   {id:'ibps-po-27',name:'IBPS PO (Prelims)',body:'IBPS',date:'2026-10-10',type:'Banking',streams:['pcm','pcb','pcmb','commerce','humanities'],goals:['commerce','all'],
@@ -401,7 +401,7 @@ export const COMP_EXAMS: CompExam[] = [
    syllabus:'Phase I: GA, English, Quant, Reasoning. Phase II: Economic & Social Issues, Finance & Management.',
    colleges:'Reserve Bank of India.',
    tips:'Notification May–June; Phase II Aug–Sep.',
-   difficultyNote:'Very hard — among the most prestigious banking exams.'},
+   difficultyNote:'Very hard, among the most prestigious banking exams.'},
 
   {id:'ugc-net-26',name:'UGC NET (December)',body:'NTA',date:'2026-12-15',type:'Academic',streams:['pcm','pcb','pcmb','commerce','humanities'],goals:['all'],
    difficulty:4,tentative:true,
@@ -441,7 +441,7 @@ export const COMP_EXAMS: CompExam[] = [
    syllabus:'English, Current Affairs, Logical Reasoning.',
    colleges:'NLU Delhi.',
    tips:'Notification July–August. Mock papers are essential.',
-   difficultyNote:'Hard — ~110 seats.'},
+   difficultyNote:'Hard, ~110 seats.'},
 
   {id:'sat-26',name:'SAT',body:'College Board',date:'2026-12-05',type:'International',streams:['pcm','pcb','pcmb','commerce','humanities'],goals:['all','engineering','commerce'],
    difficulty:3,tentative:true,
@@ -487,17 +487,17 @@ export const COMP_EXAMS: CompExam[] = [
 
 /* Newly added PCM engineering exams (verified Nov 2026) */
 COMP_EXAMS.push(
-  {id:'met-27',name:'MET — Manipal Entrance Test (Phase 1)',body:'MAHE Manipal',date:'2027-04-10',type:'Engineering',streams:['pcm','pcmb'],goals:['engineering'],
+  {id:'met-27',name:'MET, Manipal Entrance Test (Phase 1)',body:'MAHE Manipal',date:'2027-04-10',type:'Engineering',streams:['pcm','pcmb'],goals:['engineering'],
    difficulty:3,tentative:true,
    desc:'Online test for B.Tech at Manipal Institute of Technology (Manipal & Bengaluru) and MAHE campuses. Phase 1 in April, Phase 2 in May.',
    syllabus:'Physics, Chemistry, Mathematics, English & General Aptitude (Class 11–12 level).',
    colleges:'MIT Manipal, MIT Bengaluru, MAHE Jaipur & Sikkim campuses.',
    tips:'Fee ₹2000. Speed matters; practise mixed mocks. JEE Main rank can also be used for some seats.',
-   difficultyNote:'Moderate — easier than JEE Main, but competitive for CSE.'},
-  {id:'jee-main-s2-27',name:'JEE Main — Session 2',body:'NTA',date:'2027-04-01',type:'Engineering',streams:['pcm','pcmb'],goals:['engineering'],
+   difficultyNote:'Moderate, easier than JEE Main, but competitive for CSE.'},
+  {id:'jee-main-s2-27',name:'JEE Main, Session 2',body:'NTA',date:'2027-04-01',type:'Engineering',streams:['pcm','pcmb'],goals:['engineering'],
    difficulty:5,tentative:true,
    desc:'April attempt of JEE Main. Best of both sessions counts.',
-   syllabus:'Same as Session 1 — Physics, Chemistry, Maths (NCERT 11 & 12).',
+   syllabus:'Same as Session 1, Physics, Chemistry, Maths (NCERT 11 & 12).',
    colleges:'NITs, IIITs, GFTIs; qualifier for JEE Advanced.',
    tips:'Use Session 1 analysis to fix weak chapters.',
    difficultyNote:'Same difficulty as Session 1.'},

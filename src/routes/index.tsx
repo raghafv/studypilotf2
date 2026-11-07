@@ -8,13 +8,13 @@ import { ExtensionSimulator } from "@/components/ExtensionSimulator";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "StudyPilot — AI study planner for exam season" },
+      { title: "StudyPilot: AI study planner for exam season" },
       {
         name: "description",
         content:
           "Upload your datesheet, rate your chapters and get a day-by-day study plan. Plus assignment tracking and a full competitive exam map.",
       },
-      { property: "og:title", content: "StudyPilot — AI study planner for exam season" },
+      { property: "og:title", content: "StudyPilot: AI study planner for exam season" },
       {
         property: "og:description",
         content: "Upload your datesheet, rate your chapters and get a day-by-day study plan. Plus assignment tracking and a full competitive exam map.",
@@ -63,8 +63,8 @@ const FEATURES = [
     body: "Rate each chapter 1–5. The planner spends your hours where they actually move marks.",
   },
   {
-    title: "Tracks the small stuff",
-    body: "Assignments, to-dos and a scratchpad, so nothing lives on a random sticky note.",
+    title: "Times every question",
+    body: "Homework mode splits each set question by question, so you know where the minutes went.",
   },
   {
     title: "Maps what's next",
@@ -91,59 +91,61 @@ function Landing() {
 
   return (
     <div className="relative z-[1] min-h-screen">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
-        <span className="font-display text-xl font-bold tracking-tight">
-          Study<span className="text-primary">Pilot</span>
-        </span>
-
-        <a
-          href="#get-started"
-          className="inline-flex h-10 items-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors duration-200 hover:bg-primary/88"
-        >
-          Sign in
-        </a>
+      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/70 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+          <span className="font-display text-lg font-semibold tracking-tight">StudyPilot</span>
+          <a href="#get-started" className="inline-flex h-9 items-center rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">
+            Sign in
+          </a>
+        </div>
       </header>
 
-      <section className="rise-in mx-auto max-w-6xl px-6 pt-24 pb-24">
-        <p className="section-label">Your personal study OS</p>
-        <h1 className="mt-6 max-w-3xl font-display text-5xl leading-[1.05] font-semibold tracking-tight sm:text-6xl">
-          Stop planning your studies.
+      <section className="rise-in mx-auto max-w-6xl px-6 pt-24 pb-20 text-center">
+        <p className="section-label">Planner, timer and focus lock in one place</p>
+        <h1 className="mx-auto mt-6 max-w-3xl font-display text-5xl leading-[1.05] font-semibold tracking-tight sm:text-7xl">
+          Less planning.
           <br />
-          <span className="text-muted-foreground">Start doing them.</span>
+          <span className="text-muted-foreground">More studying.</span>
         </h1>
-        <p className="mt-8 max-w-xl text-lg text-muted-foreground">
-          StudyPilot reads your datesheet and syllabus, learns which chapters scare you, and hands back an
-          hour-by-hour plan up to the last exam.
+        <p className="mx-auto mt-8 max-w-xl text-lg text-muted-foreground">
+          Upload your datesheet and get a plan for every day until your last exam. Then lock the sites that eat your evenings.
         </p>
-        <div className="mt-12 flex flex-wrap gap-3">
-          <a
-            href="#get-started"
-            className="inline-flex h-12 items-center rounded-full bg-primary px-7 text-sm font-medium text-primary-foreground transition-colors duration-200 hover:bg-primary/88"
-          >
+        <div className="mt-10 flex flex-wrap justify-center gap-3">
+          <a href="#get-started" className="inline-flex h-12 items-center rounded-full bg-primary px-7 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">
             Build my plan
           </a>
-          <a
-            href="#get-started"
-            className="inline-flex h-12 items-center rounded-full border border-border-strong px-7 text-sm font-medium transition-colors duration-200 hover:bg-accent"
-          >
-            Explore competitive exams
+          <a href="#extension" className="inline-flex h-12 items-center rounded-full border border-border bg-card/40 px-7 text-sm font-medium backdrop-blur-xl transition-colors hover:bg-accent">
+            See the extension
           </a>
         </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-6 pb-24">
-        <div className="grid gap-6 sm:grid-cols-2">
-          {FEATURES.map((feature) => (
-            <div key={feature.title} className="panel p-8 transition-shadow hover:shadow-[var(--shadow-pop)]">
-              <h2 className="font-display text-lg font-semibold tracking-tight">{feature.title}</h2>
+        <div className="grid gap-4 sm:grid-cols-6">
+          {FEATURES.map((feature, i) => (
+            <div
+              key={feature.title}
+              className={`rounded-3xl border border-border/70 bg-card/50 p-8 backdrop-blur-xl ${i === 0 || i === 3 ? "sm:col-span-4" : "sm:col-span-2"}`}
+            >
+              <span className="text-xs font-medium text-muted-foreground">0{i + 1}</span>
+              <h2 className="mt-4 font-display text-xl font-semibold tracking-tight">{feature.title}</h2>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{feature.body}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 pb-24">
-        <ExtensionSimulator />
+      <section id="extension" className="mx-auto max-w-6xl px-6 pb-24">
+        <div className="mb-8 max-w-2xl">
+          <p className="section-label">StudyPilot Focus</p>
+          <h2 className="mt-4 font-display text-4xl font-semibold tracking-tight">A browser that works with you.</h2>
+          <p className="mt-4 text-muted-foreground">
+            Daily time limits with a floating countdown, timed Nuclear Mode, a homework tracker on every new tab and a cleaner Instagram. Try the countdown below.
+          </p>
+        </div>
+        <div className="rounded-3xl border border-border/70 bg-card/40 p-4 backdrop-blur-xl">
+          <ExtensionSimulator />
+        </div>
       </section>
 
       <section id="get-started" className="border-t border-border">

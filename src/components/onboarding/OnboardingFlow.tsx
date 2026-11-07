@@ -47,17 +47,17 @@ const TOUR_STEPS: TourStep[] = [
     to: "/dashboard",
     body: "Your study operating system. Everything you add syncs instantly to every device you sign in on.",
     points: [
-      "Dashboard — countdowns, today's blocks and your scratchpad",
-      "Planner — upload a datesheet, StudyPilot reads it and builds your plan",
-      "Track Time — count up, countdown and pomodoro, per subject",
-      "Competitions — track the entrance exams you're aiming for",
+      "Dashboard, countdowns, today's blocks and your scratchpad",
+      "Planner, upload a datesheet, StudyPilot reads it and builds your plan",
+      "Track Time, count up, countdown and pomodoro, per subject",
+      "Competitions, track the entrance exams you're aiming for",
     ],
   },
   {
     id: "dashboard",
     title: "Your dashboard",
     to: "/dashboard",
-    body: "This is home base — exam countdowns, today's schedule blocks and a quick scratchpad, all in one place.",
+    body: "This is home base, exam countdowns, today's schedule blocks and a quick scratchpad, all in one place.",
     selectors: ['a[href="/dashboard"]'],
   },
   {
@@ -68,7 +68,7 @@ const TOUR_STEPS: TourStep[] = [
     points: [
       "Photos and screenshots are read automatically",
       "Rate chapters 1–5 so weak topics get more time",
-      "Regenerate any time — your plan adapts",
+      "Regenerate any time, your plan adapts",
     ],
     selectors: ['a[href="/planner"]'],
   },
@@ -83,7 +83,7 @@ const TOUR_STEPS: TourStep[] = [
     id: "minitools",
     title: "Minitools",
     to: "/minitools",
-    body: "Quick utilities — calculators, converters and other small helpers when you need them mid-study.",
+    body: "Quick utilities, calculators, converters and other small helpers when you need them mid-study.",
     selectors: ['a[href="/minitools"]'],
   },
   {
@@ -215,7 +215,7 @@ export function OnboardingFlow() {
         onSuccess: () => {
           setDismissed(true);
           closeReplay();
-          toast.success("You're all set — welcome to StudyPilot.");
+          toast.success("You're all set, welcome to StudyPilot.");
         },
         onError: () => toast.error("Could not save your subjects. Try again."),
       },
@@ -266,7 +266,7 @@ export function OnboardingFlow() {
           {isSubjectStep ? (
             <div className="mt-5 space-y-5">
               <p className="text-sm leading-relaxed text-muted-foreground">
-                Add every subject you study — you can add more any time from your account or the timers
+                Add every subject you study, you can add more any time from your account or the timers
                 page. There's no limit.
               </p>
 

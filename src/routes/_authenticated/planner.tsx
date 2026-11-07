@@ -38,13 +38,13 @@ import { COMP_EXAMS } from "@/data/comp-exams";
 export const Route = createFileRoute("/_authenticated/planner")({
   head: () => ({
     meta: [
-      { title: "AI planner — StudyPilot" },
+      { title: "AI planner | StudyPilot" },
       {
         name: "description",
         content:
           "Upload your datesheet and syllabus, review your exams and let StudyPilot build a balanced day-by-day study plan.",
       },
-      { property: "og:title", content: "AI planner — StudyPilot" },
+      { property: "og:title", content: "AI planner | StudyPilot" },
       { property: "og:description", content: "Turn your datesheet into a day-by-day study plan." },
     ],
   }),
@@ -240,7 +240,7 @@ function Planner() {
           chapters: exam.chapters ?? [],
         })),
       );
-      toast.success(`Added ${result.exams.length} exam(s) — tap any name to review it`);
+      toast.success(`Added ${result.exams.length} exam(s), tap any name to review it`);
       setUploads([]);
       setPasted("");
     } catch (error) {
@@ -261,7 +261,7 @@ function Planner() {
         chapters: [],
       },
     ]);
-    toast.success("Exam added — tap it to fill in the details");
+    toast.success("Exam added, tap it to fill in the details");
   }
 
   async function runAssignments() {
@@ -323,7 +323,7 @@ function Planner() {
         },
       });
       if (!result.slots.length) {
-        toast.error("The planner came back empty — try again.");
+        toast.error("The planner came back empty, try again.");
         return;
       }
       clearSlots.mutate("all", {
@@ -457,7 +457,7 @@ function Planner() {
       <div className="rounded-2xl border border-border bg-card p-4 sm:p-6">
         {exams.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No exams yet — extract from a datesheet above or add one manually.
+            No exams yet, extract from a datesheet above or add one manually.
           </p>
         ) : (
           <ul className="divide-y divide-border">

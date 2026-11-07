@@ -7,10 +7,10 @@ export const Route = createFileRoute("/class-10-study-plan")({
   component: Class10StudyPlanPage,
   head: () => ({
     meta: [
-      { title: "Study Time Table for Class 10 — Free Board Exam Planner | StudyPilot" },
+      { title: "Study Time Table for Class 10, Free Board Exam Planner | StudyPilot" },
       { name: "description", content: "Make a study time table for Class 10 in minutes. Add your board datesheet, rate each chapter and get a day-by-day plan for Maths, Science, Social Science and languages." },
-      { property: "og:title", content: "Class 10 Study Time Table — StudyPilot" },
-      { property: "og:description", content: "Turn your Class 10 board datesheet into a day-by-day study time table — free to start." },
+      { property: "og:title", content: "Class 10 Study Time Table | StudyPilot" },
+      { property: "og:description", content: "Turn your Class 10 board datesheet into a day-by-day study time table, free to start." },
       { property: "og:type", content: "website" },
       { property: "og:url", content: URL },
       { name: "twitter:card", content: "summary_large_image" },
@@ -68,7 +68,7 @@ function Class10StudyPlanPage() {
       <ul className="mt-4 list-disc space-y-2 pl-6 text-muted-foreground">
         <li>Weak chapters automatically get more time and earlier slots, so you're not cramming them in the last month.</li>
         <li>Revision buffers are built in before every board paper, not as an afterthought.</li>
-        <li>When you fall behind, the plan reshuffles — a paper timetable just guilt-trips you.</li>
+        <li>When you fall behind, the plan reshuffles, a paper timetable just guilt-trips you.</li>
         <li>It works alongside school and tuition: fill in the hours you actually have, and the plan fits around them.</li>
       </ul>
 

@@ -78,7 +78,7 @@ export function HabitLogger({
           {clean ? "Stayed clean ✓" : "Stayed clean"}
         </Button>
         <Button size="sm" variant={slipped ? "secondary" : "ghost"} onClick={() => onLog(1, false)}>
-          {slipped ? "Slipped — that's ok" : "I slipped"}
+          {slipped ? "Slipped, that's ok" : "I slipped"}
         </Button>
       </div>
     );
@@ -254,7 +254,7 @@ export function HabitLogger({
     );
   }
 
-  // stepper — large or fractional targets
+  // stepper, large or fractional targets
   const step = target > 100 ? 10 : target > 20 ? 5 : 1;
   return (
     <div className="space-y-2.5">

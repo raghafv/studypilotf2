@@ -24,13 +24,13 @@ import {
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
-      { title: "Dashboard — StudyPilot" },
+      { title: "Dashboard | StudyPilot" },
       {
         name: "description",
         content:
           "Your target competitive exams, live study timers, today's blocks, assignments and quick notes in a single premium view.",
       },
-      { property: "og:title", content: "Dashboard — StudyPilot" },
+      { property: "og:title", content: "Dashboard | StudyPilot" },
       {
         property: "og:description",
         content: "Target exams, Net Time tracking, study blocks and assignments at a glance.",
@@ -115,7 +115,7 @@ function ExamCard({ exam }: { exam: Exam }) {
           ))}
         </div>
       ) : expanded ? (
-        <p className="mt-3 text-xs text-muted-foreground">No syllabus yet — tap the pencil to add it.</p>
+        <p className="mt-3 text-xs text-muted-foreground">No syllabus yet, tap the pencil to add it.</p>
       ) : null}
 
       <ExamEditDialog exam={exam} open={editing} onOpenChange={setEditing} />
@@ -170,7 +170,7 @@ function DashboardBody() {
   return (
     <>
       <PageTitle
-        title={`Study dashboard — ${profile?.name?.split(" ")[0] || "you"}`}
+        title={`Study dashboard, ${profile?.name?.split(" ")[0] || "you"}`}
         sub={
           hero
             ? `${hero.name} is ${hero.left} day${hero.left === 1 ? "" : "s"} away. Everything that matters today is below.`
@@ -180,7 +180,7 @@ function DashboardBody() {
         }
       />
 
-      {/* 1 — target competitive exams, always first */}
+      {/* 1, target competitive exams, always first */}
       {tracked.length ? (
         <section className="mb-8">
           <SectionLabel>Target competitive exams</SectionLabel>
@@ -220,7 +220,7 @@ function DashboardBody() {
         </section>
       ) : null}
 
-      {/* 2 — what you should be doing right now (hidden when there is nothing) */}
+      {/* 2, what you should be doing right now (hidden when there is nothing) */}
       {focusSlot ? (
         <section className="mb-8 rounded-3xl border border-border bg-card px-6 py-7 text-center">
           <p className="section-label">
@@ -231,7 +231,7 @@ function DashboardBody() {
         </section>
       ) : null}
 
-      {/* 3 — headline numbers */}
+      {/* 3, headline numbers */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Exams ahead" value={String(upcoming.length)} />
         <StatCard label="Open assignments" value={String(openAssignments.length)} />
@@ -239,7 +239,7 @@ function DashboardBody() {
         <StatCard label="Today's progress" value={`${progress}%`} />
       </div>
 
-      {/* 4 — time tracking, merged in from the Track Time page */}
+      {/* 4, time tracking, merged in from the Track Time page */}
       <div className="mt-10 flex items-center justify-between gap-3">
         <SectionLabel>Time tracking</SectionLabel>
         <TimeCorrection />

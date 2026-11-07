@@ -6,9 +6,9 @@ import { trackedExamsOf, useProfile, useUpdateProfile } from "@/lib/data";
 export const Route = createFileRoute("/_authenticated/competitions")({
   head: () => ({
     meta: [
-      { title: "Competitive exams — StudyPilot" },
+      { title: "Competitive exams | StudyPilot" },
       { name: "description", content: "Every major competitive exam mapped to your stream and goal, with dates, syllabus and prep tips." },
-      { property: "og:title", content: "Competitive exams — StudyPilot" },
+      { property: "og:title", content: "Competitive exams | StudyPilot" },
       { property: "og:description", content: "Exams matched to your stream and goal, with dates and prep tips." },
     ],
     scripts: [
@@ -37,7 +37,7 @@ function CompetitionsPage() {
     <>
       <PageTitle
         title="Competitive exams"
-        sub="Filtered to your stream and goal. Add an exam to your profile and its countdown shows on your dashboard — the planner factors it in too."
+        sub="Filtered to your stream and goal. Add an exam to your profile and its countdown shows on your dashboard, the planner factors it in too."
       />
       <CompetitionsExplorer
         goal={profile?.goal ?? "engineering"}

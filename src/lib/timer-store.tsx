@@ -22,7 +22,7 @@ export type CountUpState = {
   base: number;
   /** Epoch ms when the current run started, or null while paused. */
   startedAt: number | null;
-  /** Epoch ms of the very first start — used as the session start time. */
+  /** Epoch ms of the very first start, used as the session start time. */
   firstStartedAt: number;
 };
 
@@ -103,7 +103,7 @@ type TimerApi = {
   pausePomodoro: () => void;
   resetPomodoro: (full?: boolean) => void;
   setPomodoroSubject: (subject: string) => void;
-  /** Ticks every 250ms while anything is running — read to re-render. */
+  /** Ticks every 250ms while anything is running, read to re-render. */
   tick: number;
 };
 
@@ -129,7 +129,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<TimerState>(EMPTY);
   const [tick, setTick] = useState(0);
   const hydrated = useRef(false);
-  /** Set as soon as the user touches a timer — remote state must never clobber it. */
+  /** Set as soon as the user touches a timer, remote state must never clobber it. */
   const interacted = useRef(false);
   /** Runs already written to the log, keyed by subject + first start. */
   const committed = useRef<Set<string>>(new Set());
@@ -170,7 +170,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     try {
       window.localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
     } catch {
-      /* storage may be unavailable — the account copy still syncs */
+      /* storage may be unavailable, the account copy still syncs */
     }
     if (persistTimer.current) clearTimeout(persistTimer.current);
     persistTimer.current = setTimeout(() => {
@@ -229,7 +229,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
         {
           onError: () => {
             committed.current.delete(key);
-            toast.error("Could not save that session — check your connection and try again.");
+            toast.error("Could not save that session, check your connection and try again.");
           },
         },
       );
@@ -384,13 +384,13 @@ export function TimerProvider({ children }: { children: ReactNode }) {
          }]);
       }
       const next = completed % 4 === 0 ? "long" : "short";
-      toast.success("Focus done — take a break.");
+      toast.success("Focus done, take a break.");
       setState((s) => ({
         ...s,
         pomodoro: { ...p, phase: next, completed, endsAt: null, remaining: POMODORO_LENGTHS[next] },
       }));
     } else {
-      toast.success("Break over — back to it.");
+      toast.success("Break over, back to it.");
       setState((s) => ({
         ...s,
         pomodoro: { ...p, phase: "focus", endsAt: null, remaining: POMODORO_LENGTHS.focus },
@@ -423,7 +423,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
           ended_at: new Date().toISOString(),
         },
       ]);
-      toast.warning(`${humanDuration(seconds)} removed from ${subject} — you were on a distracting site.`);
+      toast.warning(`${humanDuration(seconds)} removed from ${subject}, you were on a distracting site.`);
     };
 
     const onMessage = (event: MessageEvent) => {
@@ -444,7 +444,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       if (distracting) {
         if (distractedSince.current === null && stateRef.current.countUp) {
           distractedSince.current = Date.now();
-          toast.warning("On a distracting site — this time is being removed from your study time.");
+          toast.warning("On a distracting site, this time is being removed from your study time.");
         }
       } else {
         burn();

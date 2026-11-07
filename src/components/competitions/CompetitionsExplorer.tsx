@@ -35,8 +35,8 @@ const GOAL_NOTES: Record<string, Record<string, string>> = {
     default: "Select your stream to see eligibility details.",
   },
   medical: {
-    pcb: "You're fully eligible for NEET, AIIMS, MHT CET (Pharma) — the standard medical pathway.",
-    pcmb: "You have both medical (NEET/AIIMS) and engineering (JEE) as options — a very flexible position!",
+    pcb: "You're fully eligible for NEET, AIIMS, MHT CET (Pharma), the standard medical pathway.",
+    pcmb: "You have both medical (NEET/AIIMS) and engineering (JEE) as options, a very flexible position!",
     pcm: "PCM students cannot appear for NEET without Biology. Consider if you can add Biology as an additional subject.",
     default: "NEET is mandatory for all medical admissions in India.",
   },
@@ -46,7 +46,7 @@ const GOAL_NOTES: Record<string, Record<string, string>> = {
     default: "Commerce and Law exams are open to most streams. Check individual eligibility.",
   },
   law: {
-    default: "CLAT is open to all streams. Your Class 12 stream doesn't matter — focus on English and GK.",
+    default: "CLAT is open to all streams. Your Class 12 stream doesn't matter, focus on English and GK.",
   },
   design: {
     default: "NID and NIFT are open to all streams. Creative aptitude matters more than your subjects.",
@@ -337,7 +337,7 @@ export function CompetitionsExplorer({
                   onClick={() => onToggleTracked(selected.id)}
                 >
                   {tracked.includes(selected.id)
-                    ? "Tracking — remove from profile"
+                    ? "Tracking, remove from profile"
                     : "Add to my profile"}
                 </Button>
 

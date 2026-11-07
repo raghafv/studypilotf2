@@ -231,9 +231,9 @@ export default function HomeworkPanel() {
 
         <div className="grid gap-4 sm:grid-cols-4">
            <Stat label="Questions done" value={String(questions.filter((q) => q.done).length)} />
-          <Stat label="Average per question" value={questions.length ? mmss(average) : "—"} />
-          <Stat label="Fastest" value={fastest ? mmss(fastest.seconds) : "—"} />
-          <Stat label="Slowest" value={slowest ? mmss(slowest.seconds) : "—"} />
+          <Stat label="Average per question" value={questions.length ? mmss(average) : "-"} />
+          <Stat label="Fastest" value={fastest ? mmss(fastest.seconds) : "-"} />
+          <Stat label="Slowest" value={slowest ? mmss(slowest.seconds) : "-"} />
         </div>
       </div>
 
@@ -268,7 +268,7 @@ export default function HomeworkPanel() {
             Stuck on a question?
           </h2>
           <p className="text-sm text-muted-foreground">
-            Snap the question and StudyPilot will work through it — the timer keeps running.
+            Snap the question and StudyPilot will work through it, the timer keeps running.
           </p>
         </div>
         <input

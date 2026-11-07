@@ -21,7 +21,7 @@ export async function chat(messages: ChatMessage[], model = "google/gemini-2.5-f
 
   if (!response.ok) {
     const body = await response.text();
-    if (response.status === 429) throw new Error("AI rate limit reached — try again in a minute.");
+    if (response.status === 429) throw new Error("AI rate limit reached, try again in a minute.");
     if (response.status === 402) throw new Error("AI credits exhausted for this workspace.");
     console.error(`AI gateway failed [${response.status}]: ${body}`);
     throw new Error(`AI request failed [${response.status}]`);
@@ -63,7 +63,7 @@ export async function chatText(
   if (!response.ok) {
     const body = await response.text();
     console.error(`Groq failed [${response.status}]: ${body}`);
-    if (response.status === 429) throw new Error("AI rate limit reached — try again in a minute.");
+    if (response.status === 429) throw new Error("AI rate limit reached, try again in a minute.");
     return chat(messages);
   }
 

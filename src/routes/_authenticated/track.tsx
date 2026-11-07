@@ -6,13 +6,13 @@ import { TimeCorrection } from "@/components/dashboard/TimeCorrection";
 export const Route = createFileRoute("/_authenticated/track")({
   head: () => ({
     meta: [
-      { title: "Track Time — StudyPilot" },
+      { title: "Track Time | StudyPilot" },
       {
         name: "description",
         content:
           "Count-up timers per subject with positive, neutral and negative time, a countdown with an alarm, pomodoro, and a Net Time dashboard.",
       },
-      { property: "og:title", content: "Track Time — StudyPilot" },
+      { property: "og:title", content: "Track Time | StudyPilot" },
       {
         property: "og:description",
         content: "Net Time tracking for JEE study, with count-up, countdown and pomodoro timers.",
