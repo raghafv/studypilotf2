@@ -86,8 +86,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "Study planning, focus tracking and exam prep tools from StudyPilot." },
       { property: "og:site_name", content: "StudyPilot" },
       { property: "og:type", content: "website" },
-      { property: "og:title", content: "StudyPilot: study planning and focus tools" },
-      { property: "og:description", content: "Study planning, focus tracking and exam prep tools from StudyPilot." },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     scripts: [

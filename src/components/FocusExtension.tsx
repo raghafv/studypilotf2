@@ -85,10 +85,6 @@ export function downloadAmoPackage() {
   return downloadPackage("/studypilot-focus-firefox-amo.zip", "StudyPilot-Focus-Mozilla-Upload.zip", "Mozilla upload ZIP downloaded");
 }
 
-export function downloadFirefoxExtension() {
-  return downloadPackage("/studypilot-focus-firefox.zip", "StudyPilot-Focus-Firefox.zip", "Firefox extension downloaded");
-}
-
 /* ------------------------------------------------------------------ */
 /* Distraction settings                                                */
 /* ------------------------------------------------------------------ */

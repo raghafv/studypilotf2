@@ -15,7 +15,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { DEFAULT_BLOCKED_SITES, useProfile, useUpdateProfile } from "@/lib/data";
-import { useExtensionInstalled, downloadExtension, downloadFirefoxExtension, downloadAmoPackage } from "@/components/FocusExtension";
+import { useExtensionInstalled, downloadExtension, downloadAmoPackage } from "@/components/FocusExtension";
 import { useEffect as useFxEffect, useState as useFxState } from "react";
 import { useAuth } from "@/lib/use-auth";
 
@@ -220,7 +220,6 @@ function SettingsPage() {
           <div className="w-full rounded-2xl border border-border p-4">
             <div className="mb-2 text-sm font-semibold">Admin packages</div>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" onClick={downloadFirefoxExtension}>Firefox temporary add-on ZIP</Button>
               <Button size="sm" variant="outline" onClick={downloadAmoPackage}>Firefox store upload ZIP</Button>
               <Button size="sm" variant="outline" onClick={downloadExtension}>Chromium ZIP</Button>
             </div>

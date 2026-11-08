@@ -12,12 +12,12 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Upload your datesheet, rate your chapters and get a day-by-day study plan. Plus assignment tracking and a full competitive exam map.",
+          "Upload your datesheet, rate your chapters and get a day-by-day study plan. Plus habit tracking, an engineering exam list and a focus extension.",
       },
       { property: "og:title", content: "StudyPilot: AI study planner for exam season" },
       {
         property: "og:description",
-        content: "Upload your datesheet, rate your chapters and get a day-by-day study plan. Plus assignment tracking and a full competitive exam map.",
+        content: "Upload your datesheet, rate your chapters and get a day-by-day study plan. Plus habit tracking, an engineering exam list and a focus extension.",
       },
       { property: "og:url", content: "https://studypilotf2.lovable.app/" },
       { property: "og:type", content: "website" },
@@ -54,22 +54,15 @@ export const Route = createFileRoute("/")({
 });
 
 const FEATURES = [
-  {
-    title: "Reads your datesheet",
-    body: "Snap a photo of the notice board. StudyPilot pulls out every exam, subject and chapter for you.",
-  },
-  {
-    title: "Plans around your weak spots",
-    body: "Rate each chapter 1–5. The planner spends your hours where they actually move marks.",
-  },
-  {
-    title: "Times every question",
-    body: "Homework mode splits each set question by question, so you know where the minutes went.",
-  },
-  {
-    title: "Maps what's next",
-    body: "270+ competitive exams filtered to your stream and goal, with dates, difficulty and prep tips.",
-  },
+  { tag: "Planner", title: "Reads your datesheet", body: "Snap a photo of the notice board. StudyPilot pulls out every exam, subject and chapter, then checks it against your syllabus so nothing slips." },
+  { tag: "Planner", title: "Plans around weak spots", body: "Rate each chapter 1 to 5. Your hours go where they actually move marks, day by day until the last paper." },
+  { tag: "Exams", title: "Every PCM entrance exam", body: "JEE Main, JEE Advanced, BITSAT, MET, VITEEE, COMEDK and more, with registration links, form windows and exam dates in one list." },
+  { tag: "Habits", title: "Habits with streaks", body: "Track habits you want to build and ones you want to quit. Quick logs, slip counters and a heatmap of every day." },
+  { tag: "Homework", title: "Times every question", body: "Pick a subject, start the set and tap Next after each question. See your average, fastest and slowest at the end." },
+  { tag: "Extension", title: "Nuclear Mode", body: "Start a timed lock and your distraction sites stay shut until it ends. No off switch, no shortcut." },
+  { tag: "Extension", title: "Daily site limits", body: "Give YouTube 30 minutes a day. A floating countdown shows what is left, and the site locks the second it hits zero." },
+  { tag: "Extension", title: "Cleaner Instagram and YouTube", body: "Reels, Explore and Shorts disappear. Stories and messages stay. YouTube asks why you opened it before it plays." },
+  { tag: "Extension", title: "Unlocking takes effort", body: "Removing a limit means typing a long pledge perfectly. One typo and you start over." },
 ];
 
 function Landing() {
@@ -114,20 +107,24 @@ function Landing() {
           <a href="#get-started" className="inline-flex h-12 items-center rounded-full bg-primary px-7 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90">
             Build my plan
           </a>
-          <a href="#extension" className="inline-flex h-12 items-center rounded-full border border-border bg-card/40 px-7 text-sm font-medium backdrop-blur-xl transition-colors hover:bg-accent">
-            See the extension
+          <a href="https://addons.mozilla.org/en-US/firefox/addon/studypilot-focus/" target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full border border-border bg-card/40 px-7 text-sm font-medium backdrop-blur-xl transition-colors hover:bg-accent">
+            Get it for Firefox
           </a>
         </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-6 pb-24">
-        <div className="grid gap-4 sm:grid-cols-6">
-          {FEATURES.map((feature, i) => (
+        <div className="mb-10 max-w-2xl">
+          <p className="section-label">Everything inside</p>
+          <h2 className="mt-4 font-display text-4xl font-semibold tracking-tight">One app for the whole exam season.</h2>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((feature) => (
             <div
               key={feature.title}
-              className={`rounded-3xl border border-border/70 bg-card/50 p-8 backdrop-blur-xl ${i === 0 || i === 3 ? "sm:col-span-4" : "sm:col-span-2"}`}
+              className="rounded-3xl border border-border/70 bg-card/50 p-8 backdrop-blur-xl"
             >
-              <span className="text-xs font-medium text-muted-foreground">0{i + 1}</span>
+              <span className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{feature.tag}</span>
               <h2 className="mt-4 font-display text-xl font-semibold tracking-tight">{feature.title}</h2>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{feature.body}</p>
             </div>

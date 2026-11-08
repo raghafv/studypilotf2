@@ -161,9 +161,10 @@ async function packageExtension(target) {
 
     await mkdir(outputDir, { recursive: true });
 
-    await createArchive(extensionDir, outputPath, folderName);
-
-    console.log(`Created ${outputPath}`);
+    if (target !== "firefox") {
+      await createArchive(extensionDir, outputPath, folderName);
+      console.log(`Created ${outputPath}`);
+    }
 
     if (target === "firefox") {
       const amoPath = join(
