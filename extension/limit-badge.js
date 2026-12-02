@@ -14,6 +14,8 @@
   const PREF_KEY = "badgePrefs";
   let remaining = 0;
   let allowed = 1;
+  let usageDay = null;
+  let syncInFlight = false;
   let host = null;
   let root = null;
   let prefs = { x: null, y: null, collapsed: false };
@@ -179,22 +181,34 @@
   }
 
   async function sync() {
-    let state;
+    if (syncInFlight) return;
+    syncInFlight = true;
     try {
-      state = await chrome.runtime.sendMessage({ type: "limit.tick", host: HOST });
-    } catch {
-      return;
+      let state;
+      try {
+        state = await chrome.runtime.sendMessage({ type: "limit.tick", host: HOST });
+      } catch {
+        return;
+      }
+      if (state?.blocked) {
+        location.replace(chrome.runtime.getURL("blocked.html"));
+        return;
+      }
+      if (!state?.limited) {
+        unmount();
+        return;
+      }
+      // Only a new allowance or study day may increase the displayed time.
+      const newStudyDay = usageDay !== null && state.day !== usageDay;
+      const fresh = !root || state.allowed !== allowed || newStudyDay;
+      remaining = fresh ? state.remaining : Math.min(remaining, state.remaining);
+      allowed = state.allowed;
+      usageDay = state.day ?? usageDay;
+      mount();
+      paint();
+    } finally {
+      syncInFlight = false;
     }
-    if (!state?.limited || state.blocked) {
-      unmount();
-      return;
-    }
-    // Never jump back up mid-day: only a new allowance or a fresh day may raise it.
-    const fresh = !root || state.allowed !== allowed || state.remaining >= state.allowed - 2;
-    remaining = fresh ? state.remaining : Math.min(remaining, state.remaining);
-    allowed = state.allowed;
-    mount();
-    paint();
   }
 
   const ticking = setInterval(() => {

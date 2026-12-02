@@ -274,15 +274,21 @@ async function applyDailyReset() {
 }
 /* ----------------------------------------------------- second-level usage */
 
+let limitWorkQueue = Promise.resolve();
+
+function enqueueLimitWork(work) {
+  const result = limitWorkQueue.then(work, work);
+  limitWorkQueue = result.catch(() => {});
+  return result;
+}
+
 /** Bank the time spent on the currently focused site, to the second. */
-async function accrue() {
+async function accrueUnlocked() {
   const now = Date.now();
   const { activeState = { host: "", since: 0 } } = await chrome.storage.local.get({ activeState: { host: "", since: 0 } });
   if (!activeState.host || !activeState.since) return;
 
-  const seconds = Math.max(0, Math.round((now - activeState.since) / 1000));
-  // Keep timestamp fresh even across SW wake/sleep
-  await chrome.storage.local.set({ activeState: { host: activeState.host, since: now } });
+  const seconds = Math.floor(Math.max(0, now - activeState.since) / 1000);
   if (seconds <= 0) return;
 
   const resetTime = await getResetTime();
@@ -297,45 +303,66 @@ async function accrue() {
   );
   const usage = Object.fromEntries(Object.entries(dailyUsage).filter(([key]) => keep.has(key.slice(0, 10))));
   const key = `${day}:${activeState.host}`;
-  usage[key] = (usage[key] || 0) + seconds;
-  await chrome.storage.local.set({ dailyUsage: usage });
+  usage[key] = (Number(usage[key]) || 0) + seconds;
+  await chrome.storage.local.set({
+    activeState: { host: activeState.host, since: activeState.since + seconds * 1000 },
+    dailyUsage: usage,
+  });
 }
 
-async function refreshActiveTab() {
-  await accrue();
-  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-  const host = hostOf(tab?.url || "");
-  await chrome.storage.local.set({
-    activeState: { host: host || "", since: host ? Date.now() : 0 }
+function accrue() {
+  return enqueueLimitWork(accrueUnlocked);
+}
+
+function refreshActiveTab() {
+  return enqueueLimitWork(async () => {
+    await accrueUnlocked();
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    // A transient empty query must not discard the site being timed.
+    if (!tab) return;
+    const host = hostOf(tab.url || "");
+    await chrome.storage.local.set({
+      activeState: { host: host || "", since: host ? Date.now() : 0 }
+    });
+  });
+}
+
+function pauseActiveTimer() {
+  return enqueueLimitWork(async () => {
+    await accrueUnlocked();
+    await chrome.storage.local.set({ activeState: { host: "", since: 0 } });
   });
 }
 
 /** Called by the on-page countdown every few seconds, the moment the budget
  *  hits zero the site is blocked, without waiting for a one-minute alarm. */
-async function tickForHost(host) {
-  const site = hostOf(`https://${cleanHost(host)}`) || cleanHost(host);
-  if (!site) return { limited: false };
-  // Bank the previous site's time first, then switch the active site.
-  await accrue();
-  const { activeState = { host: "", since: 0 } } = await chrome.storage.local.get({ activeState: { host: "", since: 0 } });
-  if (activeState.host !== site) {
-    await chrome.storage.local.set({ activeState: { host: site, since: Date.now() } });
-  }
-  const snapshot = await limitSnapshot();
-  if (!snapshot.enabled) return { limited: false };
-  const entry = snapshot.limits.find((item) => hostMatches(site, item.host));
-  if (!entry) return { limited: false };
-  if (entry.remaining <= 0) {
-    await syncLimitRules();
-    return { limited: true, blocked: true, host: entry.host };
-  }
-  return {
-    limited: true,
-    blocked: false,
-    host: entry.host,
-    remaining: entry.remaining,
-    allowed: entry.allowed,
-  };
+function tickForHost(host) {
+  return enqueueLimitWork(async () => {
+    const site = hostOf(`https://${cleanHost(host)}`) || cleanHost(host);
+    if (!site) return { limited: false };
+    // Bank the previous site's time first, then switch the active site.
+    await accrueUnlocked();
+    const { activeState = { host: "", since: 0 } } = await chrome.storage.local.get({ activeState: { host: "", since: 0 } });
+    if (activeState.host !== site) {
+      await chrome.storage.local.set({ activeState: { host: site, since: Date.now() } });
+    }
+    const snapshot = await limitSnapshot();
+    if (!snapshot.enabled) return { limited: false };
+    const entry = snapshot.limits.find((item) => hostMatches(site, item.host));
+    if (!entry) return { limited: false };
+    if (entry.remaining <= 0) {
+      await syncLimitRules();
+      return { limited: true, blocked: true, host: entry.host, day: snapshot.day };
+    }
+    return {
+      limited: true,
+      blocked: false,
+      host: entry.host,
+      remaining: entry.remaining,
+      allowed: entry.allowed,
+      day: snapshot.day,
+    };
+  });
 }
 
 /* --------------------------------------------------------- usage reporting */
@@ -528,7 +555,21 @@ chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
     void syncDistractionVisit();
   }
 });
-chrome.windows.onFocusChanged.addListener(() => void refreshActiveTab());
+chrome.windows.onFocusChanged.addListener((windowId) => {
+  if (windowId === chrome.windows.WINDOW_ID_NONE) void pauseActiveTimer();
+  else void refreshActiveTab();
+});
+
+chrome.action.onClicked.addListener(async () => {
+  const url = chrome.runtime.getURL("newtab.html");
+  const [tab] = await chrome.tabs.query({ url });
+  if (tab?.id == null) {
+    await chrome.tabs.create({ url, active: true });
+    return;
+  }
+  await chrome.tabs.update(tab.id, { active: true });
+  if (tab.windowId !== undefined) await chrome.windows.update(tab.windowId, { focused: true });
+});
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "nuclear-end") {
