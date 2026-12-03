@@ -545,6 +545,130 @@ $("#clearNotes").addEventListener("click", () => {
   $("#notesText").value = ""; chrome.storage.local.set({ studypilot_notes: "" });
 });
 
+/* ------------------------------------------------ floating frosted dock: habits & tasks */
+const HABITS_KEY = "studypilot_habits";
+const TASKS_KEY = "studypilot_tasks";
+const dayKey = (d = new Date()) => d.toLocaleDateString("en-CA");
+const yesterdayKey = () => dayKey(new Date(Date.now() - 86_400_000));
+
+const DEFAULT_HABITS = ["Deep Work", "Revision", "Physical"].map((name) => ({ id: name.toLowerCase().replace(/\s+/g, "-"), name, doneToday: false, streak: 0, lastDay: null }));
+
+let dockHabits = [];
+let dockTasks = [];
+
+// A streak only survives if the habit was last done yesterday or today.
+function rolloverHabits(list) {
+  const today = dayKey(), yest = yesterdayKey();
+  return list.map((h) => {
+    if (h.doneToday && h.lastDay === today) return h;
+    const keep = h.lastDay === today || h.lastDay === yest;
+    return { ...h, doneToday: false, streak: keep ? h.streak : 0 };
+  });
+}
+
+const saveHabits = () => chrome.storage.local.set({ [HABITS_KEY]: dockHabits });
+const saveTasks = () => chrome.storage.local.set({ [TASKS_KEY]: dockTasks });
+
+const CHECK_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const X_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+
+function paintDockHabits() {
+  const done = dockHabits.filter((h) => h.doneToday).length;
+  $("#habitDoneCount").textContent = `${done} of ${dockHabits.length} done`;
+  $("#dockHabitList").replaceChildren(...dockHabits.map((h) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button"; b.className = `dock-habit${h.doneToday ? " done" : ""}`;
+    b.setAttribute("aria-pressed", String(h.doneToday));
+    const dot = document.createElement("span"); dot.className = "hdot"; dot.innerHTML = CHECK_SVG;
+    const name = document.createElement("span"); name.className = "hname"; name.textContent = h.name;
+    const st = document.createElement("span"); st.className = "streak"; st.textContent = `${h.streak} day streak`;
+    b.append(dot, name, st);
+    b.addEventListener("click", () => {
+      h.doneToday = !h.doneToday;
+      h.lastDay = dayKey();
+      h.streak = h.doneToday ? h.streak + 1 : Math.max(0, h.streak - 1);
+      if (h.doneToday) chime();
+      saveHabits(); paintDockHabits();
+    });
+    li.append(b); return li;
+  }));
+}
+
+function paintDockTasks() {
+  const open = dockTasks.filter((t) => !t.done).length;
+  $("#taskOpenCount").textContent = open ? `${open} open` : "all clear";
+  $("#dockTaskEmpty").classList.toggle("hidden", dockTasks.length > 0);
+  $("#dockTaskList").replaceChildren(...dockTasks.map((t) => {
+    const li = document.createElement("li");
+    li.className = `dock-task${t.done ? " done" : ""}`;
+    const dot = document.createElement("button");
+    dot.type = "button"; dot.className = "tdot"; dot.innerHTML = CHECK_SVG;
+    dot.setAttribute("aria-label", t.done ? "Mark as not done" : "Mark as done");
+    dot.addEventListener("click", () => { t.done = !t.done; saveTasks(); paintDockTasks(); });
+    const name = document.createElement("span"); name.className = "tname"; name.textContent = t.title; name.title = t.title;
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "tdel"; del.innerHTML = X_SVG; del.setAttribute("aria-label", "Delete task");
+    del.addEventListener("click", () => { dockTasks = dockTasks.filter((x) => x !== t); saveTasks(); paintDockTasks(); });
+    li.append(dot, name, del); return li;
+  }));
+}
+
+$("#dockTaskForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const input = $("#dockTaskInput");
+  const title = input.value.trim();
+  if (!title) return;
+  dockTasks.push({ id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, title, done: false });
+  input.value = "";
+  saveTasks(); paintDockTasks();
+});
+
+const dockPops = { habits: { pop: $("#habitsPop"), btn: $("#dockHabits") }, tasks: { pop: $("#tasksPop"), btn: $("#dockTasks") } };
+let openDock = null;
+
+function setDockOpen(which) {
+  openDock = which;
+  for (const [key, { pop, btn }] of Object.entries(dockPops)) {
+    const on = key === which;
+    pop.classList.toggle("open", on);
+    pop.classList.toggle("hidden-pop", which !== null && !on);
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-expanded", String(on));
+  }
+}
+
+for (const [key, { btn }] of Object.entries(dockPops)) {
+  btn.addEventListener("click", () => setDockOpen(openDock === key ? null : key));
+}
+
+document.addEventListener("pointerdown", (e) => {
+  if (!openDock) return;
+  if (e.target.closest(".dock-pop") || e.target.closest(".dock")) return;
+  setDockOpen(null);
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && openDock) { setDockOpen(null); e.stopPropagation(); }
+}, true);
+
+chrome.storage.local.get({ [HABITS_KEY]: DEFAULT_HABITS, [TASKS_KEY]: [] }).then((saved) => {
+  dockHabits = rolloverHabits(Array.isArray(saved[HABITS_KEY]) ? saved[HABITS_KEY] : DEFAULT_HABITS);
+  dockTasks = Array.isArray(saved[TASKS_KEY]) ? saved[TASKS_KEY] : [];
+  saveHabits();
+  paintDockHabits(); paintDockTasks();
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  if (changes[HABITS_KEY] && Array.isArray(changes[HABITS_KEY].newValue)) {
+    dockHabits = changes[HABITS_KEY].newValue; paintDockHabits();
+  }
+  if (changes[TASKS_KEY] && Array.isArray(changes[TASKS_KEY].newValue)) {
+    dockTasks = changes[TASKS_KEY].newValue; paintDockTasks();
+  }
+});
+
 /* ------------------------------------------------ quote */
 const QUOTES = [["The secret of getting ahead is getting started.", "Mark Twain"], ["Discipline is choosing what you want most over what you want now.", "Abraham Lincoln"], ["Small daily improvements are the key to staggering long-term results.", "Unknown"], ["It always seems impossible until it's done.", "Nelson Mandela"], ["Focus on being productive instead of busy.", "Tim Ferriss"]];
 { const q = QUOTES[new Date().getDate() % QUOTES.length]; $("#quote").textContent = `“${q[0]}”`; $("#quoteBy").textContent = q[1]; }

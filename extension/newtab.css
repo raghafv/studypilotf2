@@ -146,3 +146,47 @@ html,body,button,input,textarea,.pill{font-family:"Manrope",-apple-system,BlinkM
 @media (max-height:700px){.clock{font-size:100px}}
 @media (max-height:620px){.clock{font-size:84px}.mainfocus{margin-top:14px}}
 @media (max-width:560px){.clock{font-size:76px}}
+
+/* ---- floating frosted dock (habits & tasks) ---- */
+.dock{position:fixed;right:24px;bottom:76px;z-index:6;display:flex;gap:8px}
+.dock-pill{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 16px;border-radius:999px;font-family:"Manrope",-apple-system,"SF Pro Text",system-ui,sans-serif;font-weight:600;font-size:13.5px;color:#F4F4F5;background:rgba(22,23,26,.75);border:1px solid rgba(255,255,255,.08);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:inset 0 1px 0 0 rgba(255,255,255,.12),0 24px 48px -12px rgba(0,0,0,.75);transition:background .14s ease-out,transform .14s ease-out,box-shadow .14s ease-out}
+.dock-pill:hover{background:rgba(44,45,50,.82)}
+.dock-pill:active{transform:scale(.98)}
+.dock-pill:focus-visible{outline:2px solid rgba(244,244,245,.6);outline-offset:2px}
+.dock-pill.on{background:rgba(244,244,245,.92);color:#111214}
+.dock-pill svg{opacity:.75}
+.dock-pop{position:fixed;right:24px;bottom:128px;z-index:6;width:324px;max-height:min(420px,calc(100vh - 160px));overflow-y:auto;border-radius:20px;padding:14px;background:rgba(22,23,26,.75);border:1px solid rgba(255,255,255,.08);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);box-shadow:inset 0 1px 0 0 rgba(255,255,255,.12),0 24px 48px -12px rgba(0,0,0,.75);opacity:0;transform:translateY(8px) scale(.98);pointer-events:none;transition:opacity .14s ease-out,transform .14s ease-out}
+.dock-pop.open{opacity:1;transform:none;pointer-events:auto}
+.dock-pop.hidden-pop{display:none}
+.dock-head{display:flex;justify-content:space-between;align-items:baseline;padding:2px 2px 10px}
+.dock-head strong{font-family:"Sora",-apple-system,"SF Pro Display",system-ui,sans-serif;font-size:16px;font-weight:600;letter-spacing:-.02em}
+.dock-count{font-size:12px;font-weight:600;color:#8E8E93;font-variant-numeric:tabular-nums}
+.habit-list{gap:4px}
+.dock-habit{width:100%;display:flex;align-items:center;gap:12px;padding:9px 8px;border-radius:14px;text-align:left;transition:background .14s ease-out,transform .14s ease-out}
+.dock-habit:hover{background:rgba(255,255,255,.06)}
+.dock-habit:active{transform:scale(.98)}
+.hdot{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);display:grid;place-items:center;transition:background .14s ease-out,border-color .14s ease-out}
+.hdot svg{opacity:0;transform:scale(.5);transition:opacity .14s ease-out,transform .14s ease-out}
+.dock-habit.done .hdot{background:#F4F4F5;border-color:#F4F4F5;color:#111214}
+.dock-habit.done .hdot svg{opacity:1;transform:scale(1)}
+.dock-habit.done .hname{text-decoration:line-through;color:#8E8E93}
+.hname{flex:1;font-size:14px;font-weight:500}
+.streak{font-size:12px;color:#8E8E93;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.task-list{gap:2px}
+#dockTaskForm{margin-bottom:6px}
+#dockTaskInput{width:100%;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.08);outline:none;font-size:14px;transition:border-color .14s ease-out,background .14s ease-out}
+#dockTaskInput:focus{border-color:rgba(255,255,255,.24);background:rgba(0,0,0,.3)}
+#dockTaskInput::placeholder{color:#8E8E93}
+.dock-task{display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;transition:background .14s ease-out}
+.dock-task:hover{background:rgba(255,255,255,.06)}
+.tdot{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(255,255,255,.4);display:grid;place-items:center;transition:background .14s ease-out,border-color .14s ease-out,transform .14s ease-out}
+.tdot:hover{border-color:rgba(255,255,255,.7)}
+.tdot svg{opacity:0;transform:scale(.5);transition:opacity .14s ease-out,transform .14s ease-out}
+.dock-task.done .tdot{background:#F4F4F5;border-color:#F4F4F5;color:#111214}
+.dock-task.done .tdot svg{opacity:1;transform:scale(1)}
+.tname{flex:1;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .14s ease-out}
+.dock-task.done .tname{text-decoration:line-through;color:#8E8E93}
+.tdel{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#8E8E93;opacity:0;transition:opacity .14s ease-out,background .14s ease-out,color .14s ease-out}
+.dock-task:hover .tdel,.tdel:focus-visible{opacity:1}
+.tdel:hover{background:rgba(255,255,255,.08);color:#F4F4F5}
+.dock-empty{margin:6px 2px 2px;font-size:13px;color:#8E8E93}

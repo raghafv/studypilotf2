@@ -81,6 +81,21 @@
     <small id="notesSaved" class="sub">Saved on this device</small>
   </aside>
 
+  <section id="habitsPop" class="dock-pop" aria-label="Daily habits">
+    <header class="dock-head"><strong>Daily Habits</strong><span id="habitDoneCount" class="dock-count"></span></header>
+    <ul id="dockHabitList" class="habit-list"></ul>
+  </section>
+  <section id="tasksPop" class="dock-pop" aria-label="Tasks">
+    <header class="dock-head"><strong>Tasks</strong><span id="taskOpenCount" class="dock-count"></span></header>
+    <form id="dockTaskForm"><input id="dockTaskInput" placeholder="Add a task" maxlength="120" autocomplete="off" aria-label="Add a task" /></form>
+    <ul id="dockTaskList" class="task-list"></ul>
+    <p id="dockTaskEmpty" class="dock-empty hidden">No tasks yet. Add one above.</p>
+  </section>
+  <div id="dock" class="dock">
+    <button id="dockHabits" class="dock-pill" type="button" aria-expanded="false" aria-controls="habitsPop"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v5h-5"/><path d="m9 12 2 2 4-4"/></svg>Habits</button>
+    <button id="dockTasks" class="dock-pill" type="button" aria-expanded="false" aria-controls="tasksPop"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg>Tasks</button>
+  </div>
+
   <div id="scrim" class="scrim hidden"></div>
   <aside id="drawer" class="drawer glass">
     <div class="row"><strong class="dtitle">Today</strong><button id="closeDrawer" class="icon" type="button" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
