@@ -23,11 +23,21 @@
     <div id="clock" class="clock">--:--</div>
     <h1 id="greeting" class="greeting">Hello.</h1>
     <p id="date" class="date"></p>
+    <div id="mfShow" class="mf-show hidden"><button id="mfCheck" class="mf-check" type="button" aria-label="Done"></button><span id="mfText"></span><button id="mfClear" class="mf-x" type="button" aria-label="Clear"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 
     <div class="mainfocus">
-      <p class="mf-q" id="mfLabel">What's your goal for today?</p>
-      <form id="mfForm"><input id="mfInput" maxlength="80" autocomplete="off" /></form>
-      <div id="mfShow" class="mf-show hidden"><button id="mfCheck" class="mf-check" type="button" aria-label="Done"></button><span id="mfText"></span><button id="mfClear" class="mf-x" type="button" aria-label="Clear"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div id="focusTabs" class="focus-tabs" role="group" aria-label="Focus bar mode">
+        <button type="button" class="ft on" data-focus-mode="goal" aria-pressed="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>Goal</button>
+        <button type="button" class="ft" data-focus-mode="search" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</button>
+        <button type="button" class="ft" data-focus-mode="calendar" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendar</button>
+      </div>
+      <form id="mfForm" class="focus-form"><input id="mfInput" maxlength="80" autocomplete="off" /></form>
+      <div id="engineRow" class="engine-row hidden" role="group" aria-label="Search engine">
+        <button type="button" data-engine="google" aria-pressed="false">Google</button>
+        <button type="button" data-engine="brave" aria-pressed="true" class="on">Brave</button>
+        <button type="button" data-engine="duckduckgo" aria-pressed="false">DuckDuckGo</button>
+      </div>
+      <section id="agenda" class="agenda hidden" aria-label="Today's agenda"><ul id="agendaList"></ul></section>
     </div>
 
     <div class="launch">

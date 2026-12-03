@@ -56,6 +56,8 @@ function paint(d) {
   $("#ringFill").style.strokeDashoffset = String(326.7 * (1 - Math.min(1, d.studied / d.goal)));
   paintHabits(d.habits || []);
   paintTasks(d.tasks || []);
+  agendaSource = { tasks: d.tasks || [], exam: d.exam || null };
+  if (!$("#agenda").classList.contains("hidden")) paintAgenda();
 }
 
 async function uidOf() { const { authSession: s } = await chrome.storage.local.get("authSession"); return s?.user?.id || null; }
@@ -82,6 +84,7 @@ function editName(nm, d) {
 }
 
 let taskList = [];
+let agendaSource = { tasks: [], exam: null };
 function paintTasks(tasks) {
   taskList = tasks;
   const list = $("#tasks");
@@ -299,26 +302,131 @@ function setWallpaper(idx, instant = false) {
 $("#nextBg")?.addEventListener("click", () => setWallpaper(currentWp + 1));
 setWallpaper(Math.floor(Math.random() * wallpapers.length), true);
 
-/* ------------------------------------------------ daily goal (saved per day) */
+/* ------------------------------------------------ tri-mode focus bar (Goal / Search / Calendar) */
+const GOAL_KEY = "studypilot_daily_goal";
+const MODE_KEY = "studypilot_focus_mode";
+const ENGINE_KEY = "studypilot_search_engine";
+const SEARCH_ENGINES = {
+  brave: "https://search.brave.com/search?q=",
+  google: "https://www.google.com/search?q=",
+  duckduckgo: "https://duckduckgo.com/?q=",
+};
+const FOCUS_PLACEHOLDERS = {
+  goal: "What's your goal for today?",
+  search: "Search the web",
+  calendar: "Filter today's agenda",
+};
 const todayKey = () => new Date().toLocaleDateString("en-CA");
-async function paintFocus() {
-  const { mainFocus } = await chrome.storage.local.get("mainFocus");
-  const f = mainFocus && mainFocus.day === todayKey() ? mainFocus : null;
-  $("#mfForm").classList.toggle("hidden", Boolean(f));
-  $("#mfShow").classList.toggle("hidden", !f);
-  $("#mfLabel").textContent = f ? "Today's goal" : "What's your goal for today?";
-  if (f) { $("#mfText").textContent = f.text; $("#mfShow").classList.toggle("done", Boolean(f.done)); $("#mfCheck").textContent = f.done ? "✓" : ""; }
+let focusMode = "goal";
+let searchEngine = "brave";
+let todayGoal = null;
+
+const visibleGoal = () => (todayGoal && todayGoal.day === todayKey() ? todayGoal : null);
+
+function paintGoal() {
+  const goal = visibleGoal();
+  $("#mfShow").classList.toggle("hidden", !goal);
+  if (!goal) return;
+  $("#mfText").textContent = goal.text;
+  $("#mfShow").classList.toggle("done", Boolean(goal.done));
+  $("#mfCheck").textContent = goal.done ? "✓" : "";
 }
+
+function paintAgenda() {
+  const query = $("#mfInput").value.trim().toLowerCase();
+  const items = [
+    ...(agendaSource.exam ? [{ title: agendaSource.exam.name, meta: `${agendaSource.exam.days}d` }] : []),
+    ...agendaSource.tasks.map((t) => ({ title: t.title, meta: t.meta || "" })),
+  ];
+  const rows = items.filter((item) => item.title.toLowerCase().includes(query)).map((item) => {
+    const li = document.createElement("li");
+    const title = document.createElement("span"); title.textContent = item.title;
+    const meta = document.createElement("small"); meta.textContent = item.meta;
+    li.append(title, meta); return li;
+  });
+  if (!rows.length) {
+    const empty = document.createElement("li"); empty.className = "agenda-empty";
+    empty.textContent = items.length ? "No matches." : "Nothing due. You're clear.";
+    rows.push(empty);
+  }
+  $("#agendaList").replaceChildren(...rows);
+}
+
+function paintFocusBar() {
+  $("#mfForm").classList.toggle("hidden", focusMode === "goal" && Boolean(visibleGoal()));
+  $("#mfInput").placeholder = FOCUS_PLACEHOLDERS[focusMode];
+  $("#mfInput").setAttribute("aria-label", FOCUS_PLACEHOLDERS[focusMode]);
+  document.querySelectorAll("[data-focus-mode]").forEach((b) => {
+    const on = b.dataset.focusMode === focusMode;
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+  });
+  $("#engineRow").classList.toggle("hidden", focusMode !== "search");
+  $("#agenda").classList.toggle("hidden", focusMode !== "calendar");
+  if (focusMode === "calendar") paintAgenda();
+  paintGoal();
+}
+
+function paintEngines() {
+  document.querySelectorAll("[data-engine]").forEach((b) => {
+    const on = b.dataset.engine === searchEngine;
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+  });
+}
+
+$("#focusTabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-focus-mode]"); if (!b) return;
+  focusMode = b.dataset.focusMode;
+  $("#mfInput").value = "";
+  chrome.storage.local.set({ [MODE_KEY]: focusMode });
+  paintFocusBar();
+});
+
+$("#engineRow").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-engine]"); if (!b) return;
+  searchEngine = b.dataset.engine;
+  chrome.storage.local.set({ [ENGINE_KEY]: searchEngine });
+  paintEngines();
+});
+
+// Enter may confirm an IME composition; Safari reports that Enter as keyCode 229.
+$("#mfInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.isComposing || e.keyCode === 229)) e.preventDefault();
+});
+$("#mfInput").addEventListener("input", () => { if (focusMode === "calendar") paintAgenda(); });
+
 $("#mfForm").addEventListener("submit", async (e) => {
-  e.preventDefault(); const text = $("#mfInput").value.trim(); if (!text) return;
-  await chrome.storage.local.set({ mainFocus: { day: todayKey(), text, done: false } }); $("#mfInput").value = ""; void paintFocus();
+  e.preventDefault();
+  const value = $("#mfInput").value.trim();
+  if (!value) return;
+  if (focusMode === "search") { location.href = `${SEARCH_ENGINES[searchEngine]}${encodeURIComponent(value)}`; return; }
+  if (focusMode !== "goal") return;
+  todayGoal = { day: todayKey(), text: value, done: false };
+  await chrome.storage.local.set({ [GOAL_KEY]: todayGoal });
+  $("#mfInput").value = "";
+  paintFocusBar();
 });
+
 $("#mfCheck").addEventListener("click", async () => {
-  const { mainFocus } = await chrome.storage.local.get("mainFocus"); if (!mainFocus) return;
-  mainFocus.done = !mainFocus.done; await chrome.storage.local.set({ mainFocus }); if (mainFocus.done) chime(); void paintFocus();
+  if (!visibleGoal()) return;
+  todayGoal.done = !todayGoal.done;
+  await chrome.storage.local.set({ [GOAL_KEY]: todayGoal });
+  if (todayGoal.done) chime();
+  paintGoal();
 });
-$("#mfClear").addEventListener("click", async () => { await chrome.storage.local.remove("mainFocus"); void paintFocus(); });
-void paintFocus();
+
+$("#mfClear").addEventListener("click", async () => {
+  todayGoal = null;
+  await chrome.storage.local.remove(GOAL_KEY);
+  paintFocusBar();
+});
+
+chrome.storage.local.get({ [GOAL_KEY]: null, [MODE_KEY]: "goal", [ENGINE_KEY]: "brave" }).then((saved) => {
+  todayGoal = saved[GOAL_KEY];
+  focusMode = Object.hasOwn(FOCUS_PLACEHOLDERS, saved[MODE_KEY]) ? saved[MODE_KEY] : "goal";
+  searchEngine = Object.hasOwn(SEARCH_ENGINES, saved[ENGINE_KEY]) ? saved[ENGINE_KEY] : "brave";
+  paintFocusBar();
+  paintEngines();
+});
 
 /* ------------------------------------------------ mode switcher */
 $("#modeSeg").addEventListener("click", (e) => {
