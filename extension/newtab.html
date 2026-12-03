@@ -15,6 +15,7 @@
     <div class="top-right">
       <button id="nextBg" class="icon" type="button" aria-label="Next background"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
       <button id="openDrawer" class="pill" type="button">Dashboard</button>
+      <button id="openSettings" class="icon" type="button" aria-label="Settings" title="Settings ( , )"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
     </div>
   </header>
 
@@ -110,6 +111,74 @@
       <div class="link-grid"><a data-path="/dashboard">Dashboard</a><a data-path="/planner">Planner</a><a data-path="/track">Track</a><a data-path="/habits">Habits</a><a data-path="/competitions">Exams</a><a data-path="/extension">Extension</a></div></section>
     <p id="note" class="sub"></p>
   </aside>
+
+  <div id="settingsLayer" class="settings-layer hidden">
+    <div id="settingsScrim" class="settings-scrim"></div>
+    <section id="settings" class="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <header class="settings-head">
+        <h2 id="settingsTitle">Settings</h2>
+        <button id="closeSettings" class="settings-close" type="button" aria-label="Close settings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </header>
+      <div class="settings-body">
+        <nav class="settings-nav" aria-label="Settings sections">
+          <button type="button" class="on" data-settings-tab="limits" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Distraction Limits</button>
+          <button type="button" data-settings-tab="browsing" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/></svg>Clean Browsing</button>
+          <button type="button" data-settings-tab="display" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Search &amp; Display</button>
+          <button type="button" data-settings-tab="account" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>Account &amp; Sync</button>
+        </nav>
+        <div class="settings-panels">
+          <section class="settings-panel" data-settings-panel="limits" aria-labelledby="panelLimitsTitle">
+            <h3 id="panelLimitsTitle">Distraction Limits</h3>
+            <p class="settings-lede">Daily caps for sites that pull you away from studying. Lowering a limit saves right away. Raising or removing one needs the confirmation phrase.</p>
+            <form id="limitForm" class="limit-form">
+              <label class="sr-only" for="limitDomain">Website to limit</label>
+              <input id="limitDomain" class="settings-input" placeholder="youtube.com" autocomplete="off" spellcheck="false" maxlength="120" />
+              <button class="settings-btn" type="submit">Add site</button>
+            </form>
+            <p id="limitError" class="settings-error" aria-live="polite"></p>
+            <ul id="limitList" class="limit-list"></ul>
+          </section>
+          <section class="settings-panel" data-settings-panel="browsing" hidden aria-labelledby="panelBrowsingTitle">
+            <h3 id="panelBrowsingTitle">Clean Browsing</h3>
+            <p class="settings-lede">Hide the feeds and detours that eat study time.</p>
+            <div class="setting-list">
+              <label class="setting-row"><span class="setting-text"><strong>Block YouTube Shorts</strong><small>Hides the Shorts feed and Shorts player pages.</small></span><input class="switch" type="checkbox" data-clean="youtubeShorts" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Hide YouTube recommendations and comments</strong><small>Removes home feed suggestions, the sidebar, and comment threads.</small></span><input class="switch" type="checkbox" data-clean="youtubeRecommendations" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Block Instagram Explore and Reels</strong><small>Hides the Explore grid and the Reels tab.</small></span><input class="switch" type="checkbox" data-clean="instagramExplore" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Strict Reddit mode</strong><small>Hides the home feed and popular posts.</small></span><input class="switch" type="checkbox" data-clean="redditStrict" /></label>
+            </div>
+          </section>
+          <section class="settings-panel" data-settings-panel="display" hidden aria-labelledby="panelDisplayTitle">
+            <h3 id="panelDisplayTitle">Search &amp; Display</h3>
+            <p class="settings-lede">How search and the home screen behave. The engine here is the same one the focus bar uses.</p>
+            <div class="setting-block">
+              <span class="eyebrow">Default search engine</span>
+              <div id="settingsEngines" class="segment" role="group" aria-label="Default search engine">
+                <button type="button" data-settings-engine="google" aria-pressed="false">Google</button>
+                <button type="button" data-settings-engine="brave" aria-pressed="true">Brave</button>
+                <button type="button" data-settings-engine="duckduckgo" aria-pressed="false">DuckDuckGo</button>
+              </div>
+            </div>
+            <div class="setting-list">
+              <label class="setting-row"><span class="setting-text"><strong>Wallpaper auto-rotation (every 25s)</strong><small>Changes the background on a timer.</small></span><input id="wallpaperAuto" class="switch" type="checkbox" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>24-hour clock format</strong><small>Shows 14:05 instead of 2:05 PM.</small></span><input id="clock24h" class="switch" type="checkbox" /></label>
+            </div>
+          </section>
+          <section class="settings-panel" data-settings-panel="account" hidden aria-labelledby="panelAccountTitle">
+            <h3 id="panelAccountTitle">Account &amp; Sync</h3>
+            <p class="settings-lede">Your StudyPilot account on this browser.</p>
+            <dl class="account-list">
+              <div><dt>Status</dt><dd id="accountStatus">Checking</dd></div>
+              <div><dt>Email</dt><dd id="accountEmail">None</dd></div>
+              <div><dt>Name</dt><dd id="accountName">Not set</dd></div>
+              <div><dt>Last synced</dt><dd id="accountSynced">Never</dd></div>
+            </dl>
+            <button id="signOut" class="settings-btn" type="button">Sign Out</button>
+          </section>
+        </div>
+      </div>
+    </section>
+  </div>
 
   <script src="config.js"></script>
   <script src="newtab.js"></script>

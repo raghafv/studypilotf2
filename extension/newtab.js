@@ -1,9 +1,10 @@
 const CFG = globalThis.STUDYPILOT_CONFIG;
 const $ = (s) => document.querySelector(s);
 
+let use24h = false;
 function tick() {
   const now = new Date();
-  $("#clock").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  $("#clock").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: !use24h });
   $("#date").textContent = now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 }
 tick();
@@ -179,6 +180,7 @@ async function load() {
       habits: (habits || []).map((h) => ({ ...h, ...habitStats(h.id, logs || [], day) })),
       tasks: (tasks || []).map((t) => ({ id: t.id, title: t.title, meta: t.due_date ? new Date(`${t.due_date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : t.subject })),
     };
+    data.syncedAt = new Date().toISOString();
     paint(data);
     await chrome.storage.local.set({ newtabCache: data });
   } catch {
@@ -284,12 +286,13 @@ chrome.storage.local.get({ studypilot_notes: "" }).then(({ studypilot_notes }) =
 const wallpapers = ["1.jpg", "2.jpg", "3.jpg", "4.jpg"];
 const wallpaperCredits = ["Dolomites, Italy", "Mount Rainier, Washington", "Swiss Alps, Switzerland", "Lake Bled, Slovenia"];
 const wallpaperLayers = [$("#bgA"), $("#bgB")];
-let currentWp = 0, activeWpLayer = 0, wpTimer = 0, wpRequest = 0;
+let currentWp = 0, activeWpLayer = 0, wpTimer = 0, wpRequest = 0, wpAuto = true;
+const WALLPAPER_INTERVAL_MS = 25_000;
 
 function scheduleWallpaper() {
   clearTimeout(wpTimer);
-  if (document.visibilityState !== "visible") return;
-  wpTimer = setTimeout(() => setWallpaper(currentWp + 1), 25_000);
+  if (!wpAuto || document.visibilityState !== "visible") return;
+  wpTimer = setTimeout(() => setWallpaper(currentWp + 1), WALLPAPER_INTERVAL_MS);
 }
 
 function paintPhotoCredit() {
@@ -700,6 +703,246 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes[TASKS_KEY] && Array.isArray(changes[TASKS_KEY].newValue)) {
     dockTasks = changes[TASKS_KEY].newValue; paintDockTasks();
   }
+});
+
+/* ------------------------------------------------ settings window */
+const SETTINGS_PHRASE = "I choose to be distracted";
+const LIMIT_KEY = "settingsDistractionLimits";
+const CLEAN_KEY = "settingsCleanBrowsing";
+const WALLPAPER_AUTO_KEY = "settingsWallpaperAutoRotate";
+const CLOCK_24H_KEY = "settingsClock24h";
+const CLEAN_DEFAULTS = { youtubeShorts: false, youtubeRecommendations: false, instagramExplore: false, redditStrict: false };
+const DEFAULT_LIMIT_MINUTES = 30;
+const LIMIT_STEP = { min: 15, max: 60, step: 15 };
+const settingsLayer = $("#settingsLayer");
+
+let distractionLimits = [];
+let cleanBrowsing = { ...CLEAN_DEFAULTS };
+let pendingChange = null; // { domain, kind: "remove" | "raise", minutes } waiting for the confirmation phrase
+let settingsReturnFocus = null;
+
+const isTypingTarget = (el) => el instanceof HTMLElement && (el.isContentEditable || el.matches("input, textarea, select"));
+const saveLimits = () => chrome.storage.local.set({ [LIMIT_KEY]: distractionLimits });
+
+function paintSettings() {
+  renderLimits();
+  paintCleanBrowsing();
+  paintSearchDisplay();
+  void paintAccount();
+}
+
+function openSettings() {
+  if (!settingsLayer.classList.contains("hidden")) return;
+  settingsReturnFocus = document.activeElement;
+  paintSettings();
+  settingsLayer.classList.remove("hidden");
+  $('[data-settings-tab][aria-pressed="true"]').focus();
+}
+
+function closeSettings() {
+  if (settingsLayer.classList.contains("hidden")) return;
+  settingsLayer.classList.add("hidden");
+  pendingChange = null;
+  settingsReturnFocus?.focus?.();
+}
+
+function showSettingsTab(name) {
+  document.querySelectorAll("[data-settings-tab]").forEach((tab) => {
+    const on = tab.dataset.settingsTab === name;
+    tab.classList.toggle("on", on);
+    tab.setAttribute("aria-pressed", String(on));
+  });
+  document.querySelectorAll("[data-settings-panel]").forEach((panel) => { panel.hidden = panel.dataset.settingsPanel !== name; });
+}
+
+function normalizeDomain(raw) {
+  const host = raw.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0];
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) ? host : "";
+}
+
+function renderLimits() {
+  const list = $("#limitList");
+  if (!distractionLimits.length) {
+    const empty = document.createElement("li");
+    empty.className = "limit-empty"; empty.textContent = "No sites limited yet.";
+    list.replaceChildren(empty);
+    return;
+  }
+  list.replaceChildren(...distractionLimits.map(limitRow));
+  list.querySelector(".unlock input")?.focus();
+}
+
+function limitRow(item) {
+  const pending = pendingChange?.domain === item.domain ? pendingChange : null;
+  const minutes = pending?.kind === "raise" ? pending.minutes : item.minutes;
+
+  const li = document.createElement("li"); li.className = "limit-row";
+  const head = document.createElement("div"); head.className = "limit-head";
+  const domain = document.createElement("span"); domain.className = "limit-domain"; domain.textContent = item.domain;
+  const value = document.createElement("span"); value.className = "limit-value"; value.textContent = `${minutes}m`;
+  const remove = document.createElement("button");
+  remove.type = "button"; remove.className = "limit-remove"; remove.textContent = "Remove";
+  remove.addEventListener("click", () => requestUnlock(item.domain, "remove", item.minutes));
+  head.append(domain, value, remove);
+
+  const slider = document.createElement("input");
+  slider.type = "range"; slider.className = "limit-slider";
+  slider.min = String(LIMIT_STEP.min); slider.max = String(LIMIT_STEP.max); slider.step = String(LIMIT_STEP.step);
+  slider.value = String(minutes);
+  slider.setAttribute("aria-label", `Daily limit for ${item.domain}, in minutes`);
+  slider.addEventListener("input", () => { value.textContent = `${slider.value}m`; });
+  slider.addEventListener("change", () => onLimitChange(item, Number(slider.value)));
+
+  li.append(head, slider);
+  if (pending) li.append(unlockForm(pending));
+  return li;
+}
+
+// Lowering a limit is free. Raising it needs the confirmation phrase.
+function onLimitChange(item, minutes) {
+  if (minutes <= item.minutes) {
+    item.minutes = minutes;
+    if (pendingChange?.domain === item.domain) pendingChange = null;
+    void saveLimits();
+    renderLimits();
+    return;
+  }
+  requestUnlock(item.domain, "raise", minutes);
+}
+
+function requestUnlock(domain, kind, minutes) {
+  pendingChange = { domain, kind, minutes };
+  renderLimits();
+}
+
+function unlockForm(pending) {
+  const form = document.createElement("form"); form.className = "unlock";
+
+  const hint = document.createElement("p");
+  const action = pending.kind === "remove" ? "remove this limit" : `raise this limit to ${pending.minutes}m`;
+  const phrase = document.createElement("strong"); phrase.textContent = `"${SETTINGS_PHRASE}"`;
+  hint.append("Type ", phrase, ` exactly to ${action}.`);
+
+  const input = document.createElement("input");
+  input.className = "settings-input"; input.type = "text";
+  input.autocomplete = "off"; input.spellcheck = false;
+  input.placeholder = "Type the phrase here";
+  input.setAttribute("aria-label", "Confirmation phrase");
+
+  const actions = document.createElement("div"); actions.className = "unlock-actions";
+  const cancel = document.createElement("button");
+  cancel.type = "button"; cancel.className = "settings-btn"; cancel.textContent = "Cancel";
+  const confirm = document.createElement("button");
+  confirm.type = "submit"; confirm.className = "settings-btn primary"; confirm.textContent = "Unlock"; confirm.disabled = true;
+
+  // Pasting is blocked so the phrase has to be typed out in full.
+  input.addEventListener("paste", (e) => e.preventDefault());
+  input.addEventListener("input", () => { confirm.disabled = input.value !== SETTINGS_PHRASE; });
+  cancel.addEventListener("click", () => { pendingChange = null; renderLimits(); });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (input.value === SETTINGS_PHRASE) applyPendingChange(pending);
+  });
+
+  actions.append(cancel, confirm);
+  form.append(hint, input, actions);
+  return form;
+}
+
+function applyPendingChange(pending) {
+  const item = distractionLimits.find((limit) => limit.domain === pending.domain);
+  if (!item) return;
+  if (pending.kind === "remove") distractionLimits = distractionLimits.filter((limit) => limit !== item);
+  else item.minutes = pending.minutes;
+  pendingChange = null;
+  void saveLimits();
+  renderLimits();
+}
+
+$("#limitForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = $("#limitDomain");
+  const error = $("#limitError");
+  const domain = normalizeDomain(input.value);
+  if (!domain) { error.textContent = "Enter a website like youtube.com."; return; }
+  if (distractionLimits.some((limit) => limit.domain === domain)) { error.textContent = `${domain} already has a limit.`; return; }
+  distractionLimits = [...distractionLimits, { domain, minutes: DEFAULT_LIMIT_MINUTES }];
+  input.value = ""; error.textContent = "";
+  await saveLimits();
+  renderLimits();
+});
+
+function paintCleanBrowsing() {
+  document.querySelectorAll("[data-clean]").forEach((input) => { input.checked = cleanBrowsing[input.dataset.clean] === true; });
+}
+document.querySelectorAll("[data-clean]").forEach((input) => {
+  input.addEventListener("change", () => {
+    cleanBrowsing = { ...cleanBrowsing, [input.dataset.clean]: input.checked };
+    void chrome.storage.local.set({ [CLEAN_KEY]: cleanBrowsing });
+  });
+});
+
+function paintSearchDisplay() {
+  document.querySelectorAll("[data-settings-engine]").forEach((b) => {
+    const on = b.dataset.settingsEngine === searchEngine;
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+  });
+  $("#wallpaperAuto").checked = wpAuto;
+  $("#clock24h").checked = use24h;
+}
+$("#settingsEngines").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-settings-engine]"); if (!b) return;
+  searchEngine = b.dataset.settingsEngine;
+  void chrome.storage.local.set({ [ENGINE_KEY]: searchEngine });
+  paintEngines(); paintSearchDisplay();
+});
+$("#wallpaperAuto").addEventListener("change", (e) => {
+  wpAuto = e.target.checked;
+  void chrome.storage.local.set({ [WALLPAPER_AUTO_KEY]: wpAuto });
+  scheduleWallpaper();
+});
+$("#clock24h").addEventListener("change", (e) => {
+  use24h = e.target.checked;
+  void chrome.storage.local.set({ [CLOCK_24H_KEY]: use24h });
+  tick();
+});
+
+async function paintAccount() {
+  const { authSession, newtabCache } = await chrome.storage.local.get(["authSession", "newtabCache"]);
+  const signedIn = Boolean(authSession?.user?.id);
+  $("#accountStatus").textContent = signedIn ? "Connected" : "Not connected";
+  $("#accountEmail").textContent = authSession?.user?.email || "None";
+  $("#accountName").textContent = newtabCache?.name || "Not set";
+  $("#accountSynced").textContent = newtabCache?.syncedAt
+    ? new Date(newtabCache.syncedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: !use24h })
+    : "Never";
+  $("#signOut").disabled = !signedIn;
+}
+$("#signOut").addEventListener("click", async () => {
+  await chrome.storage.local.remove(["authSession", "newtabCache"]);
+  location.reload();
+});
+
+$("#openSettings").addEventListener("click", openSettings);
+$("#closeSettings").addEventListener("click", closeSettings);
+$("#settingsScrim").addEventListener("click", closeSettings);
+$(".settings-nav").addEventListener("click", (e) => {
+  const tab = e.target.closest("[data-settings-tab]"); if (tab) showSettingsTab(tab.dataset.settingsTab);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !settingsLayer.classList.contains("hidden")) { closeSettings(); return; }
+  if (e.key !== "," || e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
+  e.preventDefault();
+  openSettings();
+});
+
+chrome.storage.local.get({ [LIMIT_KEY]: [], [CLEAN_KEY]: CLEAN_DEFAULTS, [WALLPAPER_AUTO_KEY]: true, [CLOCK_24H_KEY]: false }).then((saved) => {
+  distractionLimits = Array.isArray(saved[LIMIT_KEY]) ? saved[LIMIT_KEY] : [];
+  cleanBrowsing = { ...CLEAN_DEFAULTS, ...saved[CLEAN_KEY] };
+  wpAuto = saved[WALLPAPER_AUTO_KEY] !== false;
+  use24h = saved[CLOCK_24H_KEY] === true;
+  tick();
+  scheduleWallpaper();
 });
 
 /* ------------------------------------------------ quote */
