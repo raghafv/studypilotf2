@@ -13,7 +13,6 @@
   <header class="top">
     <form id="search" class="search"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><input id="q" placeholder="Search" autocomplete="off" /></form>
     <div class="top-right">
-      <button id="sound" class="icon" type="button" aria-label="Toggle sounds"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg></button>
       <button id="nextBg" class="icon" type="button" aria-label="Next background"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
       <button id="openDrawer" class="pill" type="button">Dashboard</button>
     </div>
@@ -26,21 +25,15 @@
     <p id="date" class="date"></p>
 
     <div class="mainfocus">
-      <p class="mf-q" id="mfLabel">What is your main focus for today?</p>
+      <p class="mf-q" id="mfLabel">What's your goal for today?</p>
       <form id="mfForm"><input id="mfInput" maxlength="80" autocomplete="off" /></form>
       <div id="mfShow" class="mf-show hidden"><button id="mfCheck" class="mf-check" type="button" aria-label="Done"></button><span id="mfText"></span><button id="mfClear" class="mf-x" type="button" aria-label="Clear"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     </div>
 
     <div class="launch">
       <div class="seg" id="modeSeg">
-        <button class="on" data-mode="pomo" type="button">Focus</button>
         <button data-mode="count" type="button">Homework</button>
         <button data-mode="nuke" type="button">Nuclear</button>
-      </div>
-      <div class="opts" data-for="pomo">
-        <button class="chip" data-work="25" data-brk="5">25 / 5</button>
-        <button class="chip" data-work="50" data-brk="10">50 / 10</button>
-        <button class="chip" data-work="90" data-brk="15">90 / 15</button>
       </div>
       <div class="opts hidden hwset" data-for="count">
         <button id="hwClose" class="hw-close" type="button" aria-label="Close homework"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -65,13 +58,6 @@
         <p id="nukeMsg" class="nuke-msg"></p>
       </div>
     </div>
-
-    <div class="timer-live hidden" id="timerLive">
-      <span id="phase">Ready</span><strong id="timeLeft">25:00</strong><small id="phaseSub"></small>
-      <button id="stop" class="link hidden" type="button">End session</button>
-    </div>
-    <svg class="hidden" viewBox="0 0 10 10"><circle id="dialFill" /></svg>
-    <div class="dial hidden"></div>
   </main>
 
   <footer class="bottom">

@@ -33,6 +33,7 @@ async function api(path, retry = true, init = {}) {
 }
 
 const fmt = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return h ? `${h}h ${m}m` : `${m}m`; };
+const mmss = (ms) => { const t = Math.max(0, Math.round(ms / 1000)); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60; return (h ? `${h}:${String(m).padStart(2, "0")}` : String(m).padStart(2, "0")) + `:${String(s).padStart(2, "0")}`; };
 
 function paint(d) {
   if (!d) return;
@@ -183,7 +184,7 @@ async function load() {
 }
 void load();
 
-/* ------------------------------------------------ sounds (Web Audio, no files) */
+/* ------------------------------------------------ session sounds (Web Audio, no files) */
 let soundOn = true;
 let actx = null;
 function tone(freq, dur = 0.05, type = "sine", vol = 0.06) {
@@ -197,44 +198,11 @@ function tone(freq, dur = 0.05, type = "sine", vol = 0.06) {
 }
 const click = () => { tone(1800, 0.025, "square", 0.025); tone(900, 0.04, "sine", 0.04); };
 const chime = () => [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 0.5, "sine", 0.05), i * 120));
-chrome.storage.local.get({ newtabSound: true }).then(({ newtabSound }) => { soundOn = newtabSound; $("#sound").style.opacity = soundOn ? "1" : ".4"; });
-$("#sound").addEventListener("click", () => { soundOn = !soundOn; $("#sound").style.opacity = soundOn ? "1" : ".4"; chrome.storage.local.set({ newtabSound: soundOn }); click(); });
+chrome.storage.local.get({ newtabSound: true }).then(({ newtabSound }) => { soundOn = newtabSound; });
 document.addEventListener("pointerdown", (e) => { if (e.target.closest("button, a, .chip")) click(); });
 
 /* ------------------------------------------------ app links */
 document.querySelectorAll("[data-path]").forEach((a) => { a.href = `${CFG.appOrigin}${a.dataset.path}`; });
-
-/* ------------------------------------------------ focus timer (shares the popup's Pomodoro) */
-let pomo = null;
-const mmss = (ms) => { const t = Math.max(0, Math.round(ms / 1000)); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60; return (h ? `${h}:${String(m).padStart(2, "0")}` : String(m).padStart(2, "0")) + `:${String(s).padStart(2, "0")}`; };
-function paintTimer() {
-  const live = pomo && pomo.endsAt > Date.now();
-  $(".dial").classList.toggle("live", Boolean(live)); $("#timerLive").classList.toggle("hidden", !live);
-  $("#stop").classList.toggle("hidden", !live);
-  document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("hidden", Boolean(live)));
-  if (!live) {
-    $("#timeLeft").textContent = "25:00"; $("#phase").textContent = "Ready"; $("#phase").classList.remove("on");
-    $("#phaseSub").textContent = "Pick a session"; $("#dialFill").style.strokeDashoffset = "552.9"; return;
-  }
-  const total = (pomo.phase === "work" ? pomo.work : pomo.brk) * 60000;
-  const left = pomo.endsAt - Date.now();
-  $("#timeLeft").textContent = mmss(left);
-  $("#phase").textContent = pomo.phase === "work" ? "Focusing" : "Break"; $("#phase").classList.add("on");
-  $("#phaseSub").textContent = pomo.phase === "work" ? "Distractions are watching you" : "Breathe. Stretch. Water.";
-  $("#dialFill").style.strokeDashoffset = String(552.9 * (left / total));
-}
-async function refreshPomo() { pomo = await chrome.runtime.sendMessage({ type: "pomodoro.status" }).catch(() => null); paintTimer(); }
-document.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", async () => {
-  await chrome.runtime.sendMessage({ type: "pomodoro.start", work: Number(b.dataset.work), brk: Number(b.dataset.brk) }).catch(() => null);
-  chime(); await refreshPomo();
-}));
-$("#stop").addEventListener("click", async () => {
-  if (!confirm("End this focus session early? Your streak is watching.")) return;
-  await chrome.runtime.sendMessage({ type: "pomodoro.stop" }).catch(() => null); await refreshPomo();
-});
-chrome.storage.onChanged.addListener((c) => { if (c.pomodoro) { const was = pomo?.phase; pomo = c.pomodoro.newValue || null; if (was && pomo && was !== pomo.phase) chime(); paintTimer(); } });
-setInterval(paintTimer, 1000);
-void refreshPomo();
 
 /* ------------------------------------------------ habits */
 function habitStats(id, logs, day) {
@@ -331,14 +299,14 @@ function setWallpaper(idx, instant = false) {
 $("#nextBg")?.addEventListener("click", () => setWallpaper(currentWp + 1));
 setWallpaper(Math.floor(Math.random() * wallpapers.length), true);
 
-/* ------------------------------------------------ main focus (saved per day) */
+/* ------------------------------------------------ daily goal (saved per day) */
 const todayKey = () => new Date().toLocaleDateString("en-CA");
 async function paintFocus() {
   const { mainFocus } = await chrome.storage.local.get("mainFocus");
   const f = mainFocus && mainFocus.day === todayKey() ? mainFocus : null;
   $("#mfForm").classList.toggle("hidden", Boolean(f));
   $("#mfShow").classList.toggle("hidden", !f);
-  $("#mfLabel").textContent = f ? "Today" : "What is your main focus for today?";
+  $("#mfLabel").textContent = f ? "Today's goal" : "What's your goal for today?";
   if (f) { $("#mfText").textContent = f.text; $("#mfShow").classList.toggle("done", Boolean(f.done)); $("#mfCheck").textContent = f.done ? "✓" : ""; }
 }
 $("#mfForm").addEventListener("submit", async (e) => {
@@ -355,13 +323,20 @@ void paintFocus();
 /* ------------------------------------------------ mode switcher */
 $("#modeSeg").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-mode]"); if (!b) return;
-  $("#modeSeg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
-  document.querySelectorAll(".opts").forEach((o) => o.classList.toggle("hidden", o.dataset.for !== b.dataset.mode));
-  $("#hwBackdrop").classList.toggle("hidden", b.dataset.mode !== "count");
+  const opening = !b.classList.contains("on");
+  $("#modeSeg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", opening && x === b));
+  document.querySelectorAll(".opts").forEach((o) => o.classList.add("hidden"));
+  const panel = document.querySelector(`.opts[data-for="${b.dataset.mode}"]`);
+  if (opening && panel) panel.classList.remove("hidden");
+  $("#hwBackdrop").classList.toggle("hidden", !(opening && b.dataset.mode === "count"));
 });
-// Homework opens as a popup over the home page; closing returns to Focus.
+// Homework opens as a popup over the home page.
 { const s = document.querySelector(".hwset"); if (s) document.body.appendChild(s); }
-const closeHw = () => $("#modeSeg").querySelector('[data-mode="pomo"]').click();
+const closeHw = () => {
+  $("#hwBackdrop").classList.add("hidden");
+  $(".hwset").classList.add("hidden");
+  $("#modeSeg").querySelectorAll("button").forEach((button) => button.classList.remove("on"));
+};
 $("#hwClose").addEventListener("click", closeHw);
 $("#hwBackdrop").addEventListener("click", closeHw);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#hwBackdrop").classList.contains("hidden")) closeHw(); });

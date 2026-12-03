@@ -21,7 +21,7 @@ a{color:inherit;text-decoration:none}
 .icon:hover,.pill:hover{background:var(--glass2)}
 .icon:active,.pill:active,.chip:active,.nchip:active,.go:active{transform:scale(.95)}
 .center{height:calc(100vh - 170px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;text-shadow:0 2px 24px rgba(0,0,0,.35)}
-.clock{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;font-weight:600;font-size:clamp(96px,15vw,176px);letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+.clock{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;font-weight:600;font-size:128px;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
 .greeting{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;font-weight:500;font-size:clamp(28px,3.6vw,46px);letter-spacing:-.025em;margin:10px 0 2px}
 .editable{cursor:text;border-bottom:1px dashed transparent;transition:border-color .2s}
 .editable:hover{border-color:rgba(255,255,255,.55)}
@@ -40,15 +40,9 @@ a{color:inherit;text-decoration:none}
 .seg button{padding:8px 18px;border-radius:999px;font-size:14px;font-weight:600;color:var(--muted);transition:background .25s var(--ease),color .2s}
 .seg button.on{background:rgba(255,255,255,.92);color:#111}
 .opts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
-.chip,.nchip,.go{padding:9px 16px;border-radius:999px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(20px);font-weight:600;font-size:14px;transition:background .2s,transform .15s}
-.chip:hover,.go:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.08)}
+.nchip,.go{padding:9px 16px;border-radius:999px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(20px);font-weight:600;font-size:14px;transition:background .2s,transform .15s}
+.go:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.08)}
 .nchip:hover{background:rgba(255,69,58,.32);border-color:rgba(255,69,58,.6)}
-.count-time{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;font-size:22px;font-variant-numeric:tabular-nums;min-width:90px}
-.timer-live{margin-top:22px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 28px;border-radius:24px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(20px)}
-.timer-live span{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.timer-live span.on{color:#6cb4ff}
-.timer-live strong{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;font-size:44px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
-.timer-live small{color:var(--muted);font-size:13px}
 .link{color:var(--muted);font-size:13px;font-weight:600;padding:4px 6px}.link:hover{color:#fff}
 .nuke-hud{display:flex;align-items:center;gap:10px;margin-bottom:18px;padding:8px 16px;border-radius:999px;background:rgba(255,69,58,.18);border:1px solid rgba(255,69,58,.45);backdrop-filter:blur(20px);font-size:13px;font-weight:700}
 .nuke-hud strong{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -116,14 +110,14 @@ ol,ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:
 @font-face{font-family:"Sora";src:url("fonts/sora.woff2") format("woff2");font-weight:100 800;font-display:swap}
 @font-face{font-family:"Manrope";src:url("fonts/manrope.woff2") format("woff2");font-weight:200 800;font-display:swap}
 html,body,button,input,textarea,.pill{font-family:"Manrope",-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
-.clock,.greeting,.dtitle,.huge,.big,.timer-live strong,.hw-clock,.nuke-hud strong{font-family:"Sora",-apple-system,"SF Pro Display",system-ui,sans-serif}
+.clock,.greeting,.dtitle,.huge,.big,.hw-clock,.nuke-hud strong{font-family:"Sora",-apple-system,"SF Pro Display",system-ui,sans-serif}
 .clock{font-weight:300;letter-spacing:-.06em;text-shadow:0 8px 40px rgba(0,0,0,.35)}
 .greeting{font-weight:400;letter-spacing:-.03em;text-shadow:0 4px 24px rgba(0,0,0,.4)}
 .bg{transition:none}
 .bg-fade{opacity:0;transition:opacity 2.2s cubic-bezier(.4,0,.2,1)}
 .bg-fade.show{opacity:1}
 .bg-veil{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 40%,rgba(0,0,0,.35) 100%)}
-.glass,.drawer,.notes,.seg,.chip,.nchip,.go,.pill,.icon,.nuke-hud,.timer-live{background:rgba(28,29,32,.42)!important;border:1px solid rgba(255,255,255,.12)!important;-webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 20px 50px -25px rgba(0,0,0,.7)}
+.glass,.drawer,.notes,.seg,.nchip,.go,.pill,.icon,.nuke-hud{background:rgba(28,29,32,.42)!important;border:1px solid rgba(255,255,255,.12)!important;-webkit-backdrop-filter:blur(28px) saturate(170%);backdrop-filter:blur(28px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 20px 50px -25px rgba(0,0,0,.7)}
 .drawer{background:rgba(17,18,20,.55)!important}
 .seg .on{background:rgba(244,244,245,.92)!important;color:#111214}
 .nchip.armed{background:rgba(255,69,58,.45)!important;border-color:rgba(255,69,58,.8)!important}
@@ -134,3 +128,5 @@ html,body,button,input,textarea,.pill{font-family:"Manrope",-apple-system,BlinkM
 .hw-close{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);color:inherit;cursor:pointer}
 .hw-close:hover{background:rgba(255,255,255,.16)}
 .hwset .go{background:rgba(244,244,245,.92)!important;color:#111214!important}
+@media (max-height:700px){.clock{font-size:100px}}
+@media (max-width:560px){.clock{font-size:76px}}
