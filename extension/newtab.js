@@ -282,24 +282,57 @@ chrome.storage.local.get({ studypilot_notes: "" }).then(({ studypilot_notes }) =
 
 /* Wallpaper rotation */
 const wallpapers = ["1.jpg", "2.jpg", "3.jpg", "4.jpg"];
-let currentWp = 0, wpTop = false, wpTimer = 0;
-// Two stacked layers: the next photo loads, then fades in over the old one.
+const wallpaperCredits = ["Dolomites, Italy", "Mount Rainier, Washington", "Swiss Alps, Switzerland", "Lake Bled, Slovenia"];
+const wallpaperLayers = [$("#bgA"), $("#bgB")];
+let currentWp = 0, activeWpLayer = 0, wpTimer = 0, wpRequest = 0;
+
+function scheduleWallpaper() {
+  clearTimeout(wpTimer);
+  if (document.visibilityState !== "visible") return;
+  wpTimer = setTimeout(() => setWallpaper(currentWp + 1), 25_000);
+}
+
+function paintPhotoCredit() {
+  const credit = $("#photoCreditText");
+  if (credit) credit.textContent = wallpaperCredits[currentWp];
+}
+
 function setWallpaper(idx, instant = false) {
-  const a = $("#bg"), b = $("#bg2");
-  if (!a || !b) return;
-  currentWp = (idx + wallpapers.length) % wallpapers.length;
-  const url = `wallpapers/${wallpapers[currentWp]}`;
+  if (!wallpaperLayers.every(Boolean)) return;
+  const nextWp = (idx + wallpapers.length) % wallpapers.length;
+  const request = ++wpRequest;
   const img = new Image();
   img.onload = () => {
-    const layer = instant ? a : (wpTop ? a : b);
-    layer.style.backgroundImage = `url('${url}')`;
-    if (!instant) { wpTop = !wpTop; b.classList.toggle("show", wpTop); }
+    if (request !== wpRequest) return;
+    const incoming = instant ? wallpaperLayers[0] : wallpaperLayers[1 - activeWpLayer];
+    const outgoing = instant ? wallpaperLayers[1] : wallpaperLayers[activeWpLayer];
+    incoming.style.backgroundImage = `url("wallpapers/${wallpapers[nextWp]}")`;
+    incoming.classList.add("is-active");
+    if (instant) {
+      outgoing.classList.remove("is-active");
+      activeWpLayer = 0;
+    } else {
+      outgoing.classList.remove("is-active");
+      activeWpLayer = 1 - activeWpLayer;
+    }
+    currentWp = nextWp;
+    paintPhotoCredit();
+    scheduleWallpaper();
   };
-  img.src = url;
-  clearInterval(wpTimer);
-  wpTimer = setInterval(() => { if (!document.hidden) setWallpaper(currentWp + 1); }, 20000);
+  img.src = `wallpapers/${wallpapers[nextWp]}`;
 }
+
 $("#nextBg")?.addEventListener("click", () => setWallpaper(currentWp + 1));
+document.addEventListener("keydown", (e) => {
+  const target = e.target;
+  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target?.isContentEditable) return;
+  if (e.key === "ArrowLeft") { e.preventDefault(); setWallpaper(currentWp - 1); }
+  if (e.key === "ArrowRight") { e.preventDefault(); setWallpaper(currentWp + 1); }
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") scheduleWallpaper();
+  else clearTimeout(wpTimer);
+});
 setWallpaper(Math.floor(Math.random() * wallpapers.length), true);
 
 /* ------------------------------------------------ tri-mode focus bar (Goal / Search / Calendar) */
