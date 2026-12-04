@@ -600,6 +600,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       return reply(usageReport());
     case "session.pair":
       return reply(redeemPairingCode(message.code));
+    case "session.status":
+      return reply(chrome.storage.local.get("authSession").then(({ authSession }) => ({
+        userId: authSession?.user?.id || null,
+      })));
     case "session.signout":
       return reply((async () => {
         await chrome.storage.local.remove(["authSession", "newtabCache"]);

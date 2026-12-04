@@ -7,10 +7,19 @@ window.addEventListener("message", (event) => {
   if (event.source !== window || event.data?.source !== APP_SOURCE) return;
 
   if (event.data.type === "hello") {
-    window.postMessage(
-      { source: EXT_SOURCE, type: "ready", version: chrome.runtime.getManifest().version, browser: typeof browser !== "undefined" && browser.runtime?.getBrowserInfo ? "firefox" : "chromium" },
-      window.location.origin,
-    );
+    chrome.runtime.sendMessage({ type: "session.status" }, (status) => {
+      const userId = chrome.runtime.lastError ? null : status?.userId ?? null;
+      window.postMessage(
+        {
+          source: EXT_SOURCE,
+          type: "ready",
+          version: chrome.runtime.getManifest().version,
+          browser: typeof browser !== "undefined" && browser.runtime?.getBrowserInfo ? "firefox" : "chromium",
+          userId,
+        },
+        window.location.origin,
+      );
+    });
     return;
   }
 

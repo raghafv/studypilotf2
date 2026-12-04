@@ -7,7 +7,10 @@
  * layer, the extension never talks to the backend on its own.
  */
 import { useEffect, useMemo, useRef } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { createPairingCode } from "@/lib/extension-pairing.functions";
 import {
   chaptersOf,
   subjectsOf,
@@ -51,6 +54,85 @@ export function ExtensionBridge() {
   const addAssignment = useInsertRows("assignments");
   const addTodo = useInsertRows("todos");
   const updateProfile = useUpdateProfile();
+  const createPairing = useServerFn(createPairingCode);
+
+  /* Pair the extension only after it answers the page handshake. The page
+     receives a short-lived code, never the session tokens themselves. */
+  useEffect(() => {
+    let active = true;
+    let extensionReady = false;
+    let extensionUserId: string | null = null;
+    let currentSession: Awaited<ReturnType<typeof supabase.auth.getSession>>["data"]["session"] = null;
+    let pairingInFlight = false;
+    let attemptedUserId: string | null = null;
+
+    const pairIfNeeded = async () => {
+      const session = currentSession;
+      if (!active || !extensionReady || !session?.access_token || !session.refresh_token) return;
+      if (extensionUserId === session.user.id || pairingInFlight || attemptedUserId === session.user.id) return;
+
+      const userId = session.user.id;
+      attemptedUserId = userId;
+      pairingInFlight = true;
+      try {
+        const pairing = await createPairing({
+          data: { access_token: session.access_token, refresh_token: session.refresh_token },
+        });
+        if (!active || currentSession?.user.id !== userId) return;
+        window.postMessage(
+          { source: APP_SOURCE, type: "pairing-code", code: pairing.code },
+          window.location.origin,
+        );
+      } catch {
+        if (attemptedUserId === userId) attemptedUserId = null;
+      } finally {
+        pairingInFlight = false;
+        if (active && currentSession?.user.id !== userId) void pairIfNeeded();
+      }
+    };
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.source !== window) return;
+      const payload = event.data as { source?: string; type?: string; userId?: string | null };
+      if (payload?.source !== EXT_SOURCE || payload.type !== "ready") return;
+      extensionReady = true;
+      extensionUserId = typeof payload.userId === "string" ? payload.userId : null;
+      if (extensionUserId && extensionUserId === currentSession?.user.id) {
+        attemptedUserId = extensionUserId;
+        return;
+      }
+      void pairIfNeeded();
+    };
+
+    window.addEventListener("message", onMessage);
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      currentSession = session;
+      if (event === "SIGNED_OUT") {
+        attemptedUserId = null;
+        extensionUserId = null;
+        return;
+      }
+      if (event === "SIGNED_IN" || event === "USER_UPDATED") void pairIfNeeded();
+    });
+
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      currentSession = data.session;
+      void pairIfNeeded();
+    });
+
+    const hello = () =>
+      window.postMessage({ source: APP_SOURCE, type: "hello" }, window.location.origin);
+    hello();
+    const retry = window.setTimeout(hello, 500);
+
+    return () => {
+      active = false;
+      window.removeEventListener("message", onMessage);
+      window.clearTimeout(retry);
+      authListener.subscription.unsubscribe();
+    };
+  }, [createPairing]);
 
   const snapshot = useMemo(() => {
     const today = istToday();
