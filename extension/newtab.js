@@ -945,6 +945,232 @@ chrome.storage.local.get({ [LIMIT_KEY]: [], [CLEAN_KEY]: CLEAN_DEFAULTS, [WALLPA
   scheduleWallpaper();
 });
 
-/* ------------------------------------------------ quote */
+/* ------------------------------------------------ quote: favorites, skip, share, settings */
 const QUOTES = [["The secret of getting ahead is getting started.", "Mark Twain"], ["Discipline is choosing what you want most over what you want now.", "Abraham Lincoln"], ["Small daily improvements are the key to staggering long-term results.", "Unknown"], ["It always seems impossible until it's done.", "Nelson Mandela"], ["Focus on being productive instead of busy.", "Tim Ferriss"]];
-{ const q = QUOTES[new Date().getDate() % QUOTES.length]; $("#quote").textContent = `“${q[0]}”`; $("#quoteBy").textContent = q[1]; }
+const FAVORITE_QUOTE_KEY = "studypilot_favorite_quote";
+let quoteIndex = new Date().getDate() % QUOTES.length;
+let favoriteQuote = null;
+
+function paintQuote() {
+  const [text, author] = QUOTES[quoteIndex];
+  $("#quote").textContent = `“${text}”`;
+  $("#quoteBy").textContent = author;
+  const fav = favoriteQuote?.text === text && favoriteQuote?.author === author;
+  $("#favoriteQuote").classList.toggle("is-favorite", fav);
+  $("#favoriteQuote").setAttribute("aria-pressed", String(fav));
+}
+
+function setQuoteMenu(open) {
+  $("#quoteMenu").classList.toggle("open", open);
+  $("#quoteMenu").setAttribute("aria-hidden", String(!open));
+  $("#quoteButton").setAttribute("aria-expanded", String(open));
+}
+
+$("#quoteButton").addEventListener("click", () => setQuoteMenu(!$("#quoteMenu").classList.contains("open")));
+$("#favoriteQuote").addEventListener("click", async () => {
+  const [text, author] = QUOTES[quoteIndex];
+  const isFav = favoriteQuote?.text === text && favoriteQuote?.author === author;
+  favoriteQuote = isFav ? null : { text, author };
+  if (favoriteQuote) await chrome.storage.local.set({ [FAVORITE_QUOTE_KEY]: favoriteQuote });
+  else await chrome.storage.local.remove(FAVORITE_QUOTE_KEY);
+  paintQuote();
+});
+function skipQuote() {
+  let next;
+  do { next = Math.floor(Math.random() * QUOTES.length); } while (next === quoteIndex && QUOTES.length > 1);
+  quoteIndex = next;
+  paintQuote();
+}
+$("#skipQuote").addEventListener("click", skipQuote);
+$("#shareQuote").addEventListener("click", async () => {
+  const [text, author] = QUOTES[quoteIndex];
+  await navigator.clipboard.writeText(`“${text}”\n\n${author}`).catch(() => null);
+  const notice = $("#quoteNotice");
+  notice.textContent = "Copied!";
+  setTimeout(() => { notice.textContent = ""; }, 1600);
+});
+$("#quoteSettings").addEventListener("click", () => { setQuoteMenu(false); openSettings(); });
+chrome.storage.local.get(FAVORITE_QUOTE_KEY).then((saved) => {
+  favoriteQuote = saved[FAVORITE_QUOTE_KEY] || null;
+  paintQuote();
+});
+
+/* ------------------------------------------------ top-left controls: Links & Focus */
+const LINKS_KEY = "studypilot_links";
+const DEFAULT_LINKS = [
+  { id: "github", url: "https://github.com", title: "GitHub" },
+  { id: "youtube", url: "https://youtube.com", title: "YouTube" },
+  { id: "google", url: "https://google.com", title: "Google" },
+  { id: "wikipedia", url: "https://wikipedia.org", title: "Wikipedia" },
+];
+let links = [];
+
+function normalizeLinkUrl(raw) {
+  const value = raw.trim();
+  if (!value) throw new Error("Enter a website address.");
+  const withProtocol = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+  let parsed;
+  try { parsed = new URL(withProtocol); } catch { throw new Error("That address doesn't look right."); }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") throw new Error("Only http and https links are allowed.");
+  if (!parsed.hostname.includes(".")) throw new Error("Enter a full website like youtube.com.");
+  return parsed.href;
+}
+
+function faviconFor(url) {
+  try { return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(new URL(url).hostname)}&sz=64`; }
+  catch { return ""; }
+}
+
+function paintBookmarks() {
+  const grid = $("#bookmarkGrid");
+  grid.replaceChildren(...links.map((link) => {
+    const tile = document.createElement("a");
+    tile.className = "bookmark-tile";
+    tile.href = link.url;
+    tile.target = "_blank";
+    tile.rel = "noopener";
+    const icon = document.createElement("span");
+    icon.className = "bookmark-icon";
+    const src = faviconFor(link.url);
+    if (src) {
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = "";
+      img.loading = "lazy";
+      img.addEventListener("error", () => {
+        const initial = document.createElement("span");
+        initial.className = "bookmark-initial";
+        initial.textContent = (link.title || "?").charAt(0).toUpperCase();
+        img.replaceWith(initial);
+      }, { once: true });
+      icon.append(img);
+    } else {
+      const initial = document.createElement("span");
+      initial.className = "bookmark-initial";
+      initial.textContent = (link.title || "?").charAt(0).toUpperCase();
+      icon.append(initial);
+    }
+    const title = document.createElement("span");
+    title.className = "bookmark-title";
+    title.textContent = link.title;
+    const del = document.createElement("button");
+    del.className = "bookmark-delete";
+    del.type = "button";
+    del.title = "Remove link";
+    del.setAttribute("aria-label", `Remove ${link.title}`);
+    del.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    del.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); removeLink(link.id); });
+    del.addEventListener("keydown", (e) => e.stopPropagation());
+    tile.addEventListener("contextmenu", (e) => { e.preventDefault(); removeLink(link.id); });
+    tile.append(icon, title, del);
+    return tile;
+  }));
+}
+
+async function saveLinks() {
+  await chrome.storage.local.set({ [LINKS_KEY]: links });
+}
+
+function removeLink(id) {
+  links = links.filter((link) => link.id !== id);
+  void saveLinks();
+  paintBookmarks();
+}
+
+function setTopPopover(which) {
+  const targets = { links: { pop: $("#linksPopover"), btn: $("#linksButton") }, focus: { pop: $("#focusPopover"), btn: $("#focusButton") } };
+  for (const [key, { pop, btn }] of Object.entries(targets)) {
+    const on = key === which;
+    pop.classList.toggle("open", on);
+    pop.setAttribute("aria-hidden", String(!on));
+    btn.setAttribute("aria-expanded", String(on));
+  }
+}
+
+$("#linksButton").addEventListener("click", () => {
+  const open = !$("#linksPopover").classList.contains("open");
+  setTopPopover(open ? "links" : null);
+  if (open) $("#linkUrl").value = "", $("#linkTitle").value = "", $("#linkError").textContent = "";
+});
+$("#focusButton").addEventListener("click", () => setTopPopover($("#focusPopover").classList.contains("open") ? null : "focus"));
+$("#closeLinks").addEventListener("click", () => setTopPopover(null));
+$("#closeFocus").addEventListener("click", () => setTopPopover(null));
+
+$("#addLinkButton").addEventListener("click", () => {
+  $("#addLinkButton").classList.add("hidden");
+  $("#addLinkForm").classList.remove("hidden");
+  $("#linkUrl").focus();
+});
+$("#cancelLink").addEventListener("click", () => {
+  $("#addLinkForm").classList.add("hidden");
+  $("#addLinkButton").classList.remove("hidden");
+  $("#linkError").textContent = "";
+});
+$("#addLinkForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const error = $("#linkError");
+  try {
+    const url = normalizeLinkUrl($("#linkUrl").value);
+    const title = $("#linkTitle").value.trim() || new URL(url).hostname.replace(/^www\./, "");
+    links = [...links, { id: `link-${Date.now()}`, url, title }];
+    await saveLinks();
+    paintBookmarks();
+    $("#addLinkForm").classList.add("hidden");
+    $("#addLinkButton").classList.remove("hidden");
+    $("#linkUrl").value = ""; $("#linkTitle").value = ""; error.textContent = "";
+  } catch (err) {
+    error.textContent = err instanceof Error ? err.message : "Couldn't save that link.";
+  }
+});
+
+function openHomeworkModal() {
+  document.querySelectorAll("#modeSeg button").forEach((b) => b.classList.toggle("on", b.dataset.mode === "count"));
+  document.querySelectorAll(".opts").forEach((o) => o.classList.add("hidden"));
+  document.querySelector('.opts[data-for="count"]')?.classList.remove("hidden");
+  $("#hwBackdrop").classList.remove("hidden");
+  paintHw();
+}
+
+function openNuclearModal() {
+  document.querySelectorAll("#modeSeg button").forEach((b) => b.classList.toggle("on", b.dataset.mode === "nuke"));
+  document.querySelectorAll(".opts").forEach((o) => o.classList.add("hidden"));
+  document.querySelector('.opts[data-for="nuke"]')?.classList.remove("hidden");
+  $("#hwBackdrop").classList.add("hidden");
+}
+
+function openSettingsModal() {
+  $("#openDrawer")?.click();
+}
+
+document.querySelectorAll("#focusPopover [data-focus-action]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    setTopPopover(null);
+    if (btn.dataset.focusAction === "homework") openHomeworkModal();
+    else openNuclearModal();
+  });
+});
+
+// Close any open menu with an outside click or Escape.
+document.addEventListener("pointerdown", (e) => {
+  if ($("#quoteMenu").classList.contains("open") && !e.target.closest("#quoteMenu, #quoteButton")) setQuoteMenu(false);
+  if (($("#linksPopover").classList.contains("open") || $("#focusPopover").classList.contains("open")) && !e.target.closest(".control-popover, .top-controls")) setTopPopover(null);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if ($("#quoteMenu").classList.contains("open")) { setQuoteMenu(false); e.stopPropagation(); }
+  if ($("#linksPopover").classList.contains("open") || $("#focusPopover").classList.contains("open")) { setTopPopover(null); e.stopPropagation(); }
+}, true);
+
+chrome.storage.local.get({ [LINKS_KEY]: DEFAULT_LINKS }).then((saved) => {
+  links = Array.isArray(saved[LINKS_KEY]) && saved[LINKS_KEY].length ? saved[LINKS_KEY] : DEFAULT_LINKS;
+  void saveLinks();
+  paintBookmarks();
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  if (changes[LINKS_KEY] && Array.isArray(changes[LINKS_KEY].newValue)) {
+    links = changes[LINKS_KEY].newValue;
+    paintBookmarks();
+  }
+});
