@@ -1,7 +1,7 @@
 /** Render a canvas board into a PDF page of any size. */
 import { jsPDF } from "jspdf";
 import type { CanvasItem } from "@/lib/canvas";
-import { signedUrl } from "@/lib/canvas";
+import { downloadCanvasImage } from "@/lib/canvas";
 
 export const PAGE_SIZES = {
   a4: { label: "A4 portrait", w: 595, h: 842 },
@@ -83,8 +83,13 @@ export async function exportBoardToPdf(
     ctx.translate(-item.width / 2, -item.height / 2);
 
     if (item.kind === "image" && item.image_path) {
-      const img = await loadImage(await signedUrl(item.image_path));
-      if (img) ctx.drawImage(img, 0, 0, item.width, item.height);
+      const objectUrl = URL.createObjectURL(await downloadCanvasImage(item.image_path));
+      try {
+        const img = await loadImage(objectUrl);
+        if (img) ctx.drawImage(img, 0, 0, item.width, item.height);
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
     } else {
       ctx.fillStyle = item.kind === "note" ? (STICKY_HEX[item.color] ?? "#fde68a") : "#ffffff";
       ctx.fillRect(0, 0, item.width, item.height);

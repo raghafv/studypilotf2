@@ -156,45 +156,65 @@ export async function uploadCanvasImage(file: Blob, ext = "png") {
   return path;
 }
 
-const urlCache = new Map<string, { url: string; expiresAt: number }>();
-
-export async function signedUrl(path: string) {
-  const cached = urlCache.get(path);
-  if (cached && cached.expiresAt > Date.now() + 5_000) return cached.url;
-
-  // Keep private image URLs short-lived and never reuse an expired URL.
-  const { data, error } = await supabase.storage.from("canvas").createSignedUrl(path, 60);
-  if (error || !data) {
-    urlCache.delete(path);
-    throw error ?? new Error("No URL");
-  }
-  urlCache.set(path, { url: data.signedUrl, expiresAt: Date.now() + 45_000 });
-  return data.signedUrl;
+export async function downloadCanvasImage(path: string) {
+  const { data, error } = await supabase.storage.from("canvas").download(path);
+  if (error || !data) throw error ?? new Error("Could not load canvas image");
+  return data;
 }
 
-export function useSignedUrl(path: string | null) {
-  const [url, setUrl] = useState<string | null>(path ? (urlCache.get(path)?.url ?? null) : null);
+export function useCanvasImageUrl(path: string | null) {
+  const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
+    let signedOut = false;
+    let objectUrl: string | null = null;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        signedOut = true;
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+        setUrl(null);
+      }
+    });
+
     if (!path) {
       setUrl(null);
-      return;
+      return () => subscription.unsubscribe();
     }
-    signedUrl(path)
-      .then((u) => alive && setUrl(u))
+
+    setUrl(null);
+    downloadCanvasImage(path)
+      .then((blob) => {
+        if (!alive || signedOut) return;
+        objectUrl = URL.createObjectURL(blob);
+        setUrl(objectUrl);
+      })
       .catch(() => alive && setUrl(null));
     return () => {
       alive = false;
+      subscription.unsubscribe();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [path]);
   return url;
 }
 
-export function readImageSize(url: string) {
+export function readImageSize(source: Blob | string) {
   return new Promise<{ w: number; h: number }>((resolve) => {
     const img = new Image();
-    img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
-    img.onerror = () => resolve({ w: 320, h: 240 });
+    const url = typeof source === "string" ? source : URL.createObjectURL(source);
+    const objectUrl = typeof source === "string" ? null : url;
+    const cleanup = () => {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+    img.onload = () => {
+      cleanup();
+      resolve({ w: img.naturalWidth, h: img.naturalHeight });
+    };
+    img.onerror = () => {
+      cleanup();
+      resolve({ w: 320, h: 240 });
+    };
     img.src = url;
   });
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Lightbulb, RotateCw, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useSignedUrl, type CanvasItem } from "@/lib/canvas";
+import { useCanvasImageUrl, type CanvasItem } from "@/lib/canvas";
 
 const STICKY_BG: Record<string, string> = {
   yellow: "bg-amber-200/90 text-neutral-900",
@@ -22,7 +22,7 @@ type Props = {
 };
 
 export function CanvasItemView({ item, scale, selected, onSelect, onPatch, onCommit, onDelete }: Props) {
-  const url = useSignedUrl(item.image_path);
+  const url = useCanvasImageUrl(item.image_path);
   const [editing, setEditing] = useState(false);
   const [flipped, setFlipped] = useState(false);
   const [draft, setDraft] = useState(item.text_content);

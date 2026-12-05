@@ -31,7 +31,7 @@ import {
 import { cn } from "@/lib/utils";
 import {
   readImageSize,
-  signedUrl,
+  downloadCanvasImage,
   uploadCanvasImage,
   useCanvasBoards,
   useCanvasItems,
@@ -111,7 +111,7 @@ export function CanvasWorkspace() {
       try {
         const ext = (file as File).name?.split(".").pop()?.toLowerCase() || (file.type.split("/")[1] ?? "png");
         const path = await uploadCanvasImage(file, ext);
-        const size = await readImageSize(await signedUrl(path));
+        const size = await readImageSize(await downloadCanvasImage(path));
         const max = 420;
         const ratio = size.h / size.w;
         const width = Math.min(max, size.w);

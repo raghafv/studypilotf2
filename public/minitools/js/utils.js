@@ -126,16 +126,57 @@ export function escHtml(s) {
 export function sanitizeHtml(html) {
   const tpl = document.createElement('template');
   tpl.innerHTML = String(html);
-  tpl.content.querySelectorAll('script,style,iframe,object,embed,link,meta').forEach(el => el.remove());
-  tpl.content.querySelectorAll('*').forEach(el => {
-    [...el.attributes].forEach(attr => {
-      const name = attr.name.toLowerCase();
-      const value = attr.value.trim().toLowerCase();
-      if (name.startsWith('on') || (['href', 'src', 'xlink:href'].includes(name) && value.startsWith('javascript:'))) {
-        el.removeAttribute(attr.name);
+
+  const allowedTags = new Set([
+    'a', 'blockquote', 'br', 'code', 'del', 'div', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+    'hr', 'img', 'li', 'ol', 'p', 'pre', 's', 'span', 'strong', 'sub', 'sup', 'table', 'tbody',
+    'td', 'th', 'thead', 'tr', 'ul'
+  ]);
+  const removeWithContent = new Set([
+    'audio', 'base', 'button', 'embed', 'form', 'iframe', 'input', 'link', 'math', 'meta',
+    'object', 'script', 'select', 'style', 'svg', 'template', 'textarea', 'video'
+  ]);
+  const allowedAttributes = {
+    a: new Set(['href', 'title']),
+    img: new Set(['src', 'alt', 'title'])
+  };
+
+  const isSafeUrl = value => {
+    const normalized = String(value).replace(/[\u0000-\u0020\u007f-\u009f]/g, '').trim();
+    if (!normalized) return false;
+    try {
+      const protocol = new URL(normalized, document.baseURI).protocol;
+      return protocol === 'http:' || protocol === 'https:' || protocol === 'mailto:' || protocol === 'tel:';
+    } catch {
+      return false;
+    }
+  };
+
+  const sanitizeChildren = parent => {
+    [...parent.children].forEach(el => {
+      const tag = el.tagName.toLowerCase();
+      if (removeWithContent.has(tag)) {
+        el.remove();
+        return;
       }
+
+      sanitizeChildren(el);
+      if (!allowedTags.has(tag)) {
+        el.replaceWith(...el.childNodes);
+        return;
+      }
+
+      [...el.attributes].forEach(attr => {
+        const name = attr.name.toLowerCase();
+        const allowed = allowedAttributes[tag]?.has(name) ?? false;
+        if (!allowed || (['href', 'src'].includes(name) && !isSafeUrl(attr.value))) {
+          el.removeAttribute(attr.name);
+        }
+      });
     });
-  });
+  };
+
+  sanitizeChildren(tpl.content);
   return tpl.innerHTML;
 }
 
