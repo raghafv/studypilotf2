@@ -494,13 +494,15 @@ const saveHw = () => chrome.storage.local.set({ homeworkSet: hw });
 function paintHw() {
   const n = hw.splits.length, running = Boolean(hw.qStart);
   document.querySelectorAll("#hwSubjects button").forEach((b) => { b.classList.toggle("on", b.dataset.sub === hw.subject); b.disabled = running || n > 0; });
-  $("#hwQLabel").textContent = `Question ${n + 1}`;
+  $("#hwQLabel").textContent = running ? "In progress" : `Question ${n + 1}`;
   $("#hwNext").textContent = running ? `Next question (Q${n + 2})` : n ? `Resume question ${n + 1}` : "Start question 1";
   $("#hwFinish").classList.toggle("hidden", !running && !n);
-  $("#hwDone").textContent = String(n);
+  $("#hwDone").textContent = n ? String(n) : running ? "In progress" : "0";
   $("#hwAvg").textContent = n ? short(hw.splits.reduce((a, b) => a + b, 0) / n) : "-";
-  $("#hwFast").textContent = n ? short(Math.min(...hw.splits)) : "-";
-  $("#hwSlow").textContent = n ? short(Math.max(...hw.splits)) : "-";
+  const fastIdx = n ? hw.splits.indexOf(Math.min(...hw.splits)) : -1;
+  const slowIdx = n ? hw.splits.indexOf(Math.max(...hw.splits)) : -1;
+  $("#hwFast").textContent = fastIdx >= 0 ? `Q${fastIdx + 1} · ${short(hw.splits[fastIdx])}` : "-";
+  $("#hwSlow").textContent = slowIdx >= 0 ? `Q${slowIdx + 1} · ${short(hw.splits[slowIdx])}` : "-";
   $("#hwClock").textContent = hms(running ? Date.now() - hw.qStart : 0);
 }
 setInterval(() => { if (hw.qStart) $("#hwClock").textContent = hms(Date.now() - hw.qStart); }, 250);
@@ -516,19 +518,112 @@ $("#hwFinish").addEventListener("click", async () => {
   if (hw.qStart) hw.splits.push(Date.now() - hw.qStart);
   const n = hw.splits.length, total = hw.splits.reduce((a, b) => a + b, 0);
   $("#note").textContent = n ? `${hw.subject} set complete: ${n} question${n === 1 ? "" : "s"} in ${Math.round(total / 60000)}m (avg ${short(total / n)}).` : "";
-  const { homeworkHistory = [] } = await chrome.storage.local.get("homeworkHistory");
-  if (n) homeworkHistory.unshift({ subject: hw.subject, count: n, total, at: Date.now() });
-  await chrome.storage.local.set({ homeworkHistory: homeworkHistory.slice(0, 50) });
-  const uid = n && total >= 1000 ? await uidOf() : null;
-  if (uid) {
-    const end = new Date(), start = new Date(end.getTime() - total);
-    const ok = await api(`/rest/v1/study_sessions`, true, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ user_id: uid, day: end.toLocaleDateString("en-CA"), seconds: Math.round(total / 1000), subject: hw.subject, mode: "homework", started_at: start.toISOString(), ended_at: end.toISOString() }) }).catch(() => null);
-    if (ok) void load();
+  if (n) {
+    const entry = { subject: hw.subject, count: n, total, at: Date.now(), splits: [...hw.splits] };
+    const { homeworkHistory = [] } = await chrome.storage.local.get("homeworkHistory");
+    homeworkHistory.unshift(entry);
+    await chrome.storage.local.set({ homeworkHistory: homeworkHistory.slice(0, 50) });
+    paintHistory(homeworkHistory.slice(0, 50));
+    if (total >= 1000) {
+      const uid = await uidOf();
+      if (uid) {
+        const end = new Date(), start = new Date(end.getTime() - total);
+        const ok = await api(`/rest/v1/study_sessions`, true, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ user_id: uid, day: end.toLocaleDateString("en-CA"), seconds: Math.round(total / 1000), subject: hw.subject, mode: "homework", started_at: start.toISOString(), ended_at: end.toISOString() }) }).catch(() => null);
+        if (ok) void load();
+      }
+    }
+    showSummary(entry);
   }
-  const subject = hw.subject; hw = { subject, qStart: null, splits: [] }; saveHw(); paintHw(); chime();
-  if (n) { const t = $("#hwQLabel"); t.textContent = `Done · ${n} in ${short(total)}`; }
+  const subject = hw.subject; hw = { subject, qStart: null, splits: [] }; saveHw(); paintHw();
 });
-chrome.storage.local.get("homeworkSet").then(({ homeworkSet }) => { if (homeworkSet?.splits) hw = homeworkSet; paintHw(); });
+
+/* Finished sets keep their numbers on screen until a new set starts. */
+function showSummary(entry) {
+  const splits = entry.splits || [];
+  $("#hwCurrent").classList.add("hidden");
+  $("#hwHistory").classList.add("hidden");
+  document.querySelectorAll(".hw-tabs button").forEach((b) => {
+    const on = b.dataset.hwTab === "summary";
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  $("#hwSummary").classList.remove("hidden");
+  $("#hwSummarySubject").textContent = entry.subject;
+  $("#hwSumCount").textContent = String(entry.count);
+  $("#hwSumTotal").textContent = short(entry.total);
+  $("#hwSumAvg").textContent = entry.count ? short(entry.total / entry.count) : "-";
+  const fastest = splits.length ? splits.indexOf(Math.min(...splits)) : -1;
+  const slowest = splits.length ? splits.indexOf(Math.max(...splits)) : -1;
+  $("#hwSumFast").textContent = fastest >= 0 ? `Q${fastest + 1} · ${short(splits[fastest])}` : "-";
+  $("#hwSumSlow").textContent = slowest >= 0 ? `Q${slowest + 1} · ${short(splits[slowest])}` : "-";
+}
+
+function showHwTab(tab) {
+  document.querySelectorAll(".hw-tabs button").forEach((b) => {
+    const on = b.dataset.hwTab === tab;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  $("#hwCurrent").classList.toggle("hidden", tab !== "current");
+  $("#hwSummary").classList.toggle("hidden", tab !== "summary");
+  $("#hwHistory").classList.toggle("hidden", tab !== "history");
+}
+
+document.querySelector(".hw-tabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-hw-tab]"); if (!b) return;
+  showHwTab(b.dataset.hwTab === "history" ? "history" : "current");
+});
+
+let historyList = [];
+function paintHistory(rows) {
+  historyList = rows;
+  const list = $("#hwHistoryList");
+  if (!rows.length) {
+    const empty = document.createElement("li");
+    empty.className = "hw-history-empty";
+    empty.textContent = "No completed sets yet.";
+    list.replaceChildren(empty);
+    return;
+  }
+  list.replaceChildren(...rows.map((entry) => {
+    const li = document.createElement("li");
+    li.className = "hw-history-row";
+    const head = document.createElement("div");
+    head.className = "hw-history-top";
+    const subject = document.createElement("strong");
+    subject.textContent = entry.subject;
+    const when = document.createElement("small");
+    when.textContent = new Date(entry.at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: !use24h });
+    head.append(subject, when);
+    const meta = document.createElement("div");
+    meta.className = "hw-history-meta";
+    const avg = entry.count ? entry.total / entry.count : 0;
+    meta.textContent = `${entry.count} question${entry.count === 1 ? "" : "s"} · ${short(entry.total)} · ${short(avg)} per question`;
+    li.append(head, meta);
+    return li;
+  }));
+}
+
+$("#hwClearHistory").addEventListener("click", async () => {
+  historyList = [];
+  await chrome.storage.local.set({ homeworkHistory: [] });
+  paintHistory([]);
+});
+
+$("#hwNewSet").addEventListener("click", () => {
+  hw = { subject: hw.subject, qStart: null, splits: [] };
+  saveHw(); paintHw();
+  showHwTab("current");
+  $("#hwNext").focus();
+});
+$("#hwSummaryClose").addEventListener("click", () => {
+  closeHw();
+});
+chrome.storage.local.get({ homeworkSet: null, homeworkHistory: [] }).then(({ homeworkSet, homeworkHistory }) => {
+  if (homeworkSet?.splits) hw = homeworkSet;
+  paintHw();
+  paintHistory(Array.isArray(homeworkHistory) ? homeworkHistory : []);
+});
 
 /* ------------------------------------------------ nuclear mode on home */
 let nukeUntil = 0;

@@ -54,20 +54,47 @@
       </div>
       <div class="opts hidden hwset" data-for="count">
         <button id="hwClose" class="hw-close" type="button" aria-label="Close homework"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-        <div class="hw-top">
-          <div><span class="hw-eyebrow">Homework set</span>
-            <div class="hw-subjects" id="hwSubjects">
-              <button class="on" data-sub="Physics" type="button">Physics</button><button data-sub="Chemistry" type="button">Chemistry</button><button data-sub="Maths" type="button">Maths</button><button data-sub="English" type="button">English</button>
-            </div></div>
-          <div class="hw-clockwrap"><span class="hw-eyebrow" id="hwQLabel">Question 1</span><div class="hw-clock" id="hwClock">00:00:00</div></div>
+        <div class="hw-tabs" role="group" aria-label="Homework views">
+          <button type="button" class="on" data-hw-tab="current" aria-pressed="true">Current Set</button>
+          <button type="button" data-hw-tab="history" aria-pressed="false">History</button>
         </div>
-        <div class="hw-actions"><button id="hwNext" class="go" type="button">Start question 1</button><button id="hwFinish" class="ghost hidden" type="button">Finish set</button></div>
-        <div class="hw-stats">
-          <div><span class="hw-eyebrow">Questions done</span><strong id="hwDone">0</strong></div>
-          <div><span class="hw-eyebrow">Average per question</span><strong id="hwAvg">-</strong></div>
-          <div><span class="hw-eyebrow">Fastest</span><strong id="hwFast">-</strong></div>
-          <div><span class="hw-eyebrow">Slowest</span><strong id="hwSlow">-</strong></div>
+        <div id="hwCurrent" class="hw-current">
+          <div class="hw-top">
+            <div><span class="hw-eyebrow">Homework set</span>
+              <div class="hw-subjects" id="hwSubjects">
+                <button class="on" data-sub="Physics" type="button">Physics</button><button data-sub="Chemistry" type="button">Chemistry</button><button data-sub="Maths" type="button">Maths</button><button data-sub="English" type="button">English</button>
+              </div></div>
+            <div class="hw-clockwrap"><span class="hw-eyebrow" id="hwQLabel">Question 1</span><div class="hw-clock" id="hwClock">00:00:00</div></div>
+          </div>
+          <div class="hw-actions"><button id="hwNext" class="go" type="button">Start question 1</button><button id="hwFinish" class="ghost hidden" type="button">Finish set</button></div>
+          <div class="hw-stats">
+            <div><span class="hw-eyebrow">Questions solved</span><strong id="hwDone">0</strong></div>
+            <div><span class="hw-eyebrow">Average pace</span><strong id="hwAvg">-</strong></div>
+            <div><span class="hw-eyebrow">Fastest question</span><strong id="hwFast">-</strong></div>
+            <div><span class="hw-eyebrow">Slowest question</span><strong id="hwSlow">-</strong></div>
+          </div>
         </div>
+        <section id="hwSummary" class="hw-summary hidden" aria-label="Set completed">
+          <header class="hw-summary-head">
+            <span class="hw-eyebrow">Set Completed</span>
+            <span id="hwSummarySubject" class="hw-subject-tag">Physics</span>
+          </header>
+          <div class="hw-summary-grid">
+            <div class="hw-sum-big"><span class="hw-eyebrow">Questions solved</span><strong id="hwSumCount">0</strong></div>
+            <div><span class="hw-eyebrow">Total time</span><strong id="hwSumTotal">-</strong></div>
+            <div><span class="hw-eyebrow">Average pace</span><strong id="hwSumAvg">-</strong></div>
+            <div><span class="hw-eyebrow">Fastest question</span><strong id="hwSumFast">-</strong></div>
+            <div><span class="hw-eyebrow">Slowest question</span><strong id="hwSumSlow">-</strong></div>
+          </div>
+          <div class="hw-summary-actions">
+            <button id="hwNewSet" class="go" type="button">Start New Set</button>
+            <button id="hwSummaryClose" class="ghost" type="button">Close</button>
+          </div>
+        </section>
+        <section id="hwHistory" class="hw-history hidden" aria-label="Completed set history">
+          <ul id="hwHistoryList" class="hw-history-list"></ul>
+          <button id="hwClearHistory" class="hw-clear" type="button">Clear history</button>
+        </section>
       </div>
       <div class="opts hidden" data-for="nuke">
         <button class="nchip" data-min="15">15m</button><button class="nchip" data-min="25">25m</button>
