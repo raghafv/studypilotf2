@@ -7,22 +7,31 @@
     <link rel="stylesheet" href="blocked.css" />
   </head>
   <body>
-    <main>
-      <div class="mark">SP</div>
+    <main class="card">
+      <div class="mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/></svg></div>
       <p class="eyebrow">Nuclear Mode active</p>
       <h1>This site stays closed.</h1>
-      <p>You committed this time to yourself. StudyPilot will unlock distracting sites when the session ends.</p>
+      <p class="lede">You committed this time to yourself. StudyPilot will unlock distracting sites when the session ends.</p>
+
+      <section class="site-card" aria-label="Blocked site">
+        <span id="siteIcon" class="site-icon"></span>
+        <span class="site-text">
+          <strong id="siteDomain">This site</strong>
+          <small id="sitePath"></small>
+        </span>
+      </section>
+      <p id="usage" class="usage"></p>
+
       <div id="remaining">Loading…</div>
       <button id="dashboard">Open StudyPilot</button>
 
-      <section id="passCard" class="pass hidden">
-        <p class="pass-eyebrow">Emergency pass, once a day</p>
-        <p class="pass-copy">Three minutes, then this site closes again until your reset. Type the sentence exactly to unlock.</p>
-        <select id="passHost" aria-label="Site to unlock"></select>
-        <p class="pass-oath" id="passOath"></p>
-        <input id="passInput" type="text" autocomplete="off" spellcheck="false" placeholder="Type the sentence" aria-label="Type the oath" />
-        <button id="passGo" disabled>Use my one pass</button>
-        <p class="pass-note" id="passNote"></p>
+      <section id="passCard" class="pass">
+        <button id="passGo" class="pass-go" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          Use Emergency Pass (3 min)
+        </button>
+        <p class="pass-count" id="passCount"></p>
+        <p class="pass-exhausted" id="passExhausted" hidden></p>
       </section>
     </main>
     <script src="blocked.js"></script>

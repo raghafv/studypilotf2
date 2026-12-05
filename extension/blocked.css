@@ -1,4 +1,3 @@
-
 :root{
   color-scheme:dark;
   --bg:#111214;--surface:#1C1D20;--raised:#232428;
@@ -11,90 +10,77 @@ html,body{height:100%}
 body{
   margin:0;display:grid;place-items:center;padding:32px;
   background:
-    radial-gradient(90% 60% at 50% 0%, rgba(255,69,58,.12), transparent 60%),
-    radial-gradient(70% 60% at 50% 110%, rgba(255,255,255,.08), transparent 60%),
+    radial-gradient(90% 60% at 50% 0%, rgba(255,69,58,.1), transparent 60%),
+    radial-gradient(70% 60% at 50% 110%, rgba(255,255,255,.06), transparent 60%),
     var(--bg);
   color:var(--text);
-  font:15px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  font:15px/1.6 "Manrope",-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
   -webkit-font-smoothing:antialiased;letter-spacing:-.01em;
 }
-main{
+.card{
   width:min(480px,100%);padding:40px 36px;text-align:center;
-  border:1px solid var(--line);border-radius:28px;
-  background:var(--bg,#111214);
-  box-shadow:0 40px 90px -40px #000;
+  border:1px solid rgba(255,255,255,.1);border-radius:28px;
+  background:rgba(28,29,32,.55);
+  -webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+  box-shadow:inset 0 1px 0 0 rgba(255,255,255,.1),0 40px 90px -40px #000;
   animation:rise .5s var(--ease) both;
 }
 @keyframes rise{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
 .mark{
   width:54px;height:54px;margin:0 auto 22px;display:grid;place-items:center;
-  border-radius:18px;background:var(--raised);border:1px solid var(--line);
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;font-weight:700;letter-spacing:-.03em;color:var(--accent);
+  border-radius:18px;background:rgba(255,255,255,.06);border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 0 rgba(255,255,255,.08);
+  color:var(--accent);
 }
 .eyebrow{margin:0;color:var(--subtle);font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
-h1{margin:10px 0 12px;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;font-size:29px;font-weight:700;letter-spacing:-.035em;line-height:1.15}
-p{margin:0 auto;max-width:36ch;color:var(--muted);font-size:14px}
+h1{margin:10px 0 12px;font-family:"Sora",-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;font-size:29px;font-weight:600;letter-spacing:-.035em;line-height:1.15}
+.lede{margin:0 auto;max-width:38ch;color:var(--muted);font-size:14px}
+.site-card{
+  margin:24px auto 0;display:flex;align-items:center;gap:14px;width:100%;
+  padding:14px 16px;border-radius:18px;text-align:left;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 0 rgba(255,255,255,.05);
+}
+.site-icon{
+  flex:none;width:44px;height:44px;border-radius:12px;overflow:hidden;
+  display:grid;place-items:center;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);
+}
+.site-icon img{width:26px;height:26px;border-radius:6px;display:block}
+.site-icon .monogram{font-family:"Sora",-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;font-size:17px;font-weight:700;color:var(--text)}
+.site-text{min-width:0;display:flex;flex-direction:column;gap:1px}
+.site-text strong{font-family:"Sora",-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;font-size:17px;font-weight:600;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.site-text small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.usage{margin:10px 0 0;color:var(--muted);font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.usage:empty{display:none}
 #remaining{
   margin:26px auto 24px;display:inline-block;padding:12px 22px;
-  border:1px solid var(--line);border-radius:999px;background:var(--raised);
-  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,sans-serif;font-size:22px;font-weight:600;
+  border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.05);
+  font-family:"Sora",-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;font-size:22px;font-weight:600;
   font-variant-numeric:tabular-nums;letter-spacing:-.02em;
 }
 button{
   display:block;width:100%;padding:13px 18px;cursor:pointer;
   border:0;border-radius:14px;background:var(--accent);color:#111214;
   font:inherit;font-weight:600;
-  box-shadow:0 10px 26px -14px var(--accent);
-  transition:transform .14s var(--ease),background .18s var(--ease);
+  box-shadow:0 10px 26px -14px rgba(244,244,245,.6);
+  transition:transform .14s var(--ease),background .18s var(--ease),opacity .18s var(--ease);
 }
 button:hover{background:#FFFFFF;color:#111214}
 button:active{transform:scale(.98)}
+button:focus-visible{outline:2px solid rgba(244,244,245,.65);outline-offset:2px}
 
-/* ------------------------------------------------ emergency friction pass */
-.pass {
-  margin-top: 26px;
-  width: min(420px, 100%);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 18px;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  text-align: left;
+/* ------------------------------------------------ emergency pass */
+.pass{
+  margin-top:26px;width:100%;display:flex;flex-direction:column;gap:8px;
+  padding:18px;border-radius:22px;text-align:center;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 0 rgba(255,255,255,.05);
 }
-.pass.hidden { display: none; }
-.pass select.hidden { display: none; }
-.pass-eyebrow {
-  margin: 0;
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #8e8e93;
-}
-.pass-copy { margin: 0; font-size: 13px; line-height: 1.5; color: #a1a1a6; }
-.pass-oath { margin: 0; font-size: 14px; color: #f4f4f5; font-style: italic; }
-.pass input,
-.pass select {
-  width: 100%;
-  padding: 11px 13px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.35);
-  color: #f4f4f5;
-  font: inherit;
-  font-size: 14px;
-}
-.pass input:focus, .pass select:focus { outline: none; border-color: rgba(10, 132, 255, 0.6); }
-.pass button {
-  padding: 11px 16px;
-  border-radius: 14px;
-  border: none;
-  background: #F4F4F5;
-  color: #fff;
-  font-weight: 600;
-  font-size: 14px;
-  cursor: pointer;
-}
-.pass button:disabled { opacity: 0.4; cursor: not-allowed; }
-.pass-note { margin: 0; font-size: 12.5px; color: #8e8e93; min-height: 16px; }
+.pass-go{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:14px;background:var(--accent);color:#111214;font-weight:600;font-size:14px}
+.pass-go:hover{background:#FFFFFF;color:#111214}
+.pass-go:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.pass-count{margin:0;font-size:12.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.pass-count:empty{display:none}
+.pass-exhausted{margin:0;font-size:12.5px;color:var(--muted)}
+.pass-exhausted[hidden]{display:none}

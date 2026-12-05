@@ -626,7 +626,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     case "pass.status":
       return reply(passStatus());
     case "pass.use":
-      return reply(usePass(message.host, message.oath));
+      return reply(usePass(message.host));
     case "pomodoro.start":
       return reply(startPomodoro(message.work, message.brk));
     case "pomodoro.stop":
@@ -773,9 +773,9 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
 
 /* ------------------------------------------------- emergency friction pass */
 
-/** A pass buys 3 minutes on one site, once per study day, after a typed oath. */
+/** A pass buys 3 minutes on one site, twice per study day, no typing required. */
 const PASS_MINUTES = 3;
-const OATH = "I understand that extending my focus limit is a conscious choice to interrupt my progress for temporary satisfaction. I created these restrictions for a reason, and bypassing them defeats the purpose of having discipline in the first place. My goals require consistent effort, not excuses, and every distraction makes it harder to maintain momentum. I will not trade the results I want tomorrow for a few minutes of entertainment today. I accept responsibility for my decisions and choose to finish what I started.";
+const PASS_DAILY_LIMIT = 2;
 
 async function activePasses() {
   const { limitPasses = {} } = await chrome.storage.local.get({ limitPasses: {} });
@@ -790,15 +790,15 @@ async function activePasses() {
 async function passStatus() {
   const resetTime = await getResetTime();
   const day = studyDayKey(resetTime);
-  const { passUsedDay = "" } = await chrome.storage.local.get({ passUsedDay: "" });
+  const { passUsedDay = "", passUsedCount = 0 } = await chrome.storage.local.get({ passUsedDay: "", passUsedCount: 0 });
   const passes = await activePasses();
-  return { available: passUsedDay !== day, minutes: PASS_MINUTES, oath: OATH, active: passes };
+  const used = passUsedDay === day ? Number(passUsedCount) : 0;
+  return { available: used < 2, remaining: Math.max(0, 2 - used), minutes: PASS_MINUTES, active: passes };
 }
 
-async function usePass(host, oath) {
+async function usePass(host) {
   const site = cleanHost(host);
   if (!site) return { ok: false, reason: "host" };
-  if (String(oath || "").trim() !== OATH) return { ok: false, reason: "oath" };
   const status = await passStatus();
   if (!status.available) return { ok: false, reason: "used" };
   const { nuclearUntil = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
@@ -809,6 +809,7 @@ async function usePass(host, oath) {
   await chrome.storage.local.set({
     limitPasses: { ...limitPasses, [site]: until },
     passUsedDay: studyDayKey(resetTime),
+    passUsedCount: 2 - status.remaining + 1,
   });
   await syncLimitRules({ slam: false });
   chrome.alarms.create("studypilot-pass-end", { when: until + 500 });
