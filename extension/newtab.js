@@ -578,7 +578,7 @@ const todayKey = () => {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
-let searchEngine = "google";
+let searchEngine = "duckduckgo";
 let centerMode = "goal";
 let todayGoal = null;
 let showMantra = true;
@@ -708,11 +708,14 @@ function setCenterMode(mode) {
   centerMode = mode === "search" ? "search" : "goal";
   const searching = centerMode === "search";
   $("#dailyGoalForm").classList.toggle("search-mode", searching);
+  $(".center").classList.toggle("search-mode", searching);
+  document.body.classList.toggle("search-mode", searching);
+  $("#switchToGoalButton").classList.toggle("hidden", !searching);
   $("#goalPrompt").textContent = searching ? "Search the web" : "What will be your goal for today?";
   $('label[for="dailyGoalInput"]').textContent = searching
     ? "Search the web"
     : "Your main goal for today";
-  $("#dailyGoalInput").placeholder = searching ? "Search the web" : "";
+  $("#dailyGoalInput").placeholder = searching ? "Search" : "";
   $("#dailyGoalInput").value = searching
     ? ""
     : todayGoal?.day === todayKey()
@@ -730,6 +733,10 @@ function setCenterMode(mode) {
 $("#toggleSearchMode").addEventListener("click", () =>
   setCenterMode(centerMode === "goal" ? "search" : "goal"),
 );
+$("#switchToGoalButton").addEventListener("click", () => {
+  openInlinePopover("greetingPopover", "greetingMenuButton", false);
+  setCenterMode("goal");
+});
 $("#dailyGoalInput").addEventListener("click", () => {
   if (centerMode === "goal") $("#dailyGoalInput").focus();
 });
@@ -774,7 +781,13 @@ $("#searchForm").addEventListener("submit", (e) => {
 
 function paintSearchEngine() {
   const engine = SEARCH_ENGINES[searchEngine];
-  $("#searchEngineIcon").textContent = engine.icon;
+  const selectedIcon = $("#searchEngineIcon");
+  if (searchEngine === "duckduckgo") {
+    selectedIcon.innerHTML =
+      '<svg class="duck-search-mark" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M22.7 5.2c-2.7 0-5.1 1.3-6.5 3.5C14.8 5.9 12.2 4 9.1 4 4.7 4 2 7.7 2 12.5v7.1C2 24.2 5.4 28 10 28h9.1c5.6 0 9-3.1 9-8.2v-3.4c1.7-1.1 2.8-3 2.8-5.2 0-3.3-2.7-6-6-6h-2.2Z"/><circle cx="11" cy="13" r="1.25" fill="#30312c"/><path fill="currentColor" d="M2.4 16.7.7 18c-.6.5-.3 1.4.4 1.5l2.2.3a8 8 0 0 1-.7-3.1Z"/></svg>';
+  } else {
+    selectedIcon.textContent = engine.icon;
+  }
   $("#searchEngineMenu").replaceChildren(
     ...Object.entries(SEARCH_ENGINES).map(([key, item]) => {
       const option = document.createElement("button");
@@ -1007,7 +1020,9 @@ chrome.storage.local
     $("#includeNameToggle").checked = includeName;
     $("#mantraToggle").checked = showMantra;
     $("#quoteButton").classList.toggle("hidden", !showMantra);
-    searchEngine = Object.hasOwn(SEARCH_ENGINES, saved[ENGINE_KEY]) ? saved[ENGINE_KEY] : "google";
+    searchEngine = Object.hasOwn(SEARCH_ENGINES, saved[ENGINE_KEY])
+      ? saved[ENGINE_KEY]
+      : "duckduckgo";
     paintSearchEngine();
     setCenterMode(saved[CENTER_MODE_KEY] === "search" ? "search" : "goal");
     $("#clock24hToggle").checked = use24h;

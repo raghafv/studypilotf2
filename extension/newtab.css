@@ -465,14 +465,14 @@ html,body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-ser
 .photo-menu-title a{color:rgba(255,255,255,.65)}
 .photo-menu-title .photo-license{font-size:10px;color:rgba(255,255,255,.48)}
 .photo-action-icon{width:17px;text-align:center;font-size:19px;line-height:1}
-.inline-menu-button{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;color:rgba(255,255,255,.78);font-size:14px;letter-spacing:1px;opacity:0;transition:opacity .15s,background .15s}
+.inline-menu-button{width:44px;height:44px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.12);border-radius:50%;color:rgba(255,255,255,.92);font-size:14px;letter-spacing:1px;background:rgba(185,186,169,.25);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 2px 12px rgba(0,0,0,.12);opacity:0;transition:opacity .15s,background .15s}
 .clock-group,.greeting-row,.goal-heading{position:relative;display:flex;align-items:center;justify-content:center}
 .clock-group:hover>.inline-menu-button,.clock-group:focus-within>.inline-menu-button,
 .greeting-row:hover>.inline-menu-button,.greeting-row:focus-within>.inline-menu-button,
 .goal-heading:hover>.inline-menu-button,.goal-heading:focus-within>.inline-menu-button{opacity:1;pointer-events:auto}
-.clock-group>.inline-menu-button{position:absolute;right:-28px;top:50%;transform:translateY(-50%)}
-.greeting-row>.inline-menu-button,.goal-heading>.inline-menu-button{position:absolute;right:-28px}
-.inline-menu-button:hover,.inline-menu-button:focus-visible,.inline-menu-button[aria-expanded=true]{opacity:1;background:rgba(255,255,255,.14);color:#fff}
+.clock-group>.inline-menu-button{position:absolute;right:-52px;top:50%;transform:translateY(-50%)}
+.greeting-row>.inline-menu-button,.goal-heading>.inline-menu-button{position:absolute;right:-52px}
+.inline-menu-button:hover,.inline-menu-button:focus-visible,.inline-menu-button[aria-expanded=true]{opacity:1;background:rgba(185,186,169,.48);color:#fff}
 .greeting-row{margin-top:6px;gap:.28em}
 .greeting{margin:0}
 .greeting-name-input{min-width:36px;max-width:45vw;padding:0 2px;color:#fff;text-align:center;font:inherit;background:transparent;border:0;box-shadow:none;outline:0}
@@ -568,16 +568,16 @@ html,body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-ser
 .nuclear-sites-list .nuclear-site-empty{justify-content:center;color:rgba(255,255,255,.55)}
 @media(max-width:700px){
   .stats-panel{top:82px;right:16px;width:min(360px,calc(100vw - 32px))}
-  .clock-group>.inline-menu-button{right:-28px}
-  .greeting-row>.inline-menu-button,.goal-heading>.inline-menu-button{right:-28px}
+  .clock-group>.inline-menu-button{right:-52px}
+  .greeting-row>.inline-menu-button,.goal-heading>.inline-menu-button{right:-52px}
 }
 @media(max-width:560px){
   .photo-controls{gap:5px}
   .photo-credit{max-width:38vw;font-size:11px}
   .photo-settings-button{width:26px;height:26px}
   .settings{height:min(680px,calc(100vh - 24px))}
-  .clock-group>.inline-menu-button{right:-28px}
-  .greeting-row>.inline-menu-button,.goal-heading>.inline-menu-button{right:-28px}
+  .clock-group>.inline-menu-button{right:-52px}
+  .greeting-row>.inline-menu-button,.goal-heading>.inline-menu-button{right:-52px}
   .stats-panel{top:76px;right:12px;max-height:calc(100vh - 90px)}
   .nuke-duration input{width:84px}
 }
@@ -595,6 +595,32 @@ html,body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-ser
 .settings-pledge>div{display:flex;justify-content:flex-end;gap:8px}
 .settings-manage-link{display:block;width:max-content;margin-top:14px;color:rgba(255,255,255,.65);font-size:12px}
 .settings-manage-link:hover{color:#fff;text-decoration:underline}
+
+.center.search-mode{position:fixed;inset:0;left:0;top:0;width:100vw;height:100vh;min-height:0;transform:none;display:block;z-index:2}
+.center.search-mode .clock-group{position:absolute;top:20%;left:50%;transform:translateX(-50%)}
+.center.search-mode .greeting-row{position:absolute;top:56%;left:50%;transform:translate(-50%,-50%);white-space:nowrap}
+.center.search-mode .goal-heading{display:none}
+.daily-goal.search-mode{position:fixed;left:3.5vw;right:3.5vw;bottom:6%;z-index:4;width:auto;margin:0}
+.daily-goal.search-mode .goal-field{height:88px}
+.daily-goal.search-mode #dailyGoalInput{height:100%;padding:0 82px 0 96px!important;border:0;border-radius:999px;background:linear-gradient(100deg,rgba(118,121,112,.62),rgba(160,134,119,.66) 55%,rgba(112,117,107,.62));-webkit-backdrop-filter:blur(18px) saturate(115%);backdrop-filter:blur(18px) saturate(115%);color:#fff;font-size:clamp(22px,3vw,40px);font-weight:400;text-align:left;box-shadow:none}
+.daily-goal.search-mode #dailyGoalInput::placeholder{color:rgba(255,255,255,.55);opacity:1}
+.daily-goal.search-mode .search-input-icon{position:absolute;left:34px;top:50%;z-index:1;display:block;width:36px;height:36px;transform:translateY(-50%);color:rgba(255,255,255,.78);pointer-events:none}
+.search-input-icon{display:none}
+.daily-goal.search-mode #goalUnderline{display:none}
+.daily-goal.search-mode .search-engine-button{right:22px;width:54px;height:54px;border:0;border-radius:50%;background:transparent;color:#fff;font-size:24px}
+.daily-goal.search-mode .search-engine-button:hover,.daily-goal.search-mode .search-engine-button[aria-expanded=true]{background:rgba(255,255,255,.14)}
+.duck-search-mark{display:block;width:26px;height:26px}
+.daily-goal.search-mode .search-engine-menu{right:22px}
+body.search-mode .top,body.search-mode .bottom{display:none}
+@media(max-width:560px){
+  .center.search-mode .clock-group{top:18%}
+  .center.search-mode .greeting-row{top:47%;max-width:calc(100vw - 80px);font-size:clamp(1.25rem,5vw,2.2rem)}
+  .daily-goal.search-mode{left:4vw;right:4vw;bottom:5%}
+  .daily-goal.search-mode .goal-field{height:68px}
+  .daily-goal.search-mode #dailyGoalInput{padding:0 64px 0 70px!important;font-size:24px}
+  .daily-goal.search-mode .search-input-icon{left:22px;width:28px;height:28px}
+  .daily-goal.search-mode .search-engine-button{right:10px;width:46px;height:46px}
+}
 .usage-dashboard-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 .usage-dashboard-summary>div{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.04)}
 .usage-dashboard-summary span{color:#8E8E93;font-size:11px}

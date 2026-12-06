@@ -46,6 +46,7 @@
       <h1 id="greeting" class="greeting"><span id="greetingTimeOfDay">Good morning,</span> <button id="greetingName" type="button" aria-label="Edit your name">there</button></h1>
       <button id="greetingMenuButton" class="inline-menu-button" type="button" aria-label="Greeting options" aria-expanded="false" aria-controls="greetingPopover">•••</button>
       <section id="greetingPopover" class="inline-popover greeting-popover" role="menu" aria-label="Greeting options" aria-hidden="true">
+        <button id="switchToGoalButton" class="hidden" type="button" role="menuitem">Switch to goal</button>
         <button id="editNameButton" type="button" role="menuitem">Edit your name</button>
         <label><input id="includeNameToggle" type="checkbox" /> Include my name</label>
         <label><input id="mantraToggle" type="checkbox" /> Show today's mantra</label>
@@ -61,6 +62,7 @@
     <form id="dailyGoalForm" class="daily-goal">
       <label class="sr-only" for="dailyGoalInput">Your main goal for today</label>
       <div class="goal-field">
+        <svg class="search-input-icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
         <input id="dailyGoalInput" maxlength="120" autocomplete="off" />
         <button id="searchEngineButton" class="search-engine-button" type="button" aria-label="Choose search engine" aria-expanded="false" aria-controls="searchEngineMenu">
           <span id="searchEngineIcon" aria-hidden="true">G</span>
