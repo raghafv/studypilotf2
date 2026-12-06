@@ -4,17 +4,15 @@ const $ = (s) => document.querySelector(s);
 let use24h = false;
 function tick() {
   const now = new Date();
-  $("#clock").textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: !use24h });
-  $("#date").textContent = now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const time = now
+    .toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    .replace(/\s*(AM|PM)/i, "");
+  $("#clock").textContent = use24h
+    ? now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })
+    : time;
 }
 tick();
 setInterval(tick, 10_000);
-
-$("#search").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const q = $("#q").value.trim();
-  if (q) location.href = `https://www.google.com/search?q=${encodeURIComponent(q)}`;
-});
 
 async function api(path, retry = true, init = {}) {
   const { authSession: s } = await chrome.storage.local.get("authSession");
@@ -38,15 +36,6 @@ const mmss = (ms) => { const t = Math.max(0, Math.round(ms / 1000)); const h = M
 
 function paint(d) {
   if (!d) return;
-  const hour = new Date().getHours();
-  const part = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const g = $("#greeting");
-  g.replaceChildren(`${part}, `);
-  const nm = document.createElement("span");
-  nm.className = "editable"; nm.title = "Click to change your name";
-  nm.textContent = d.name ? d.name.split(" ")[0] : "add your name";
-  nm.addEventListener("click", () => editName(nm, d));
-  g.append(nm, ".");
   if (d.exam) {
     $("#examDays").textContent = `${d.exam.days}d`;
     $("#examName").textContent = d.exam.name;
@@ -57,35 +46,11 @@ function paint(d) {
   $("#ringFill").style.strokeDashoffset = String(326.7 * (1 - Math.min(1, d.studied / d.goal)));
   paintHabits(d.habits || []);
   paintTasks(d.tasks || []);
-  agendaSource = { tasks: d.tasks || [], exam: d.exam || null };
-  if (!$("#agenda").classList.contains("hidden")) paintAgenda();
 }
 
 async function uidOf() { const { authSession: s } = await chrome.storage.local.get("authSession"); return s?.user?.id || null; }
 
-function editName(nm, d) {
-  const input = document.createElement("input");
-  input.className = "inline-edit"; input.value = d.name || ""; input.placeholder = "Your name"; input.maxLength = 40;
-  nm.replaceWith(input); input.focus(); input.select();
-  let done = false;
-  const commit = async (save) => {
-    if (done) return; done = true;
-    const name = input.value.trim();
-    if (save && name && name !== d.name) {
-      const uid = await uidOf();
-      if (uid) await api(`/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}`, true, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ name }) });
-      d.name = name;
-      const { newtabCache } = await chrome.storage.local.get("newtabCache");
-      if (newtabCache) await chrome.storage.local.set({ newtabCache: { ...newtabCache, name } });
-    }
-    paint(d);
-  };
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") commit(true); if (e.key === "Escape") commit(false); });
-  input.addEventListener("blur", () => commit(true));
-}
-
 let taskList = [];
-let agendaSource = { tasks: [], exam: null };
 function paintTasks(tasks) {
   taskList = tasks;
   const list = $("#tasks");
@@ -253,7 +218,6 @@ async function toggleHabit(h) {
 /* ------------------------------------------------ drawer & scratchpad */
 const drawer = $("#drawer");
 const scrim = $("#scrim");
-const notes = $("#notes");
 
 $("#openDrawer")?.addEventListener("click", () => {
   drawer?.classList.add("open");
@@ -270,21 +234,38 @@ scrim?.addEventListener("click", () => {
   scrim?.classList.add("hidden");
 });
 
-$("#openNotes")?.addEventListener("click", () => {
-  notes?.classList.toggle("hidden");
-});
-
-$("#notesText")?.addEventListener("input", (e) => {
-  chrome.storage.local.set({ studypilot_notes: e.target.value });
-});
-
-chrome.storage.local.get({ studypilot_notes: "" }).then(({ studypilot_notes }) => {
-  if ($("#notesText") && studypilot_notes) $("#notesText").value = studypilot_notes;
-});
-
 /* Wallpaper rotation */
 const wallpapers = ["1.jpg", "2.jpg", "3.jpg", "4.jpg"];
-const wallpaperCredits = ["Dolomites, Italy", "Mount Rainier, Washington", "Swiss Alps, Switzerland", "Lake Bled, Slovenia"];
+const wallpaperCredits = [
+  "Bosco Nordio, Italy",
+  "Mount Rainier, Washington",
+  "Swiss Alps, Switzerland",
+  "Lake Bled, Slovenia",
+];
+const wallpaperDetails = [
+  {
+    title: "Bosco Nordio",
+    author: "View on Wikipedia",
+    url: "https://en.wikipedia.org/wiki/Bosco_Nordio",
+  },
+  {
+    title: "Mount Rainier",
+    author: "View on Wikipedia",
+    url: "https://en.wikipedia.org/wiki/Mount_Rainier",
+  },
+  {
+    title: "Swiss Alps",
+    author: "View on Wikipedia",
+    url: "https://en.wikipedia.org/wiki/Swiss_Alps",
+  },
+  {
+    title: "Lake Bled",
+    author: "View on Wikipedia",
+    url: "https://en.wikipedia.org/wiki/Lake_Bled",
+  },
+];
+const PHOTO_FAVORITE_KEY = "studypilot_favorite_wallpaper";
+let photoMenuState = { favoriteWallpaper: -1 };
 const wallpaperLayers = [$("#bgA"), $("#bgB")];
 let currentWp = 0, activeWpLayer = 0, wpTimer = 0, wpRequest = 0, wpAuto = true;
 const WALLPAPER_INTERVAL_MS = 25_000;
@@ -298,6 +279,14 @@ function scheduleWallpaper() {
 function paintPhotoCredit() {
   const credit = $("#photoCreditText");
   if (credit) credit.textContent = wallpaperCredits[currentWp];
+  const details = wallpaperDetails[currentWp];
+  $("#photoTitle").textContent = details.title;
+  $("#photoAuthor").textContent = details.author;
+  $("#photoAuthor").href = details.url;
+  const { favoriteWallpaper = -1 } = photoMenuState;
+  $("#favoritePhoto").setAttribute("aria-pressed", String(favoriteWallpaper === currentWp));
+  $("#favoritePhoto span").textContent =
+    favoriteWallpaper === currentWp ? "Favorited" : "Favorite photo";
 }
 
 function setWallpaper(idx, instant = false) {
@@ -325,7 +314,6 @@ function setWallpaper(idx, instant = false) {
   img.src = `wallpapers/${wallpapers[nextWp]}`;
 }
 
-$("#nextBg")?.addEventListener("click", () => setWallpaper(currentWp + 1));
 document.addEventListener("keydown", (e) => {
   const target = e.target;
   if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target?.isContentEditable) return;
@@ -338,131 +326,163 @@ document.addEventListener("visibilitychange", () => {
 });
 setWallpaper(Math.floor(Math.random() * wallpapers.length), true);
 
-/* ------------------------------------------------ tri-mode focus bar (Goal / Search / Calendar) */
+function setPhotoMenu(open) {
+  $("#photoMenu").classList.toggle("open", open);
+  $("#photoMenu").setAttribute("aria-hidden", String(!open));
+  $("#photoCredit").setAttribute("aria-expanded", String(open));
+}
+$("#photoCredit").addEventListener("click", () => setPhotoMenu(!$("#photoMenu").classList.contains("open")));
+$("#favoritePhoto").addEventListener("click", async () => {
+  photoMenuState.favoriteWallpaper = photoMenuState.favoriteWallpaper === currentWp ? -1 : currentWp;
+  await chrome.storage.local.set({ [PHOTO_FAVORITE_KEY]: photoMenuState.favoriteWallpaper });
+  paintPhotoCredit();
+});
+$("#skipPhoto").addEventListener("click", () => {
+  setPhotoMenu(false);
+  setWallpaper(currentWp + 1);
+});
+$("#photoSettings").addEventListener("click", () => {
+  setPhotoMenu(false);
+  openSettings();
+});
+chrome.storage.local.get({ [PHOTO_FAVORITE_KEY]: -1 }).then((saved) => {
+  photoMenuState.favoriteWallpaper = Number(saved[PHOTO_FAVORITE_KEY]);
+  if (!Number.isInteger(photoMenuState.favoriteWallpaper)) photoMenuState.favoriteWallpaper = -1;
+  paintPhotoCredit();
+});
+
+/* ------------------------------------------------ greeting, daily goal, search, and focus summary */
 const GOAL_KEY = "studypilot_daily_goal";
-const MODE_KEY = "studypilot_focus_mode";
+const GREETING_KEY = "studypilot_greeting";
 const ENGINE_KEY = "studypilot_search_engine";
 const SEARCH_ENGINES = {
   brave: "https://search.brave.com/search?q=",
   google: "https://www.google.com/search?q=",
   duckduckgo: "https://duckduckgo.com/?q=",
 };
-const FOCUS_PLACEHOLDERS = {
-  goal: "What's your goal for today?",
-  search: "Search the web",
-  calendar: "Filter today's agenda",
-};
 const todayKey = () => new Date().toLocaleDateString("en-CA");
-let focusMode = "goal";
 let searchEngine = "brave";
 let todayGoal = null;
+let savedGreeting = "Live what you love.";
 
-const visibleGoal = () => (todayGoal && todayGoal.day === todayKey() ? todayGoal : null);
-
-function paintGoal() {
-  const goal = visibleGoal();
-  $("#mfShow").classList.toggle("hidden", !goal);
-  if (!goal) return;
-  $("#mfText").textContent = goal.text;
-  $("#mfShow").classList.toggle("done", Boolean(goal.done));
-  $("#mfCheck").textContent = goal.done ? "✓" : "";
-}
-
-function paintAgenda() {
-  const query = $("#mfInput").value.trim().toLowerCase();
-  const items = [
-    ...(agendaSource.exam ? [{ title: agendaSource.exam.name, meta: `${agendaSource.exam.days}d` }] : []),
-    ...agendaSource.tasks.map((t) => ({ title: t.title, meta: t.meta || "" })),
-  ];
-  const rows = items.filter((item) => item.title.toLowerCase().includes(query)).map((item) => {
-    const li = document.createElement("li");
-    const title = document.createElement("span"); title.textContent = item.title;
-    const meta = document.createElement("small"); meta.textContent = item.meta;
-    li.append(title, meta); return li;
-  });
-  if (!rows.length) {
-    const empty = document.createElement("li"); empty.className = "agenda-empty";
-    empty.textContent = items.length ? "No matches." : "Nothing due. You're clear.";
-    rows.push(empty);
+$("#greeting").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    $("#greeting").blur();
+  } else if (e.key === "Escape") {
+    e.preventDefault();
+    $("#greeting").textContent = savedGreeting;
+    $("#greeting").blur();
   }
-  $("#agendaList").replaceChildren(...rows);
-}
-
-function paintFocusBar() {
-  $("#mfForm").classList.toggle("hidden", focusMode === "goal" && Boolean(visibleGoal()));
-  $("#mfInput").placeholder = FOCUS_PLACEHOLDERS[focusMode];
-  $("#mfInput").setAttribute("aria-label", FOCUS_PLACEHOLDERS[focusMode]);
-  document.querySelectorAll("[data-focus-mode]").forEach((b) => {
-    const on = b.dataset.focusMode === focusMode;
-    b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
-  });
-  $("#engineRow").classList.toggle("hidden", focusMode !== "search");
-  $("#agenda").classList.toggle("hidden", focusMode !== "calendar");
-  if (focusMode === "calendar") paintAgenda();
-  paintGoal();
-}
-
-function paintEngines() {
-  document.querySelectorAll("[data-engine]").forEach((b) => {
-    const on = b.dataset.engine === searchEngine;
-    b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
-  });
-}
-
-$("#focusTabs").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-focus-mode]"); if (!b) return;
-  focusMode = b.dataset.focusMode;
-  $("#mfInput").value = "";
-  chrome.storage.local.set({ [MODE_KEY]: focusMode });
-  paintFocusBar();
 });
-
-$("#engineRow").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-engine]"); if (!b) return;
-  searchEngine = b.dataset.engine;
-  chrome.storage.local.set({ [ENGINE_KEY]: searchEngine });
-  paintEngines();
+$("#greeting").addEventListener("blur", async () => {
+  savedGreeting = $("#greeting").textContent.trim() || "Live what you love.";
+  $("#greeting").textContent = savedGreeting;
+  await chrome.storage.local.set({ [GREETING_KEY]: savedGreeting });
 });
-
-// Enter may confirm an IME composition; Safari reports that Enter as keyCode 229.
-$("#mfInput").addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && (e.isComposing || e.keyCode === 229)) e.preventDefault();
-});
-$("#mfInput").addEventListener("input", () => { if (focusMode === "calendar") paintAgenda(); });
-
-$("#mfForm").addEventListener("submit", async (e) => {
+$("#dailyGoalForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const value = $("#mfInput").value.trim();
-  if (!value) return;
-  if (focusMode === "search") { location.href = `${SEARCH_ENGINES[searchEngine]}${encodeURIComponent(value)}`; return; }
-  if (focusMode !== "goal") return;
-  todayGoal = { day: todayKey(), text: value, done: false };
+  const text = $("#dailyGoalInput").value.trim();
+  if (!text) return;
+  todayGoal = { day: todayKey(), text, done: false };
   await chrome.storage.local.set({ [GOAL_KEY]: todayGoal });
-  $("#mfInput").value = "";
-  paintFocusBar();
 });
 
-$("#mfCheck").addEventListener("click", async () => {
-  if (!visibleGoal()) return;
-  todayGoal.done = !todayGoal.done;
-  await chrome.storage.local.set({ [GOAL_KEY]: todayGoal });
-  if (todayGoal.done) chime();
-  paintGoal();
+function setSearchOpen(open) {
+  $("#searchPopover").classList.toggle("open", open);
+  $("#searchPopover").setAttribute("aria-hidden", String(!open));
+  $("#searchBtn").setAttribute("aria-expanded", String(open));
+  if (open) $("#searchQuery").focus();
+}
+$("#searchBtn").addEventListener("click", () => {
+  const open = !$("#searchPopover").classList.contains("open");
+  if (open) setTopPopover(null);
+  setSearchOpen(open);
+});
+$("#searchForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const query = $("#searchQuery").value.trim();
+  if (query) location.href = `${SEARCH_ENGINES[searchEngine]}${encodeURIComponent(query)}`;
 });
 
-$("#mfClear").addEventListener("click", async () => {
-  todayGoal = null;
-  await chrome.storage.local.remove(GOAL_KEY);
-  paintFocusBar();
+function paintFocusTime(seconds) {
+  $("#focusTime").textContent = `${Math.round((Number(seconds) || 0) / 60)}m`;
+}
+chrome.storage.local
+  .get(["todayFocusSeconds", GOAL_KEY, GREETING_KEY, ENGINE_KEY])
+  .then((saved) => {
+    paintFocusTime(saved.todayFocusSeconds);
+    todayGoal = saved[GOAL_KEY];
+    if (todayGoal?.day === todayKey()) $("#dailyGoalInput").value = todayGoal.text || "";
+    savedGreeting = saved[GREETING_KEY] || "Live what you love.";
+    $("#greeting").textContent = savedGreeting;
+    searchEngine = Object.hasOwn(SEARCH_ENGINES, saved[ENGINE_KEY]) ? saved[ENGINE_KEY] : "brave";
+    paintSearchDisplay();
+  });
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.todayFocusSeconds)
+    paintFocusTime(changes.todayFocusSeconds.newValue);
 });
 
-chrome.storage.local.get({ [GOAL_KEY]: null, [MODE_KEY]: "goal", [ENGINE_KEY]: "brave" }).then((saved) => {
-  todayGoal = saved[GOAL_KEY];
-  focusMode = Object.hasOwn(FOCUS_PLACEHOLDERS, saved[MODE_KEY]) ? saved[MODE_KEY] : "goal";
-  searchEngine = Object.hasOwn(SEARCH_ENGINES, saved[ENGINE_KEY]) ? saved[ENGINE_KEY] : "brave";
-  paintFocusBar();
-  paintEngines();
-});
+/* Weather is cached locally; geolocation is only used to request the current forecast. */
+const WEATHER_CACHE_KEY = "studypilot_weather_cache";
+const WEATHER_CACHE_MS = 30 * 60 * 1000;
+const weatherLabel = (code) => {
+  if (code === 0) return "Clear";
+  if (code === 1 || code === 2 || code === 3) return "Partly cloudy";
+  if (code === 45 || code === 48) return "Fog";
+  if (code >= 51 && code <= 67) return "Drizzle";
+  if (code >= 71 && code <= 77) return "Snow";
+  if (code >= 80 && code <= 82) return "Showers";
+  if (code >= 95) return "Thunderstorms";
+  return "Weather";
+};
+function paintWeather(weather) {
+  if (!weather) return;
+  $("#weatherTemp").textContent = `${Math.round(weather.temperature)}°`;
+  $("#weatherCity").textContent = weather.city || "Your location";
+  $("#weatherIcon").setAttribute("aria-label", weatherLabel(weather.code));
+}
+async function updateWeather() {
+  const cached = await chrome.storage.local.get(WEATHER_CACHE_KEY);
+  const weatherCache = cached[WEATHER_CACHE_KEY];
+  if (weatherCache?.savedAt && Date.now() - weatherCache.savedAt < WEATHER_CACHE_MS) {
+    paintWeather(weatherCache);
+    return;
+  }
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+    const url = new URL("https://api.open-meteo.com/v1/forecast");
+    url.search = new URLSearchParams({
+      latitude: String(coords.latitude),
+      longitude: String(coords.longitude),
+      current: "temperature_2m,weather_code",
+      timezone: "auto",
+    }).toString();
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`Weather request failed: ${response.status}`);
+      const data = await response.json();
+      const current = data.current;
+      if (!current || !Number.isFinite(current.temperature_2m) || !Number.isFinite(current.weather_code)) {
+        throw new Error("Weather response is missing current conditions.");
+      }
+      const weather = {
+        temperature: current.temperature_2m,
+        code: current.weather_code,
+        city: data.timezone?.split("/").pop()?.replaceAll("_", " ") || "Your location",
+        savedAt: Date.now(),
+      };
+      paintWeather(weather);
+      await chrome.storage.local.set({ [WEATHER_CACHE_KEY]: weather });
+    } catch (error) {
+      console.warn("Couldn't update local weather.", error);
+    }
+  }, (error) => {
+    console.info("Weather location is unavailable.", error.message);
+  }, { maximumAge: WEATHER_CACHE_MS, timeout: 8000 });
+}
+void updateWeather();
 
 /* ------------------------------------------------ mode switcher */
 $("#modeSeg").addEventListener("click", (e) => {
@@ -479,6 +499,7 @@ $("#modeSeg").addEventListener("click", (e) => {
 const closeHw = () => {
   $("#hwBackdrop").classList.add("hidden");
   $(".hwset").classList.add("hidden");
+  $("#nukeModal").classList.add("hidden");
   $("#modeSeg").querySelectorAll("button").forEach((button) => button.classList.remove("on"));
 };
 $("#hwClose").addEventListener("click", closeHw);
@@ -660,21 +681,13 @@ document.querySelectorAll(".nchip").forEach((b) => {
       return;
     }
     nukeMsg(""); chime(); nukeUntil = Number(r.until) || 0; paintNuke();
+    $("#nukeModal").classList.add("hidden");
+    $("#hwBackdrop").classList.add("hidden");
   });
 });
 chrome.storage.onChanged.addListener((c) => { if (c.nuclearUntil) { nukeUntil = Number(c.nuclearUntil.newValue) || 0; paintNuke(); } });
 setInterval(paintNuke, 1000);
 void refreshNuke();
-
-/* ------------------------------------------------ scratchpad actions */
-$("#copyNotes").addEventListener("click", async () => {
-  await navigator.clipboard.writeText($("#notesText").value).catch(() => null);
-  $("#notesSaved").textContent = "Copied ✓"; setTimeout(() => ($("#notesSaved").textContent = "Saved on this device"), 1500);
-});
-$("#clearNotes").addEventListener("click", () => {
-  if (!$("#notesText").value || !confirm("Clear the scratchpad?")) return;
-  $("#notesText").value = ""; chrome.storage.local.set({ studypilot_notes: "" });
-});
 
 /* ------------------------------------------------ floating frosted dock: habits & tasks */
 const HABITS_KEY = "studypilot_habits";
@@ -989,7 +1002,7 @@ $("#settingsEngines").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-settings-engine]"); if (!b) return;
   searchEngine = b.dataset.settingsEngine;
   void chrome.storage.local.set({ [ENGINE_KEY]: searchEngine });
-  paintEngines(); paintSearchDisplay();
+  paintSearchDisplay();
 });
 $("#wallpaperAuto").addEventListener("change", (e) => {
   wpAuto = e.target.checked;
@@ -1018,7 +1031,6 @@ $("#signOut").addEventListener("click", async () => {
   location.reload();
 });
 
-$("#openSettings").addEventListener("click", openSettings);
 $("#closeSettings").addEventListener("click", closeSettings);
 $("#settingsScrim").addEventListener("click", closeSettings);
 $(".settings-nav").addEventListener("click", (e) => {
@@ -1038,56 +1050,6 @@ chrome.storage.local.get({ [LIMIT_KEY]: [], [CLEAN_KEY]: CLEAN_DEFAULTS, [WALLPA
   use24h = saved[CLOCK_24H_KEY] === true;
   tick();
   scheduleWallpaper();
-});
-
-/* ------------------------------------------------ quote: favorites, skip, share, settings */
-const QUOTES = [["The secret of getting ahead is getting started.", "Mark Twain"], ["Discipline is choosing what you want most over what you want now.", "Abraham Lincoln"], ["Small daily improvements are the key to staggering long-term results.", "Unknown"], ["It always seems impossible until it's done.", "Nelson Mandela"], ["Focus on being productive instead of busy.", "Tim Ferriss"]];
-const FAVORITE_QUOTE_KEY = "studypilot_favorite_quote";
-let quoteIndex = new Date().getDate() % QUOTES.length;
-let favoriteQuote = null;
-
-function paintQuote() {
-  const [text, author] = QUOTES[quoteIndex];
-  $("#quote").textContent = `“${text}”`;
-  $("#quoteBy").textContent = author;
-  const fav = favoriteQuote?.text === text && favoriteQuote?.author === author;
-  $("#favoriteQuote").classList.toggle("is-favorite", fav);
-  $("#favoriteQuote").setAttribute("aria-pressed", String(fav));
-}
-
-function setQuoteMenu(open) {
-  $("#quoteMenu").classList.toggle("open", open);
-  $("#quoteMenu").setAttribute("aria-hidden", String(!open));
-  $("#quoteButton").setAttribute("aria-expanded", String(open));
-}
-
-$("#quoteButton").addEventListener("click", () => setQuoteMenu(!$("#quoteMenu").classList.contains("open")));
-$("#favoriteQuote").addEventListener("click", async () => {
-  const [text, author] = QUOTES[quoteIndex];
-  const isFav = favoriteQuote?.text === text && favoriteQuote?.author === author;
-  favoriteQuote = isFav ? null : { text, author };
-  if (favoriteQuote) await chrome.storage.local.set({ [FAVORITE_QUOTE_KEY]: favoriteQuote });
-  else await chrome.storage.local.remove(FAVORITE_QUOTE_KEY);
-  paintQuote();
-});
-function skipQuote() {
-  let next;
-  do { next = Math.floor(Math.random() * QUOTES.length); } while (next === quoteIndex && QUOTES.length > 1);
-  quoteIndex = next;
-  paintQuote();
-}
-$("#skipQuote").addEventListener("click", skipQuote);
-$("#shareQuote").addEventListener("click", async () => {
-  const [text, author] = QUOTES[quoteIndex];
-  await navigator.clipboard.writeText(`“${text}”\n\n${author}`).catch(() => null);
-  const notice = $("#quoteNotice");
-  notice.textContent = "Copied!";
-  setTimeout(() => { notice.textContent = ""; }, 1600);
-});
-$("#quoteSettings").addEventListener("click", () => { setQuoteMenu(false); openSettings(); });
-chrome.storage.local.get(FAVORITE_QUOTE_KEY).then((saved) => {
-  favoriteQuote = saved[FAVORITE_QUOTE_KEY] || null;
-  paintQuote();
 });
 
 /* ------------------------------------------------ top-left controls: Links & Focus */
@@ -1173,7 +1135,10 @@ function removeLink(id) {
 }
 
 function setTopPopover(which) {
-  const targets = { links: { pop: $("#linksPopover"), btn: $("#linksButton") }, focus: { pop: $("#focusPopover"), btn: $("#focusButton") } };
+  const targets = {
+    links: { pop: $("#linksPopover"), btn: $("#linksBtn") },
+    focus: { pop: $("#focusPopover"), btn: $("#focusBtn") },
+  };
   for (const [key, { pop, btn }] of Object.entries(targets)) {
     const on = key === which;
     pop.classList.toggle("open", on);
@@ -1182,12 +1147,15 @@ function setTopPopover(which) {
   }
 }
 
-$("#linksButton").addEventListener("click", () => {
+$("#linksBtn").addEventListener("click", () => {
   const open = !$("#linksPopover").classList.contains("open");
   setTopPopover(open ? "links" : null);
-  if (open) $("#linkUrl").value = "", $("#linkTitle").value = "", $("#linkError").textContent = "";
+  if (open)
+    (($("#linkUrl").value = ""), ($("#linkTitle").value = ""), ($("#linkError").textContent = ""));
 });
-$("#focusButton").addEventListener("click", () => setTopPopover($("#focusPopover").classList.contains("open") ? null : "focus"));
+$("#focusBtn").addEventListener("click", () =>
+  setTopPopover($("#focusPopover").classList.contains("open") ? null : "focus"),
+);
 $("#closeLinks").addEventListener("click", () => setTopPopover(null));
 $("#closeFocus").addEventListener("click", () => setTopPopover(null));
 
@@ -1219,22 +1187,20 @@ $("#addLinkForm").addEventListener("submit", async (e) => {
 });
 
 function openHomeworkModal() {
-  document.querySelectorAll("#modeSeg button").forEach((b) => b.classList.toggle("on", b.dataset.mode === "count"));
-  document.querySelectorAll(".opts").forEach((o) => o.classList.add("hidden"));
-  document.querySelector('.opts[data-for="count"]')?.classList.remove("hidden");
+  $("#nukeModal").classList.add("hidden");
+  $(".hwset").classList.remove("hidden");
   $("#hwBackdrop").classList.remove("hidden");
   paintHw();
 }
 
 function openNuclearModal() {
-  document.querySelectorAll("#modeSeg button").forEach((b) => b.classList.toggle("on", b.dataset.mode === "nuke"));
-  document.querySelectorAll(".opts").forEach((o) => o.classList.add("hidden"));
-  document.querySelector('.opts[data-for="nuke"]')?.classList.remove("hidden");
-  $("#hwBackdrop").classList.add("hidden");
+  $(".hwset").classList.add("hidden");
+  $("#nukeModal").classList.remove("hidden");
+  $("#hwBackdrop").classList.remove("hidden");
 }
 
 function openSettingsModal() {
-  $("#openDrawer")?.click();
+  openSettings();
 }
 
 document.querySelectorAll("#focusPopover [data-focus-action]").forEach((btn) => {
@@ -1244,15 +1210,29 @@ document.querySelectorAll("#focusPopover [data-focus-action]").forEach((btn) => 
     else openNuclearModal();
   });
 });
+$("#nukeClose").addEventListener("click", closeHw);
 
 // Close any open menu with an outside click or Escape.
 document.addEventListener("pointerdown", (e) => {
-  if ($("#quoteMenu").classList.contains("open") && !e.target.closest("#quoteMenu, #quoteButton")) setQuoteMenu(false);
+  if ($("#photoMenu").classList.contains("open") && !e.target.closest("#photoMenu, #photoCredit"))
+    setPhotoMenu(false);
+  if (
+    $("#searchPopover").classList.contains("open") &&
+    !e.target.closest("#searchPopover, #searchBtn")
+  )
+    setSearchOpen(false);
   if (($("#linksPopover").classList.contains("open") || $("#focusPopover").classList.contains("open")) && !e.target.closest(".control-popover, .top-controls")) setTopPopover(null);
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  if ($("#quoteMenu").classList.contains("open")) { setQuoteMenu(false); e.stopPropagation(); }
+  if ($("#photoMenu").classList.contains("open")) {
+    setPhotoMenu(false);
+    e.stopPropagation();
+  }
+  if ($("#searchPopover").classList.contains("open")) {
+    setSearchOpen(false);
+    e.stopPropagation();
+  }
   if ($("#linksPopover").classList.contains("open") || $("#focusPopover").classList.contains("open")) { setTopPopover(null); e.stopPropagation(); }
 }, true);
 

@@ -11,44 +11,41 @@
   <div class="shade"></div>
 
   <header class="top">
-    <div class="top-left">
-    <div class="top-controls">
-      <button id="linksButton" class="top-control" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="linksPopover"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></svg>Links</button>
-      <button id="focusButton" class="top-control" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="focusPopover"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>Focus</button>
-    </div>
-    <form id="search" class="search"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><input id="q" placeholder="Search" autocomplete="off" /></form>
-    </div>
+    <nav class="top-controls" aria-label="Quick actions">
+      <button id="linksBtn" class="top-control" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="linksPopover">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M19 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h6"/></svg><span>Links</span>
+      </button>
+      <button id="focusBtn" class="top-control" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="focusPopover">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M8.2 14.5A7 7 0 1 1 15.8 14.5c-.9.8-1.3 1.5-1.4 2.5h-4.8c-.1-1-.5-1.7-1.4-2.5Z"/><path d="M9 8.5c.6-.7 1.4-1 2.2-1M15 8.5c-.6-.7-1.4-1-2.2-1"/></svg><span>Focus</span>
+      </button>
+      <button id="searchBtn" class="top-control" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="searchPopover">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span>
+      </button>
+    </nav>
     <div class="top-right">
-      <button id="nextBg" class="icon" type="button" aria-label="Next background"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
-      <button id="openDrawer" class="pill" type="button">Dashboard</button>
-      <button id="openSettings" class="icon" type="button" aria-label="Settings" title="Settings ( , )"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <div class="focus-summary" aria-label="Focused today">
+        <span id="focusTime">0m</span><span>Focused Today</span>
+      </div>
+      <div class="weather" aria-label="Local weather">
+        <svg id="weatherIcon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+        <div class="weather-copy"><span id="weatherTemp">--°</span><span id="weatherCity">Your location</span></div>
+      </div>
     </div>
   </header>
 
   <main class="center">
     <div id="nukeHud" class="nuke-hud hidden"><span class="dot"></span><span>Nuclear Mode</span><strong id="nukeLeft">--:--</strong></div>
     <div id="clock" class="clock">--:--</div>
-    <h1 id="greeting" class="greeting">Hello.</h1>
-    <p id="date" class="date"></p>
-    <div id="mfShow" class="mf-show hidden"><button id="mfCheck" class="mf-check" type="button" aria-label="Done"></button><span id="mfText"></span><button id="mfClear" class="mf-x" type="button" aria-label="Clear"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <h1 id="greeting" class="greeting" contenteditable="true" role="textbox" aria-label="Greeting" spellcheck="false">Live what you love.</h1>
+    <p class="goal-prompt">What is your main goal for today?</p>
+    <form id="dailyGoalForm" class="daily-goal">
+      <label class="sr-only" for="dailyGoalInput">Your main goal for today</label>
+      <input id="dailyGoalInput" maxlength="120" autocomplete="off" />
+      <span id="goalUnderline" aria-hidden="true"></span>
+    </form>
 
-    <div class="mainfocus">
-      <div id="focusTabs" class="focus-tabs" role="group" aria-label="Focus bar mode">
-        <button type="button" class="ft on" data-focus-mode="goal" aria-pressed="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>Goal</button>
-        <button type="button" class="ft" data-focus-mode="search" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</button>
-        <button type="button" class="ft" data-focus-mode="calendar" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendar</button>
-      </div>
-      <form id="mfForm" class="focus-form"><input id="mfInput" maxlength="80" autocomplete="off" /></form>
-      <div id="engineRow" class="engine-row hidden" role="group" aria-label="Search engine">
-        <button type="button" data-engine="google" aria-pressed="false">Google</button>
-        <button type="button" data-engine="brave" aria-pressed="true" class="on">Brave</button>
-        <button type="button" data-engine="duckduckgo" aria-pressed="false">DuckDuckGo</button>
-      </div>
-      <section id="agenda" class="agenda hidden" aria-label="Today's agenda"><ul id="agendaList"></ul></section>
-    </div>
-
-    <div class="launch">
-      <div class="seg" id="modeSeg">
+    <div class="launch hidden">
+      <div class="seg hidden" id="modeSeg">
         <button data-mode="count" type="button">Homework</button>
         <button data-mode="nuke" type="button">Nuclear</button>
       </div>
@@ -96,19 +93,31 @@
           <button id="hwClearHistory" class="hw-clear" type="button">Clear history</button>
         </section>
       </div>
-      <div class="opts hidden" data-for="nuke">
-        <button class="nchip" data-min="15">15m</button><button class="nchip" data-min="25">25m</button>
-        <button class="nchip" data-min="45">45m</button><button class="nchip" data-min="60">1h</button><button class="nchip" data-min="120">2h</button>
-        <p id="nukeMsg" class="nuke-msg"></p>
-      </div>
     </div>
   </main>
 
   <footer class="bottom">
-    <div id="photoCredit" class="photo-credit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10.5c0 5.2-8 10.5-8 10.5S4 15.7 4 10.5a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10.5" r="2.5"/></svg><span id="photoCreditText">Dolomites, Italy</span></div>
-    <button id="quoteButton" class="quote" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="quoteMenu"><span id="quote"></span><small id="quoteBy"></small></button>
-    <button id="openNotes" class="pill" type="button">Notes</button>
+    <button id="photoCredit" class="photo-credit" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="photoMenu">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3"/><path d="M2 14h4m4-6h4m4 8h4"/></svg><span id="photoCreditText">Bosco Nordio, Italy</span>
+    </button>
+    <button id="quoteButton" class="quote" type="button">Go forth and make awesomeness.</button>
+    <div id="dock" class="dock">
+      <button id="dockTasks" class="dock-pill" type="button" aria-expanded="false" aria-controls="tasksPop"><span>Tasks</span><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7.5 12.5 3 3 6-7"/></svg></button>
+      <button id="dockHabits" class="hidden" type="button" aria-expanded="false" aria-controls="habitsPop">Habits</button>
+    </div>
   </footer>
+
+  <section id="searchPopover" class="search-popover" role="search" aria-label="Search the web" aria-hidden="true">
+    <form id="searchForm"><input id="searchQuery" type="search" placeholder="Search the web" autocomplete="off" aria-label="Search the web" /><button type="submit" aria-label="Submit search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></form>
+  </section>
+
+  <section id="photoMenu" class="photo-menu" role="dialog" aria-label="Photo details" aria-hidden="true">
+    <div class="photo-menu-title"><strong id="photoTitle">Bosco Nordio</strong><a id="photoAuthor" href="https://en.wikipedia.org/wiki/Bosco_Nordio" target="_blank" rel="noopener">View on Wikipedia</a></div>
+    <div class="photo-menu-divider"></div>
+    <button id="favoritePhoto" class="photo-action" type="button" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3z"/></svg><span>Favorite photo</span></button>
+    <button id="skipPhoto" class="photo-action" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span>Skip photo</span></button>
+    <button id="photoSettings" class="photo-action" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span>Settings</span></button>
+  </section>
 
   <section id="linksPopover" class="control-popover" role="dialog" aria-label="Saved Links" aria-hidden="true">
     <header class="popover-head"><strong>Saved Links</strong><button id="closeLinks" class="popover-close" type="button" aria-label="Close links"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
@@ -128,21 +137,6 @@
     <button class="focus-option" type="button" data-focus-action="nuclear"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg><span><strong>Nuclear Mode</strong><small>Block distractions completely</small></span></button>
   </section>
 
-  <section id="quoteMenu" class="quote-menu" role="dialog" aria-label="Quote actions" aria-hidden="true">
-    <header class="quote-menu-head"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M10 7H6a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2v1a2 2 0 0 1-2 2 1 1 0 0 0 0 2 4 4 0 0 0 4-4V9a2 2 0 0 0-2-2Zm10 0h-4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h2v1a2 2 0 0 1-2 2 1 1 0 0 0 0 2 4 4 0 0 0 4-4V9a2 2 0 0 0-2-2Z"/></svg><strong>Quote</strong></header>
-    <button id="favoriteQuote" class="quote-action" type="button" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.51 4.04 3 5.5l7 7Z"/></svg><span>Favorite</span></button>
-    <button id="skipQuote" class="quote-action" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span>Skip to new quote</span></button>
-    <button id="shareQuote" class="quote-action" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg><span>Share</span><small id="quoteNotice" class="quote-notice" aria-live="polite"></small></button>
-    <div class="quote-divider"></div>
-    <button id="quoteSettings" class="quote-action" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span>Settings</span></button>
-  </section>
-
-  <aside id="notes" class="notes glass hidden">
-    <div class="row"><strong>Scratchpad</strong><span><button id="copyNotes" class="link" type="button">Copy</button><button id="clearNotes" class="link" type="button">Clear</button></span></div>
-    <textarea id="notesText" placeholder="Formulas, doubts, quick thoughts…"></textarea>
-    <small id="notesSaved" class="sub">Saved on this device</small>
-  </aside>
-
   <section id="habitsPop" class="dock-pop" aria-label="Daily habits">
     <header class="dock-head"><strong>Daily Habits</strong><span id="habitDoneCount" class="dock-count"></span></header>
     <ul id="dockHabitList" class="habit-list"></ul>
@@ -153,10 +147,15 @@
     <ul id="dockTaskList" class="task-list"></ul>
     <p id="dockTaskEmpty" class="dock-empty hidden">No tasks yet. Add one above.</p>
   </section>
-  <div id="dock" class="dock">
-    <button id="dockHabits" class="dock-pill" type="button" aria-expanded="false" aria-controls="habitsPop"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v5h-5"/><path d="m9 12 2 2 4-4"/></svg>Habits</button>
-    <button id="dockTasks" class="dock-pill" type="button" aria-expanded="false" aria-controls="tasksPop"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg>Tasks</button>
-  </div>
+  <section id="nukeModal" class="nuke-modal hidden" role="dialog" aria-label="Nuclear Mode duration">
+    <button id="nukeClose" class="nuke-close" type="button" aria-label="Close Nuclear Mode options">×</button>
+    <h2>Choose a focus session</h2>
+    <div class="nuke-options">
+      <button class="nchip" data-min="15" type="button">15m</button><button class="nchip" data-min="25" type="button">25m</button>
+      <button class="nchip" data-min="45" type="button">45m</button><button class="nchip" data-min="60" type="button">1h</button><button class="nchip" data-min="120" type="button">2h</button>
+    </div>
+    <p id="nukeMsg" class="nuke-msg"></p>
+  </section>
 
   <div id="scrim" class="scrim hidden"></div>
   <aside id="drawer" class="drawer glass">

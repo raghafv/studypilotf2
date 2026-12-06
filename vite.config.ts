@@ -66,11 +66,15 @@ function extensionPreview(): Plugin {
         }
 
         try {
-          let content = await readFile(filePath, "utf8");
+          let content = await readFile(filePath);
           if (relativePath === "newtab.html") {
-            content = content.replace(
-              '<script src="config.js"></script>',
-              '<script src="preview-api.js"></script><script src="config.js"></script>',
+            content = Buffer.from(
+              content
+                .toString("utf8")
+                .replace(
+                  '<script src="config.js"></script>',
+                  '<script src="preview-api.js"></script><script src="config.js"></script>',
+                ),
             );
           }
           res.statusCode = 200;
