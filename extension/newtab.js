@@ -241,10 +241,10 @@ scrim?.addEventListener("click", () => {
 
 /* Wallpaper rotation */
 const wallpapers = [
-  { file: "1.jpg", location: "Bosco Nordio, Italy", title: "Bosco Nordio, Italy", author: "Benedetto Restivo", wikiUrl: "https://en.wikipedia.org/wiki/Bosco_Nordio" },
-  { file: "2.jpg", location: "Mount Rainier, Washington", title: "Mount Rainier, Washington", author: "View location", wikiUrl: "https://en.wikipedia.org/wiki/Mount_Rainier" },
-  { file: "3.jpg", location: "Swiss Alps, Switzerland", title: "Swiss Alps, Switzerland", author: "View location", wikiUrl: "https://en.wikipedia.org/wiki/Swiss_Alps" },
-  { file: "4.jpg", location: "Lake Bled, Slovenia", title: "Lake Bled, Slovenia", author: "View location", wikiUrl: "https://en.wikipedia.org/wiki/Lake_Bled" },
+  { file: "1.jpg", location: "Cuiping, Yangshuo, China", title: "Cuiping Village, Yangshuo, Guangxi, China", author: "Chensiyuan", wikiUrl: "https://commons.wikimedia.org/wiki/File:1_pano_cuiping_yangshuo_2016.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/" },
+  { file: "2.jpg", location: "Cogden Bridge, England, UK", title: "Cogden Bridge, Grinton, North Yorkshire, England, UK", author: "Kreuzschnabel", wikiUrl: "https://commons.wikimedia.org/wiki/File:2013_Cogden_Bridge.jpg", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/" },
+  { file: "3.jpg", location: "Washfold, England, UK", title: "Washfold, North Yorkshire, England, UK", author: "Kreuzschnabel", wikiUrl: "https://commons.wikimedia.org/wiki/File:2013_Rainbow_over_Washfold.jpg", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/" },
+  { file: "4.jpg", location: "Phraya Nakhon Cave, Thailand", title: "Phraya Nakhon Cave, Thailand", author: "BerryJ", wikiUrl: "https://commons.wikimedia.org/wiki/File:01-%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%97%E0%B8%B5%E0%B9%88%E0%B8%99%E0%B8%B1%E0%B9%88%E0%B8%87%E0%B8%84%E0%B8%B9%E0%B8%AB%E0%B8%B2%E0%B8%84%E0%B8%A4%E0%B8%AB%E0%B8%B2%E0%B8%AA%E0%B8%99%E0%B9%8C.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/" },
 ];
 const wallpaperLayers = [$("#bgA"), $("#bgB")];
 const FAVORITE_PHOTO_KEY = "studypilot_favorite_photo";
@@ -259,6 +259,8 @@ function paintPhotoCredit() {
   $("#photoTitle").textContent = meta.title || meta.location;
   $("#photoAuthor").href = meta.wikiUrl;
   $("#photoAuthor").textContent = meta.author || "View location";
+  $("#photoLicense").href = meta.licenseUrl;
+  $("#photoLicense").textContent = meta.license;
   const isFav = favoritePhoto === meta.file;
   $("#favoritePhoto").classList.toggle("is-favorite", isFav);
   $("#favoritePhoto").setAttribute("aria-pressed", String(isFav));
@@ -455,7 +457,7 @@ function setCenterMode(mode) {
   $("#dailyGoalForm").classList.toggle("search-mode", searching);
   $("#goalPrompt").textContent = searching ? "Search the web" : "What will be your goal for today?";
   $('label[for="dailyGoalInput"]').textContent = searching ? "Search the web" : "Your main goal for today";
-  $("#dailyGoalInput").placeholder = searching ? "Search anything..." : "";
+  $("#dailyGoalInput").placeholder = searching ? "Search the web" : "";
   $("#dailyGoalInput").value = searching ? "" : (todayGoal?.day === todayKey() ? todayGoal.text || "" : "");
   $("#dailyGoalInput").maxLength = searching ? 300 : 120;
   $("#searchEngineButton").classList.toggle("visible", searching);
@@ -664,7 +666,10 @@ function setFocusStatsOpen(open) {
   if (open) void paintFocusStats();
 }
 $("#focusSummary").addEventListener("click", () => setFocusStatsOpen(!focusStatsOpen));
-$("#photoStatsButton").addEventListener("click", () => setFocusStatsOpen(true));
+$("#settingsButton").addEventListener("click", () => {
+  setPhotoMenu(false);
+  openSettings();
+});
 $("#closeFocusStats").addEventListener("click", () => setFocusStatsOpen(false));
 $("#statsRange").addEventListener("change", () => void paintFocusStats());
 
@@ -1216,43 +1221,68 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 /* ------------------------------------------------ settings window */
-const SETTINGS_PHRASE = "I choose to be distracted";
-const LIMIT_KEY = "settingsDistractionLimits";
+const SAFEGUARD_PLEDGE = "I am intentionally unlocking this distraction, acknowledging that doing so weakens my discipline, delays my exam preparation, and wastes valuable hours that I will never get back.";
 const CLEAN_KEY = "settingsCleanBrowsing";
 const WALLPAPER_AUTO_KEY = "settingsWallpaperAutoRotate";
 const CLOCK_24H_KEY = "settingsClock24h";
 const CLEAN_DEFAULTS = { youtubeShorts: false, youtubeRecommendations: false, instagramExplore: false, redditStrict: false };
-const DEFAULT_LIMIT_MINUTES = 30;
-const LIMIT_STEP = { min: 15, max: 60, step: 15 };
+const DEFAULT_BLOCKED_SITES = [
+  "youtube.com", "instagram.com", "facebook.com", "reddit.com", "x.com", "twitter.com",
+  "netflix.com", "tiktok.com", "snapchat.com", "primevideo.com", "hotstar.com", "twitch.tv", "discord.com",
+];
 const settingsLayer = $("#settingsLayer");
 
+let dailyLimits = {};
 let distractionLimits = [];
+let blockedSites = [];
+let protectionSettings = {};
 let cleanBrowsing = { ...CLEAN_DEFAULTS };
-let pendingChange = null; // { domain, kind: "remove" | "raise", minutes } waiting for the confirmation phrase
+let pendingSettingsPledge = null;
+let activeLimitLocks = {};
+let settingsNuclearUntil = 0;
+let focusMode = "pause";
+let resetTime = "23:59";
 let settingsReturnFocus = null;
 
 const isTypingTarget = (el) => el instanceof HTMLElement && (el.isContentEditable || el.matches("input, textarea, select"));
-const saveLimits = () => chrome.storage.local.set({ [LIMIT_KEY]: distractionLimits });
+const sendBackgroundMessage = (message) => chrome.runtime.sendMessage(message).catch(() => null);
 
 function paintSettings() {
   renderLimits();
+  renderBlockedSites();
+  paintProtection();
   paintCleanBrowsing();
   paintSearchDisplay();
   void paintAccount();
 }
 
-function openSettings() {
+async function openSettings() {
   if (!settingsLayer.classList.contains("hidden")) return;
   settingsReturnFocus = document.activeElement;
-  paintSettings();
+  setPhotoMenu(false);
+  setFocusStatsOpen(false);
+  setSearchOpen(false);
+  setTopPopover(null);
+  for (const [popoverId, buttonId] of [["clockPopover", "clockMenuButton"], ["greetingPopover", "greetingMenuButton"], ["goalPopover", "goalMenuButton"]]) {
+    openInlinePopover(popoverId, buttonId, false);
+  }
+  showSettingsTab("protection");
+  $("#settingsSyncMessage").textContent = "";
   settingsLayer.classList.remove("hidden");
+  try {
+    await sendBackgroundMessage({ type: "settings.pull" });
+    await refreshSettingsState();
+  } catch {
+    $("#settingsSyncMessage").textContent = "Could not load the latest settings.";
+  }
+  paintSettings();
   $('[data-settings-tab][aria-pressed="true"]').focus();
 }
 
 function closeSettings() {
   if (settingsLayer.classList.contains("hidden")) return;
   settingsLayer.classList.add("hidden");
-  pendingChange = null;
+  pendingSettingsPledge = null;
   settingsReturnFocus?.focus?.();
 }
 
@@ -1270,103 +1300,190 @@ function normalizeDomain(raw) {
   return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) ? host : "";
 }
 
+async function refreshSettingsState() {
+  const saved = await chrome.storage.local.get({
+    blockedSites: DEFAULT_BLOCKED_SITES,
+    dailyLimits: {},
+    focusMode: "pause",
+    resetTime: "23:59",
+    guardEnabled: true,
+    notificationsEnabled: true,
+    limitsEnabled: true,
+    instagramFocus: true,
+    youtubeFocus: true,
+    nuclearUntil: 0,
+  });
+  const snapshot = await sendBackgroundMessage({ type: "limits.snapshot" });
+  activeLimitLocks = Object.fromEntries(Object.entries(snapshot?.locks || {}).filter(([, until]) => Number(until) > Date.now()));
+  dailyLimits = saved.dailyLimits && typeof saved.dailyLimits === "object" ? saved.dailyLimits : {};
+  distractionLimits = Object.entries(dailyLimits).map(([domain, minutes]) => ({ domain, minutes: Number(minutes) || 0 }));
+  blockedSites = Array.isArray(saved.blockedSites) ? [...new Set(saved.blockedSites)] : [...DEFAULT_BLOCKED_SITES];
+  protectionSettings = {
+    guardEnabled: saved.guardEnabled !== false,
+    notificationsEnabled: saved.notificationsEnabled !== false,
+    limitsEnabled: snapshot?.enabled !== false && saved.limitsEnabled !== false,
+    instagramFocus: saved.instagramFocus !== false,
+    youtubeFocus: saved.youtubeFocus !== false,
+  };
+  focusMode = ["off", "pause", "subtract"].includes(saved.focusMode) ? saved.focusMode : "pause";
+  resetTime = snapshot?.resetTime || saved.resetTime || "23:59";
+  settingsNuclearUntil = Number(saved.nuclearUntil) || 0;
+  $("#limitResetTime").value = resetTime;
+}
+
+function paintProtection() {
+  Object.entries(protectionSettings).forEach(([key, enabled]) => { $(`#${key}`).checked = enabled; });
+  const locked = Object.keys(activeLimitLocks).length > 0;
+  $("#limitsEnabled").disabled = locked;
+  $("#limitResetTime").disabled = locked;
+  $("#saveResetTime").disabled = locked;
+  $("#distractionMode").value = focusMode;
+}
+
 function renderLimits() {
   const list = $("#limitList");
   if (!distractionLimits.length) {
     const empty = document.createElement("li");
-    empty.className = "limit-empty"; empty.textContent = "No sites limited yet.";
+    empty.className = "limit-empty"; empty.textContent = "No daily limits yet.";
     list.replaceChildren(empty);
     return;
   }
-  list.replaceChildren(...distractionLimits.map(limitRow));
-  list.querySelector(".unlock input")?.focus();
+  list.replaceChildren(...distractionLimits.map((item) => {
+    const li = document.createElement("li"); li.className = "limit-row";
+    const head = document.createElement("div"); head.className = "limit-head";
+    const domain = document.createElement("span"); domain.className = "limit-domain"; domain.textContent = item.domain;
+    const value = document.createElement("span"); value.className = "limit-value"; value.textContent = `${item.minutes} min/day`;
+    const remove = document.createElement("button");
+    const locked = Number(activeLimitLocks[item.domain]) > Date.now();
+    remove.type = "button"; remove.className = "limit-remove"; remove.textContent = locked ? "Locked" : "Remove";
+    remove.disabled = locked; remove.dataset.removeLimit = item.domain;
+    if (locked) remove.title = "Locked until the daily reset";
+    head.append(domain, value, remove);
+    li.append(head);
+    return li;
+  }));
 }
 
-function limitRow(item) {
-  const pending = pendingChange?.domain === item.domain ? pendingChange : null;
-  const minutes = pending?.kind === "raise" ? pending.minutes : item.minutes;
-
-  const li = document.createElement("li"); li.className = "limit-row";
-  const head = document.createElement("div"); head.className = "limit-head";
-  const domain = document.createElement("span"); domain.className = "limit-domain"; domain.textContent = item.domain;
-  const value = document.createElement("span"); value.className = "limit-value"; value.textContent = `${minutes}m`;
-  const remove = document.createElement("button");
-  remove.type = "button"; remove.className = "limit-remove"; remove.textContent = "Remove";
-  remove.addEventListener("click", () => requestUnlock(item.domain, "remove", item.minutes));
-  head.append(domain, value, remove);
-
-  const slider = document.createElement("input");
-  slider.type = "range"; slider.className = "limit-slider";
-  slider.min = String(LIMIT_STEP.min); slider.max = String(LIMIT_STEP.max); slider.step = String(LIMIT_STEP.step);
-  slider.value = String(minutes);
-  slider.setAttribute("aria-label", `Daily limit for ${item.domain}, in minutes`);
-  slider.addEventListener("input", () => { value.textContent = `${slider.value}m`; });
-  slider.addEventListener("change", () => onLimitChange(item, Number(slider.value)));
-
-  li.append(head, slider);
-  if (pending) li.append(unlockForm(pending));
-  return li;
-}
-
-// Lowering a limit is free. Raising it needs the confirmation phrase.
-function onLimitChange(item, minutes) {
-  if (minutes <= item.minutes) {
-    item.minutes = minutes;
-    if (pendingChange?.domain === item.domain) pendingChange = null;
-    void saveLimits();
-    renderLimits();
+function renderBlockedSites() {
+  const list = $("#blockedSiteList");
+  const nuclearLocked = settingsNuclearUntil > Date.now();
+  $("#blockedSiteForm").querySelectorAll("input,button").forEach((control) => { control.disabled = nuclearLocked; });
+  $("#blockedSiteMessage").textContent = nuclearLocked ? "Nuclear Mode is active. Add session-only sites from Manage blocked sites." : "";
+  if (!blockedSites.length) {
+    const empty = document.createElement("li");
+    empty.className = "limit-empty"; empty.textContent = "No blocked sites yet.";
+    list.replaceChildren(empty);
     return;
   }
-  requestUnlock(item.domain, "raise", minutes);
+  list.replaceChildren(...blockedSites.map((host) => {
+    const li = document.createElement("li"); li.className = "limit-row";
+    const head = document.createElement("div"); head.className = "limit-head";
+    const domain = document.createElement("span"); domain.className = "limit-domain"; domain.textContent = host;
+    const remove = document.createElement("button");
+    remove.type = "button"; remove.className = "limit-remove"; remove.textContent = "Remove";
+    remove.disabled = nuclearLocked; remove.dataset.removeBlockedSite = host;
+    head.append(domain, remove); li.append(head);
+    return li;
+  }));
 }
 
-function requestUnlock(domain, kind, minutes) {
-  pendingChange = { domain, kind, minutes };
-  renderLimits();
+function showSettingsPledge(kind, host) {
+  pendingSettingsPledge = { kind, host };
+  const limit = kind === "limit";
+  const box = $(limit ? "#limitPledge" : "#blockPledge");
+  const prompt = $(limit ? "#limitPledgePrompt" : "#blockPledgePrompt");
+  const input = $(limit ? "#limitPledgeInput" : "#blockPledgeInput");
+  const confirm = $(limit ? "#confirmLimitPledge" : "#confirmBlockPledge");
+  prompt.textContent = `To remove ${host}, type this statement exactly: ${SAFEGUARD_PLEDGE}`;
+  input.value = "";
+  confirm.disabled = true;
+  box.classList.remove("hidden");
+  input.focus();
 }
 
-function unlockForm(pending) {
-  const form = document.createElement("form"); form.className = "unlock";
+function updatePledge(input, confirm) {
+  const value = input.value.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").replace(/^ /, "");
+  if (!SAFEGUARD_PLEDGE.startsWith(value)) {
+    input.value = "";
+    confirm.disabled = true;
+    return;
+  }
+  input.value = value;
+  confirm.disabled = value !== SAFEGUARD_PLEDGE;
+}
 
-  const hint = document.createElement("p");
-  const action = pending.kind === "remove" ? "remove this limit" : `raise this limit to ${pending.minutes}m`;
-  const phrase = document.createElement("strong"); phrase.textContent = `"${SETTINGS_PHRASE}"`;
-  hint.append("Type ", phrase, ` exactly to ${action}.`);
+function hideSettingsPledge(kind) {
+  pendingSettingsPledge = null;
+  $(`#${kind === "limit" ? "limitPledge" : "blockPledge"}`).classList.add("hidden");
+}
 
-  const input = document.createElement("input");
-  input.className = "settings-input"; input.type = "text";
-  input.autocomplete = "off"; input.spellcheck = false;
-  input.placeholder = "Type the phrase here";
-  input.setAttribute("aria-label", "Confirmation phrase");
+let plannerPrefsQueue = Promise.resolve();
+function syncPlannerPrefs(patch) {
+  const write = async () => {
+    const uid = await uidOf();
+    if (!uid) {
+      $("#settingsSyncMessage").textContent = "Saved on this device. Sign in to sync settings.";
+      return false;
+    }
+    const profilePath = `/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}`;
+    const rows = await api(`${profilePath}&select=planner_prefs`).catch(() => null);
+    if (!Array.isArray(rows) || !rows[0]) {
+      $("#settingsSyncMessage").textContent = "Saved on this device, but account settings could not be loaded.";
+      return false;
+    }
+    const current = rows[0].planner_prefs && typeof rows[0].planner_prefs === "object" ? rows[0].planner_prefs : {};
+    const prefs = { ...current, ...patch };
+    const saved = await api(profilePath, true, {
+      method: "PATCH",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ planner_prefs: prefs }),
+    }).catch(() => null);
+    if (!saved) {
+      $("#settingsSyncMessage").textContent = "Saved on this device, but account sync failed.";
+      return false;
+    }
+    const { newtabCache } = await chrome.storage.local.get("newtabCache");
+    if (newtabCache) await chrome.storage.local.set({ newtabCache: { ...newtabCache, syncedAt: Date.now() } });
+    $("#settingsSyncMessage").textContent = "Settings synced to your StudyPilot account.";
+    await sendBackgroundMessage({ type: "settings.pull" });
+    return true;
+  };
+  const operation = plannerPrefsQueue.then(write, write);
+  plannerPrefsQueue = operation.then(() => undefined, () => undefined);
+  return operation;
+}
 
-  const actions = document.createElement("div"); actions.className = "unlock-actions";
-  const cancel = document.createElement("button");
-  cancel.type = "button"; cancel.className = "settings-btn"; cancel.textContent = "Cancel";
-  const confirm = document.createElement("button");
-  confirm.type = "submit"; confirm.className = "settings-btn primary"; confirm.textContent = "Unlock"; confirm.disabled = true;
-
-  // Pasting is blocked so the phrase has to be typed out in full.
-  input.addEventListener("paste", (e) => e.preventDefault());
-  input.addEventListener("input", () => { confirm.disabled = input.value !== SETTINGS_PHRASE; });
-  cancel.addEventListener("click", () => { pendingChange = null; renderLimits(); });
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    if (input.value === SETTINGS_PHRASE) applyPendingChange(pending);
+async function saveProtectionSettings() {
+  const next = {
+    guardEnabled: $("#guardEnabled").checked,
+    notificationsEnabled: $("#notificationsEnabled").checked,
+    limitsEnabled: $("#limitsEnabled").checked,
+    instagramFocus: $("#instagramFocus").checked,
+    youtubeFocus: $("#youtubeFocus").checked,
+  };
+  const snapshot = await sendBackgroundMessage({ type: "limits.snapshot" });
+  activeLimitLocks = Object.fromEntries(Object.entries(snapshot?.locks || {}).filter(([, until]) => Number(until) > Date.now()));
+  if (!next.limitsEnabled && Object.keys(activeLimitLocks).length) {
+    $("#limitsEnabled").checked = true;
+    $("#settingsSyncMessage").textContent = "Limits are locked until the daily reset.";
+    return;
+  }
+  protectionSettings = next;
+  focusMode = $("#distractionMode").value;
+  await chrome.storage.local.set({ ...next, focusMode });
+  const refreshed = await sendBackgroundMessage({ type: "settings.changed" });
+  if (!refreshed?.ok) $("#settingsSyncMessage").textContent = "Saved on this device; enforcement could not refresh.";
+  await syncPlannerPrefs({
+    extensionSettings: next,
+    distractionMode: focusMode,
+    autoPauseDistractions: focusMode !== "off" && next.guardEnabled,
   });
-
-  actions.append(cancel, confirm);
-  form.append(hint, input, actions);
-  return form;
 }
 
-function applyPendingChange(pending) {
-  const item = distractionLimits.find((limit) => limit.domain === pending.domain);
-  if (!item) return;
-  if (pending.kind === "remove") distractionLimits = distractionLimits.filter((limit) => limit !== item);
-  else item.minutes = pending.minutes;
-  pendingChange = null;
-  void saveLimits();
+async function saveLimitToAccount() {
+  await refreshSettingsState();
   renderLimits();
+  await syncPlannerPrefs({ dailySiteLimits: dailyLimits });
 }
 
 $("#limitForm").addEventListener("submit", async (e) => {
@@ -1374,12 +1491,92 @@ $("#limitForm").addEventListener("submit", async (e) => {
   const input = $("#limitDomain");
   const error = $("#limitError");
   const domain = normalizeDomain(input.value);
-  if (!domain) { error.textContent = "Enter a website like youtube.com."; return; }
-  if (distractionLimits.some((limit) => limit.domain === domain)) { error.textContent = `${domain} already has a limit.`; return; }
-  distractionLimits = [...distractionLimits, { domain, minutes: DEFAULT_LIMIT_MINUTES }];
+  const minutes = Math.round(Number($("#limitMinutes").value));
+  if (!domain || minutes < 1 || minutes > 1440) { error.textContent = "Enter a website and a daily limit between 1 and 1440 minutes."; return; }
+  const result = await sendBackgroundMessage({ type: "limits.set", host: domain, minutes });
+  if (!result?.ok) {
+    error.textContent = result?.reason === "locked" ? `${domain} is locked until the daily reset.` : "Could not apply that limit.";
+    return;
+  }
   input.value = ""; error.textContent = "";
-  await saveLimits();
-  renderLimits();
+  await saveLimitToAccount();
+});
+
+$("#limitList").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-remove-limit]");
+  if (button && !button.disabled) showSettingsPledge("limit", button.dataset.removeLimit);
+});
+$("#blockedSiteList").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-remove-blocked-site]");
+  if (button && !button.disabled) showSettingsPledge("block", button.dataset.removeBlockedSite);
+});
+$("#blockedSiteForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = $("#blockedSiteDomain");
+  const host = normalizeDomain(input.value);
+  const session = await chrome.storage.local.get({ nuclearUntil: 0 });
+  settingsNuclearUntil = Number(session.nuclearUntil) || 0;
+  if (settingsNuclearUntil > Date.now()) {
+    $("#blockedSiteMessage").textContent = "Add session-only sites from Manage blocked sites.";
+    return;
+  }
+  if (!host) { $("#blockedSiteMessage").textContent = "Enter a website like youtube.com."; return; }
+  if (blockedSites.includes(host)) { $("#blockedSiteMessage").textContent = `${host} is already in the list.`; return; }
+  blockedSites = [...blockedSites, host];
+  await chrome.storage.local.set({ blockedSites });
+  input.value = "";
+  renderBlockedSites();
+  await sendBackgroundMessage({ type: "settings.changed" });
+  await syncPlannerPrefs({ blockedSites });
+});
+
+async function confirmSettingsPledge(kind) {
+  if (pendingSettingsPledge?.kind !== kind) return;
+  const input = $(`#${kind === "limit" ? "limitPledgeInput" : "blockPledgeInput"}`);
+  if (input.value !== SAFEGUARD_PLEDGE) return;
+  const host = pendingSettingsPledge.host;
+  if (kind === "limit") {
+    const result = await sendBackgroundMessage({ type: "limits.remove", host });
+    if (!result?.ok) {
+      $("#limitError").textContent = result?.reason === "locked" ? `${host} is locked until the daily reset.` : "Could not remove that limit.";
+      hideSettingsPledge(kind);
+      return;
+    }
+    hideSettingsPledge(kind);
+    await saveLimitToAccount();
+    return;
+  }
+  const session = await chrome.storage.local.get({ nuclearUntil: 0 });
+  settingsNuclearUntil = Number(session.nuclearUntil) || 0;
+  if (settingsNuclearUntil > Date.now()) {
+    $("#blockedSiteMessage").textContent = "Sites cannot be removed while Nuclear Mode is active.";
+    hideSettingsPledge(kind);
+    return;
+  }
+  blockedSites = blockedSites.filter((site) => site !== host);
+  await chrome.storage.local.set({ blockedSites });
+  hideSettingsPledge(kind);
+  renderBlockedSites();
+  await sendBackgroundMessage({ type: "settings.changed" });
+  await syncPlannerPrefs({ blockedSites });
+}
+
+$("#limitPledgeInput").addEventListener("input", () => updatePledge($("#limitPledgeInput"), $("#confirmLimitPledge")));
+$("#blockPledgeInput").addEventListener("input", () => updatePledge($("#blockPledgeInput"), $("#confirmBlockPledge")));
+$("#cancelLimitPledge").addEventListener("click", () => hideSettingsPledge("limit"));
+$("#cancelBlockPledge").addEventListener("click", () => hideSettingsPledge("block"));
+$("#confirmLimitPledge").addEventListener("click", () => void confirmSettingsPledge("limit"));
+$("#confirmBlockPledge").addEventListener("click", () => void confirmSettingsPledge("block"));
+$("#saveResetTime").addEventListener("click", async () => {
+  const value = $("#limitResetTime").value;
+  const result = await sendBackgroundMessage({ type: "reset.set", value });
+  if (!result?.ok) {
+    $("#limitError").textContent = result?.reason === "locked" ? "The reset time is locked until the current limit resets." : "Enter a valid reset time.";
+    return;
+  }
+  resetTime = value;
+  $("#limitError").textContent = "";
+  await syncPlannerPrefs({ limitResetTime: value });
 });
 
 function paintCleanBrowsing() {
@@ -1400,6 +1597,8 @@ function paintSearchDisplay() {
   $("#wallpaperAuto").checked = wpAuto;
   $("#clock24h").checked = use24h;
   $("#clock24hToggle").checked = use24h;
+  $("#includeNameSetting").checked = includeName;
+  $("#mantraSetting").checked = showMantra;
 }
 $("#settingsEngines").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-settings-engine]"); if (!b) return;
@@ -1419,13 +1618,27 @@ $("#clock24h").addEventListener("change", (e) => {
   void chrome.storage.local.set({ [CLOCK_24H_KEY]: use24h });
   tick();
 });
+["guardEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus", "notificationsEnabled"].forEach((id) => {
+  $(`#${id}`).addEventListener("change", () => void saveProtectionSettings());
+});
+$("#distractionMode").addEventListener("change", () => void saveProtectionSettings());
+$("#includeNameSetting").addEventListener("change", async (event) => {
+  includeName = event.target.checked;
+  await chrome.storage.local.set({ [INCLUDE_NAME_KEY]: includeName });
+  tick();
+});
+$("#mantraSetting").addEventListener("change", async (event) => {
+  showMantra = event.target.checked;
+  $("#quoteButton").classList.toggle("hidden", !showMantra);
+  await chrome.storage.local.set({ [MANTRA_KEY]: showMantra });
+});
 
 async function paintAccount() {
   const { authSession, newtabCache } = await chrome.storage.local.get(["authSession", "newtabCache"]);
   const signedIn = Boolean(authSession?.user?.id);
   $("#accountStatus").textContent = signedIn ? "Connected" : "Not connected";
   $("#accountEmail").textContent = authSession?.user?.email || "None";
-  $("#accountName").textContent = newtabCache?.name || "Not set";
+  $("#accountName").textContent = displayName === "there" ? newtabCache?.name || "Not set" : displayName;
   $("#accountSynced").textContent = newtabCache?.syncedAt
     ? new Date(newtabCache.syncedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: !use24h })
     : "Never";
@@ -1448,8 +1661,7 @@ document.addEventListener("keydown", (e) => {
   openSettings();
 });
 
-chrome.storage.local.get({ [LIMIT_KEY]: [], [CLEAN_KEY]: CLEAN_DEFAULTS, [WALLPAPER_AUTO_KEY]: true, [CLOCK_24H_KEY]: false }).then((saved) => {
-  distractionLimits = Array.isArray(saved[LIMIT_KEY]) ? saved[LIMIT_KEY] : [];
+chrome.storage.local.get({ [CLEAN_KEY]: CLEAN_DEFAULTS, [WALLPAPER_AUTO_KEY]: true, [CLOCK_24H_KEY]: false }).then((saved) => {
   cleanBrowsing = { ...CLEAN_DEFAULTS, ...saved[CLEAN_KEY] };
   wpAuto = saved[WALLPAPER_AUTO_KEY] !== false;
   use24h = saved[CLOCK_24H_KEY] === true;
@@ -1457,6 +1669,16 @@ chrome.storage.local.get({ [LIMIT_KEY]: [], [CLEAN_KEY]: CLEAN_DEFAULTS, [WALLPA
   tick();
   scheduleWallpaper();
 });
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local" || settingsLayer.classList.contains("hidden")) return;
+  if (changes.blockedSites || changes.dailyLimits || changes.limitLocks || changes.nuclearUntil || changes.guardEnabled || changes.limitsEnabled || changes.focusMode) {
+    void refreshSettingsState().then(paintSettings);
+  }
+});
+
+$("#includeNameSetting").checked = includeName;
+$("#mantraSetting").checked = showMantra;
 
 /* ------------------------------------------------ top-left controls: Links & Focus */
 const LINKS_KEY = "studypilot_links";
@@ -1628,7 +1850,7 @@ document.addEventListener("pointerdown", (e) => {
   )
     setSearchOpen(false);
   if (($("#linksPopover").classList.contains("open") || $("#focusPopover").classList.contains("open")) && !e.target.closest(".control-popover, .top-controls")) setTopPopover(null);
-  if (focusStatsOpen && !e.target.closest("#focusStats, #focusSummary, #photoStatsButton")) setFocusStatsOpen(false);
+  if (focusStatsOpen && !e.target.closest("#focusStats, #focusSummary")) setFocusStatsOpen(false);
   if ($("#nuclearSitesPanel").classList.contains("hidden") === false && !e.target.closest("#nuclearSitesPanel, #manageNuclearSites")) setNuclearSitesOpen(false);
   for (const [popoverId, buttonId] of [["clockPopover", "clockMenuButton"], ["greetingPopover", "greetingMenuButton"], ["goalPopover", "goalMenuButton"]]) {
     if ($(`#${popoverId}`).classList.contains("open") && !e.target.closest(`#${popoverId}, #${buttonId}`)) openInlinePopover(popoverId, buttonId, false);

@@ -125,8 +125,8 @@
   <footer class="bottom">
     <div class="photo-controls">
       <button id="photoCredit" class="photo-credit" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="photoMenu"><span id="photoCreditText">Bosco Nordio, Italy</span></button>
-      <button id="photoStatsButton" class="photo-stats-button" type="button" aria-label="Open focus statistics" title="Focus statistics">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3"/><path d="M2 14h4m4-6h4m4 8h4"/></svg>
+      <button id="settingsButton" class="photo-settings-button" type="button" aria-label="Open settings" title="Settings">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
     </div>
     <button id="quoteButton" class="quote" type="button">Go forth and make awesomeness.</button>
@@ -142,7 +142,7 @@
 
   <section id="photoMenu" class="photo-menu" role="dialog" aria-label="Photo details" aria-hidden="true">
     <div class="photo-menu-heading"><strong>Photo</strong><button id="closePhotoMenu" class="popover-close" type="button" aria-label="Close photo menu">×</button></div>
-    <div class="photo-menu-title"><strong id="photoTitle">Bosco Nordio, Italy</strong><a id="photoAuthor" href="https://en.wikipedia.org/wiki/Bosco_Nordio" target="_blank" rel="noopener">Benedetto Restivo</a></div>
+    <div class="photo-menu-title"><strong id="photoTitle">Bosco Nordio, Italy</strong><a id="photoAuthor" href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Photographer</a><a id="photoLicense" class="photo-license" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA</a></div>
     <div class="photo-menu-divider"></div>
     <button id="favoritePhoto" class="photo-action" type="button" aria-pressed="false"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3z"/></svg><span>Favorite photo</span></button>
     <button id="skipPhoto" class="photo-action" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span>Skip to a new photo</span></button>
@@ -234,26 +234,73 @@
     <section id="settings" class="settings" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <header class="settings-head">
         <h2 id="settingsTitle">Settings</h2>
+        <span id="settingsSyncMessage" class="settings-sync-message" role="status" aria-live="polite"></span>
         <button id="closeSettings" class="settings-close" type="button" aria-label="Close settings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </header>
       <div class="settings-body">
         <nav class="settings-nav" aria-label="Settings sections">
-          <button type="button" class="on" data-settings-tab="limits" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Distraction Limits</button>
+          <button type="button" class="on" data-settings-tab="protection" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>Protection</button>
+          <button type="button" data-settings-tab="limits" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Daily limits</button>
+          <button type="button" data-settings-tab="distractions" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>Distraction list</button>
           <button type="button" data-settings-tab="browsing" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/></svg>Clean Browsing</button>
           <button type="button" data-settings-tab="display" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Search &amp; Display</button>
           <button type="button" data-settings-tab="account" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>Account &amp; Sync</button>
         </nav>
         <div class="settings-panels">
+          <section class="settings-panel" data-settings-panel="protection" aria-labelledby="panelProtectionTitle">
+            <h3 id="panelProtectionTitle">Protection</h3>
+            <p class="settings-lede">Choose how StudyPilot Focus protects your study time. Changes apply in this browser and sync to your account.</p>
+            <div class="setting-list">
+              <label class="setting-row"><span class="setting-text"><strong>Distraction guard</strong><small>Apply your distraction list when a study timer is running.</small></span><input id="guardEnabled" class="switch" type="checkbox" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Daily site limits</strong><small>Enforce the time caps configured in Daily limits.</small></span><input id="limitsEnabled" class="switch" type="checkbox" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Instagram cleanser</strong><small>Hide the home feed, Reels and Explore while keeping messages and profiles.</small></span><input id="instagramFocus" class="switch" type="checkbox" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>YouTube study mode</strong><small>Hide Shorts, recommendations and comments while keeping videos available.</small></span><input id="youtubeFocus" class="switch" type="checkbox" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Notifications</strong><small>Browser alerts for limits, Nuclear Mode and timers.</small></span><input id="notificationsEnabled" class="switch" type="checkbox" /></label>
+            </div>
+            <label class="setting-block setting-select-label" for="distractionMode"><span class="eyebrow">When you open a distracting site mid-timer</span>
+              <select id="distractionMode" class="settings-input">
+                <option value="pause">Pause the timer</option><option value="subtract">Subtract the time</option><option value="off">Do nothing</option>
+              </select>
+            </label>
+          </section>
           <section class="settings-panel" data-settings-panel="limits" aria-labelledby="panelLimitsTitle">
             <h3 id="panelLimitsTitle">Distraction Limits</h3>
-            <p class="settings-lede">Daily caps for sites that pull you away from studying. Lowering a limit saves right away. Raising or removing one needs the confirmation phrase.</p>
+            <p class="settings-lede">Set daily caps. Limits currently locked by usage cannot be raised or removed until reset.</p>
             <form id="limitForm" class="limit-form">
               <label class="sr-only" for="limitDomain">Website to limit</label>
               <input id="limitDomain" class="settings-input" placeholder="youtube.com" autocomplete="off" spellcheck="false" maxlength="120" />
-              <button class="settings-btn" type="submit">Add site</button>
+              <label class="sr-only" for="limitMinutes">Daily limit in minutes</label>
+              <input id="limitMinutes" class="settings-input limit-minutes" type="number" min="1" max="1440" value="30" />
+              <button class="settings-btn" type="submit">Set limit</button>
             </form>
             <p id="limitError" class="settings-error" aria-live="polite"></p>
             <ul id="limitList" class="limit-list"></ul>
+            <div class="setting-reset-row">
+              <label for="limitResetTime">Daily reset time (IST)</label>
+              <input id="limitResetTime" class="settings-input" type="time" value="23:59" />
+              <button id="saveResetTime" class="settings-btn" type="button">Save</button>
+            </div>
+            <div id="limitPledge" class="settings-pledge hidden">
+              <p id="limitPledgePrompt"></p>
+              <textarea id="limitPledgeInput" class="settings-input" rows="3" placeholder="Type the statement here" autocomplete="off" spellcheck="false"></textarea>
+              <div><button id="cancelLimitPledge" class="settings-btn" type="button">Cancel</button><button id="confirmLimitPledge" class="settings-btn primary" type="button" disabled>Confirm</button></div>
+            </div>
+          </section>
+          <section class="settings-panel" data-settings-panel="distractions" hidden aria-labelledby="panelDistractionsTitle">
+            <h3 id="panelDistractionsTitle">Distraction list</h3>
+            <p class="settings-lede">Sites here are used by the distraction guard and become the starting blocklist for Nuclear Mode. While a session is active, add sites from its Manage blocked sites panel.</p>
+            <form id="blockedSiteForm" class="limit-form">
+              <label class="sr-only" for="blockedSiteDomain">Website to block</label>
+              <input id="blockedSiteDomain" class="settings-input" placeholder="example.com" autocomplete="off" spellcheck="false" maxlength="253" />
+              <button class="settings-btn" type="submit">Add site</button>
+            </form>
+            <p id="blockedSiteMessage" class="settings-error" aria-live="polite"></p>
+            <ul id="blockedSiteList" class="limit-list"></ul>
+            <div id="blockPledge" class="settings-pledge hidden">
+              <p id="blockPledgePrompt"></p>
+              <textarea id="blockPledgeInput" class="settings-input" rows="3" placeholder="Type the statement here" autocomplete="off" spellcheck="false"></textarea>
+              <div><button id="cancelBlockPledge" class="settings-btn" type="button">Cancel</button><button id="confirmBlockPledge" class="settings-btn primary" type="button" disabled>Confirm removal</button></div>
+            </div>
           </section>
           <section class="settings-panel" data-settings-panel="browsing" hidden aria-labelledby="panelBrowsingTitle">
             <h3 id="panelBrowsingTitle">Clean Browsing</h3>
@@ -283,6 +330,8 @@
             <div class="setting-list">
               <label class="setting-row"><span class="setting-text"><strong>Wallpaper auto-rotation (every 25s)</strong><small>Changes the background on a timer.</small></span><input id="wallpaperAuto" class="switch" type="checkbox" /></label>
               <label class="setting-row"><span class="setting-text"><strong>24-hour clock format</strong><small>Shows 14:05 instead of 2:05 PM.</small></span><input id="clock24h" class="switch" type="checkbox" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Show your name in the greeting</strong><small>Edit the name by clicking it on the new tab.</small></span><input id="includeNameSetting" class="switch" type="checkbox" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Show the daily quote</strong><small>Keep the quote at the bottom of the page.</small></span><input id="mantraSetting" class="switch" type="checkbox" /></label>
             </div>
           </section>
           <section class="settings-panel" data-settings-panel="account" hidden aria-labelledby="panelAccountTitle">
@@ -295,6 +344,7 @@
               <div><dt>Last synced</dt><dd id="accountSynced">Never</dd></div>
             </dl>
             <button id="signOut" class="settings-btn" type="button">Sign Out</button>
+            <a class="settings-manage-link" href="https://studypilotf2.lovable.app/extension" target="_blank" rel="noopener">Manage extension settings on StudyPilot</a>
           </section>
         </div>
       </div>

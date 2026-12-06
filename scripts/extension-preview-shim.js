@@ -67,6 +67,56 @@
   };
 
   const chromeApi = globalThis.chrome || {};
+  const runtime = {
+    ...(chromeApi.runtime || {}),
+    async sendMessage(message = {}) {
+      switch (message.type) {
+        case "settings.pull":
+          return { ok: false };
+        case "settings.changed":
+          return { ok: true };
+        case "limits.snapshot": {
+          const state = await local.get({ dailyLimits: {}, dailyUsage: {}, resetTime: "23:59", limitLocks: {}, limitsEnabled: true });
+          return {
+            resetTime: state.resetTime,
+            limits: Object.entries(state.dailyLimits).map(([host, minutes]) => ({ host, minutes })),
+            locks: state.limitLocks,
+            enabled: state.limitsEnabled !== false,
+          };
+        }
+        case "limits.set": {
+          const host = String(message.host || "").trim().toLowerCase();
+          const requestedMinutes = Number(message.minutes);
+          if (!host || !Number.isFinite(requestedMinutes) || requestedMinutes < 1) return { ok: false, reason: "host" };
+          const minutes = Math.min(1440, Math.round(requestedMinutes));
+          const state = await local.get({ dailyLimits: {}, limitLocks: {} });
+          if (Number(state.limitLocks[host]) > Date.now()) return { ok: false, reason: "locked" };
+          await local.set({ dailyLimits: { ...state.dailyLimits, [host]: minutes } });
+          return { ok: true };
+        }
+        case "limits.remove": {
+          const host = String(message.host || "").trim().toLowerCase();
+          const state = await local.get({ dailyLimits: {}, limitLocks: {} });
+          if (Number(state.limitLocks[host]) > Date.now()) return { ok: false, reason: "locked" };
+          const dailyLimits = { ...state.dailyLimits };
+          delete dailyLimits[host];
+          await local.set({ dailyLimits });
+          return { ok: true };
+        }
+        case "reset.set": {
+          const value = String(message.value || "");
+          const state = await local.get({ limitLocks: {} });
+          if (Object.values(state.limitLocks).some((until) => Number(until) > Date.now())) return { ok: false, reason: "locked" };
+          if (!/^\d{1,2}:\d{2}$/.test(value)) return { ok: false, reason: "value" };
+          await local.set({ resetTime: value });
+          return { ok: true };
+        }
+        default:
+          return null;
+      }
+    },
+    getURL(path = "") { return `/extension-preview/${String(path).replace(/^\//, "")}`; },
+  };
   chromeApi.storage = {
     ...(chromeApi.storage || {}),
     local,
@@ -75,10 +125,6 @@
       removeListener(listener) { listeners.delete(listener); },
     },
   };
-  chromeApi.runtime = {
-    ...(chromeApi.runtime || {}),
-    async sendMessage() { return null; },
-    getURL(path = "") { return `/extension-preview/${String(path).replace(/^\//, "")}`; },
-  };
+  chromeApi.runtime = runtime;
   globalThis.chrome = chromeApi;
 })();
