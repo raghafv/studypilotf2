@@ -66,13 +66,16 @@ function extensionPreview(): Plugin {
         }
 
         try {
-          let content = await readFile(filePath, "utf8");
-          if (relativePath === "newtab.html") {
-            content = content.replace(
-              '<script src="config.js"></script>',
-              '<script src="preview-api.js"></script><script src="config.js"></script>',
-            );
-          }
+          const buffer = await readFile(filePath);
+          const isHtml = relativePath === "newtab.html";
+          // Binary-safe: only the HTML shell is patched as text, everything else (images,
+          // fonts) must go out untouched or the wallpaper jpegs render corrupted.
+          const content = isHtml
+            ? buffer.toString("utf8").replace(
+                '<script src="config.js"></script>',
+                '<script src="preview-api.js"></script><script src="config.js"></script>',
+              )
+            : buffer;
           res.statusCode = 200;
           res.setHeader("Content-Type", mimeTypes[extname(filePath)] ?? "application/octet-stream");
           res.setHeader("Cache-Control", "no-store");

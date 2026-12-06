@@ -283,21 +283,33 @@ chrome.storage.local.get({ studypilot_notes: "" }).then(({ studypilot_notes }) =
 });
 
 /* Wallpaper rotation */
-const wallpapers = ["1.jpg", "2.jpg", "3.jpg", "4.jpg"];
-const wallpaperCredits = ["Dolomites, Italy", "Mount Rainier, Washington", "Swiss Alps, Switzerland", "Lake Bled, Slovenia"];
+const wallpapers = [
+  { file: "1.jpg", location: "Dolomites, Italy", photographer: "Unknown", wikiUrl: "https://en.wikipedia.org/wiki/Dolomites" },
+  { file: "2.jpg", location: "Mount Rainier, Washington", photographer: "Unknown", wikiUrl: "https://en.wikipedia.org/wiki/Mount_Rainier" },
+  { file: "3.jpg", location: "Swiss Alps, Switzerland", photographer: "Unknown", wikiUrl: "https://en.wikipedia.org/wiki/Swiss_Alps" },
+  { file: "4.jpg", location: "Lake Bled, Slovenia", photographer: "Unknown", wikiUrl: "https://en.wikipedia.org/wiki/Lake_Bled" },
+];
 const wallpaperLayers = [$("#bgA"), $("#bgB")];
+const FAVORITE_PHOTO_KEY = "studypilot_favorite_photo";
 let currentWp = 0, activeWpLayer = 0, wpTimer = 0, wpRequest = 0, wpAuto = true;
 const WALLPAPER_INTERVAL_MS = 25_000;
+
+function paintPhotoCredit() {
+  const credit = $("#photoCreditText");
+  const meta = wallpapers[currentWp];
+  if (credit) credit.textContent = meta.location;
+  $("#photoTitle").textContent = meta.location;
+  $("#photoAuthor").href = meta.wikiUrl;
+  const favKey = `${meta.file}`;
+  const isFav = favoritePhoto === favKey;
+  $("#favoritePhoto").classList.toggle("is-favorite", isFav);
+  $("#favoritePhoto").setAttribute("aria-pressed", String(isFav));
+}
 
 function scheduleWallpaper() {
   clearTimeout(wpTimer);
   if (!wpAuto || document.visibilityState !== "visible") return;
   wpTimer = setTimeout(() => setWallpaper(currentWp + 1), WALLPAPER_INTERVAL_MS);
-}
-
-function paintPhotoCredit() {
-  const credit = $("#photoCreditText");
-  if (credit) credit.textContent = wallpaperCredits[currentWp];
 }
 
 function setWallpaper(idx, instant = false) {
@@ -309,7 +321,7 @@ function setWallpaper(idx, instant = false) {
     if (request !== wpRequest) return;
     const incoming = instant ? wallpaperLayers[0] : wallpaperLayers[1 - activeWpLayer];
     const outgoing = instant ? wallpaperLayers[1] : wallpaperLayers[activeWpLayer];
-    incoming.style.backgroundImage = `url("wallpapers/${wallpapers[nextWp]}")`;
+    incoming.style.backgroundImage = `url("wallpapers/${wallpapers[nextWp].file}")`;
     incoming.classList.add("is-active");
     if (instant) {
       outgoing.classList.remove("is-active");
@@ -322,8 +334,32 @@ function setWallpaper(idx, instant = false) {
     paintPhotoCredit();
     scheduleWallpaper();
   };
-  img.src = `wallpapers/${wallpapers[nextWp]}`;
+  img.src = `wallpapers/${wallpapers[nextWp].file}`;
 }
+
+/* Photo menu: favorite the current wallpaper, skip, or open settings. */
+let favoritePhoto = null;
+
+function setPhotoMenu(open) {
+  $("#photoMenu").classList.toggle("open", open);
+  $("#photoMenu").setAttribute("aria-hidden", String(!open));
+  $("#photoCredit").setAttribute("aria-expanded", String(open));
+}
+
+$("#photoCredit").addEventListener("click", () => setPhotoMenu(!$("#photoMenu").classList.contains("open")));
+$("#favoritePhoto").addEventListener("click", async () => {
+  const file = wallpapers[currentWp].file;
+  favoritePhoto = favoritePhoto === file ? null : file;
+  if (favoritePhoto) await chrome.storage.local.set({ [FAVORITE_PHOTO_KEY]: favoritePhoto });
+  else await chrome.storage.local.remove(FAVORITE_PHOTO_KEY);
+  paintPhotoCredit();
+});
+$("#skipPhoto").addEventListener("click", () => setWallpaper(currentWp + 1));
+$("#photoSettings").addEventListener("click", () => { setPhotoMenu(false); openSettings(); });
+chrome.storage.local.get(FAVORITE_PHOTO_KEY).then((saved) => {
+  favoritePhoto = saved[FAVORITE_PHOTO_KEY] || null;
+  paintPhotoCredit();
+});
 
 $("#nextBg")?.addEventListener("click", () => setWallpaper(currentWp + 1));
 document.addEventListener("keydown", (e) => {
@@ -1248,11 +1284,13 @@ document.querySelectorAll("#focusPopover [data-focus-action]").forEach((btn) => 
 // Close any open menu with an outside click or Escape.
 document.addEventListener("pointerdown", (e) => {
   if ($("#quoteMenu").classList.contains("open") && !e.target.closest("#quoteMenu, #quoteButton")) setQuoteMenu(false);
+  if ($("#photoMenu").classList.contains("open") && !e.target.closest("#photoMenu, #photoCredit")) setPhotoMenu(false);
   if (($("#linksPopover").classList.contains("open") || $("#focusPopover").classList.contains("open")) && !e.target.closest(".control-popover, .top-controls")) setTopPopover(null);
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if ($("#quoteMenu").classList.contains("open")) { setQuoteMenu(false); e.stopPropagation(); }
+  if ($("#photoMenu").classList.contains("open")) { setPhotoMenu(false); e.stopPropagation(); }
   if ($("#linksPopover").classList.contains("open") || $("#focusPopover").classList.contains("open")) { setTopPopover(null); e.stopPropagation(); }
 }, true);
 
