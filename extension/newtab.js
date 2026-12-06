@@ -256,7 +256,7 @@ function paintPhotoCredit() {
   const credit = $("#photoCreditText");
   const meta = wallpapers[currentWp];
   if (credit) credit.textContent = meta.location;
-  $("#photoTitle").textContent = meta.title || meta.location;
+  $("#photoTitle").textContent = meta.location;
   $("#photoAuthor").href = meta.wikiUrl;
   $("#photoAuthor").textContent = meta.author || "View location";
   $("#photoLicense").href = meta.licenseUrl;
@@ -311,12 +311,16 @@ document.addEventListener("visibilitychange", () => {
 setWallpaper(Math.floor(Math.random() * wallpapers.length), true);
 
 function setPhotoMenu(open) {
+  if (open) {
+    setFocusStatsOpen(false);
+    setSearchOpen(false);
+    setTopPopover(null);
+  }
   $("#photoMenu").classList.toggle("open", open);
   $("#photoMenu").setAttribute("aria-hidden", String(!open));
   $("#photoCredit").setAttribute("aria-expanded", String(open));
 }
 $("#photoCredit").addEventListener("click", () => setPhotoMenu(!$("#photoMenu").classList.contains("open")));
-$("#closePhotoMenu").addEventListener("click", () => setPhotoMenu(false));
 $("#favoritePhoto").addEventListener("click", async () => {
   favoritePhoto = favoritePhoto === wallpapers[currentWp].file ? null : wallpapers[currentWp].file;
   if (favoritePhoto) await chrome.storage.local.set({ [FAVORITE_PHOTO_KEY]: favoritePhoto });
@@ -330,11 +334,6 @@ $("#skipPhoto").addEventListener("click", () => {
 $("#photoSettings").addEventListener("click", () => {
   setPhotoMenu(false);
   openSettings();
-});
-$("#photoManage").addEventListener("click", () => {
-  setPhotoMenu(false);
-  openSettings();
-  showSettingsTab("display");
 });
 chrome.storage.local.get(FAVORITE_PHOTO_KEY).then((saved) => {
   favoritePhoto = saved[FAVORITE_PHOTO_KEY] || null;
@@ -398,12 +397,26 @@ async function saveDisplayName(value) {
 
 function editDisplayName() {
   const button = $("#greetingName");
+  const nameStyle = getComputedStyle(button);
+  const measureFont = `${nameStyle.fontWeight} ${nameStyle.fontSize} ${nameStyle.fontFamily}`;
+  const letterSpacing = Number.parseFloat(nameStyle.letterSpacing) || 0;
   const input = document.createElement("input");
   input.className = "greeting-name-input";
   input.value = displayName === "there" ? "" : displayName;
   input.maxLength = 40;
   input.setAttribute("aria-label", "Your name");
   button.replaceWith(input);
+  const measureContext = document.createElement("canvas").getContext("2d");
+  const resizeInput = () => {
+    if (!measureContext) return;
+    measureContext.font = measureFont;
+    const width = measureContext.measureText(input.value || " ").width
+      + Math.max(0, input.value.length - 1) * letterSpacing
+      + 8;
+    input.style.width = `${Math.ceil(Math.max(36, Math.min(width, window.innerWidth * 0.45)))}px`;
+  };
+  resizeInput();
+  input.addEventListener("input", resizeInput);
   input.focus();
   input.select();
   let saved = false;
@@ -490,6 +503,11 @@ $("#dailyGoalForm").addEventListener("submit", async (e) => {
 });
 
 function setSearchOpen(open) {
+  if (open) {
+    setPhotoMenu(false);
+    setFocusStatsOpen(false);
+    setTopPopover(null);
+  }
   $("#searchPopover").classList.toggle("open", open);
   $("#searchPopover").setAttribute("aria-hidden", String(!open));
   $("#searchBtn").setAttribute("aria-expanded", String(open));
