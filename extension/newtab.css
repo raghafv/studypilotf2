@@ -465,14 +465,14 @@ html,body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-ser
 .photo-menu-title a{color:rgba(255,255,255,.65)}
 .photo-menu-title .photo-license{font-size:10px;color:rgba(255,255,255,.48)}
 .photo-action-icon{width:17px;text-align:center;font-size:19px;line-height:1}
-.inline-menu-button{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;color:rgba(255,255,255,.78);font-size:14px;letter-spacing:1px;opacity:0;pointer-events:none;transition:opacity .15s,background .15s}
+.inline-menu-button{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;color:rgba(255,255,255,.78);font-size:14px;letter-spacing:1px;opacity:0;transition:opacity .15s,background .15s}
 .clock-group,.greeting-row,.goal-heading{position:relative;display:flex;align-items:center;justify-content:center}
 .clock-group:hover>.inline-menu-button,.clock-group:focus-within>.inline-menu-button,
 .greeting-row:hover>.inline-menu-button,.greeting-row:focus-within>.inline-menu-button,
 .goal-heading:hover>.inline-menu-button,.goal-heading:focus-within>.inline-menu-button{opacity:1;pointer-events:auto}
 .clock-group>.inline-menu-button{position:absolute;right:-28px;top:50%;transform:translateY(-50%)}
 .greeting-row>.inline-menu-button,.goal-heading>.inline-menu-button{position:absolute;right:-28px}
-.inline-menu-button:hover,.inline-menu-button[aria-expanded=true]{background:rgba(255,255,255,.14);color:#fff}
+.inline-menu-button:hover,.inline-menu-button:focus-visible,.inline-menu-button[aria-expanded=true]{opacity:1;background:rgba(255,255,255,.14);color:#fff}
 .greeting-row{margin-top:6px;gap:.28em}
 .greeting{margin:0}
 .greeting-name-input{min-width:36px;max-width:45vw;padding:0 2px;color:#fff;text-align:center;font:inherit;background:transparent;border:0;box-shadow:none;outline:0}
