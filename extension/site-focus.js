@@ -14,50 +14,104 @@
   const HOST = location.hostname.replace(/^www\./, "");
   const IS_IG = HOST === "instagram.com" || HOST.endsWith(".instagram.com");
   const IS_YT = HOST === "youtube.com" || HOST.endsWith(".youtube.com");
-  if (!IS_IG && !IS_YT) return;
+  const IS_TIKTOK = HOST === "tiktok.com" || HOST.endsWith(".tiktok.com");
+  const IS_FACEBOOK = HOST === "facebook.com" || HOST.endsWith(".facebook.com");
+  const IS_X = HOST === "x.com" || HOST.endsWith(".x.com") || HOST === "twitter.com" || HOST.endsWith(".twitter.com");
+  const IS_SNAPCHAT = HOST === "snapchat.com" || HOST.endsWith(".snapchat.com");
+  if (!IS_IG && !IS_YT && !IS_TIKTOK && !IS_FACEBOOK && !IS_X && !IS_SNAPCHAT) return;
 
   const STYLE_ID = "studypilot-focus-style";
   const SLATE_ID = "studypilot-focus-slate";
+  const CLEAN_KEY = "settingsCleanBrowsing";
+  const CLEAN_DEFAULTS = {
+    youtubeShorts: true,
+    youtubeRecommendations: true,
+    instagramFeed: true,
+    instagramStories: false,
+    instagramReels: true,
+    instagramExplore: true,
+    instagramComments: false,
+    instagramSuggested: false,
+    instagramGrayscale: false,
+  };
+  const MASTER_KEY = IS_IG ? "instagramFocus"
+    : IS_YT ? "youtubeFocus"
+      : IS_TIKTOK ? "tiktokFocus"
+        : IS_FACEBOOK ? "facebookFocus"
+          : IS_X ? "xFocus"
+            : "snapchatFocus";
+  const MASTER_DEFAULT = IS_IG || IS_YT;
   let enabled = false;
+  let clean = { ...CLEAN_DEFAULTS };
 
   /* ------------------------------------------------------------ the CSS */
 
-    const IG_CSS = `
-    /* Block Reels and Explore in sidebar, navigation bar, and tab lists */
-    a[href*="/reels/"], a[href*="/explore/"],
-    nav a[href*="/reels"], nav a[href*="/explore"],
-    div[role="tablist"] a[href*="/reels"],
-    div[role="tablist"] a[href*="/explore"],
-    svg[aria-label="Reels"], svg[aria-label="Explore"] { display: none !important; pointer-events: none !important; }
-
-    /* Home Feed: keep top Stories tray completely untouched, hide the infinite scroll feed */
-    html.studypilot-blank main article { display: none !important; }
-    html.studypilot-blank main svg[aria-label="Loading..."] { display: none !important; }
-    html.studypilot-blank main section > div:has(> article) { display: none !important; }
-
-    /* Ensure Stories container and its canvases/buttons always render */
-    div[role="menu"]:has(canvas),
-    header[role="banner"],
-    div:has(> div[role="button"][tabindex="0"] canvas) { display: flex !important; visibility: visible !important; }
-  `;
-
-  const YT_CSS = `
-    ytd-reel-shelf-renderer, ytd-rich-shelf-renderer[is-shorts],
-    ytd-guide-entry-renderer a[title="Shorts"],
-    ytd-mini-guide-entry-renderer[aria-label="Shorts"],
-    a[title="Shorts"], tp-yt-paper-item[title="Shorts"],
-    ytd-video-renderer:has(a[href*="/shorts/"]),
-    ytd-grid-video-renderer:has(a[href*="/shorts/"]) { display: none !important; }
-    /* watch page: no suggestion rail, no comments */
-    ytd-watch-next-secondary-results-renderer,
-    #related, ytd-comments#comments, #comments { display: none !important; }
-    /* home feed recommendations */
-    html.studypilot-blank ytd-browse[page-subtype="home"] ytd-rich-grid-renderer { display: none !important; }
-  `;
+  function siteCss() {
+    if (IS_IG) {
+      const rules = [];
+      if (clean.instagramReels) rules.push(`
+        a[href*="/reels/"], nav a[href*="/reels"], div[role="tablist"] a[href*="/reels"],
+        svg[aria-label="Reels"] { display: none !important; pointer-events: none !important; }
+      `);
+      if (clean.instagramExplore) rules.push(`
+        a[href*="/explore/"], nav a[href*="/explore"], div[role="tablist"] a[href*="/explore"],
+        svg[aria-label="Explore"] { display: none !important; pointer-events: none !important; }
+      `);
+      if (clean.instagramFeed) rules.push(`
+        html.studypilot-blank main article,
+        html.studypilot-blank main svg[aria-label="Loading..."],
+        html.studypilot-blank main section > div:has(> article) { display: none !important; }
+      `);
+      if (clean.instagramStories) rules.push(`
+        main section:has(canvas), div[role="menu"]:has(canvas),
+        div:has(> div[role="button"][tabindex="0"] canvas) { display: none !important; }
+      `);
+      if (clean.instagramComments) rules.push(`
+        article ul ul, article section[role="button"] + div, [aria-label^="Comment by"] { display: none !important; }
+      `);
+      if (clean.instagramSuggested) rules.push(`
+        a[href*="/explore/people/"], [aria-label*="Suggested for you"] { display: none !important; }
+      `);
+      if (clean.instagramGrayscale) rules.push(`html { filter: grayscale(1) !important; }`);
+      return rules.join("\n");
+    }
+    if (IS_TIKTOK) return `
+      div[data-e2e="recommend-list-item-container"], div[data-e2e="video-feed"],
+      div[data-e2e="browse-video-list"], a[href*="/live"] { display: none !important; }
+    `;
+    if (IS_FACEBOOK) return `
+      div[role="feed"], a[href*="/reel/"], a[href*="/reels/"],
+      div[aria-label*="Stories"] { display: none !important; }
+    `;
+    if (IS_X) return `
+      div[data-testid="primaryColumn"] [data-testid="cellInnerDiv"],
+      div[data-testid="sidebarColumn"], a[href="/explore"] { display: none !important; }
+    `;
+    if (IS_SNAPCHAT) return `
+      a[href*="/spotlight"], a[href*="/discover"],
+      [data-testid*="spotlight"], [data-testid*="discover"] { display: none !important; }
+    `;
+    const rules = [];
+    if (clean.youtubeShorts) rules.push(`
+      ytd-reel-shelf-renderer, ytd-rich-shelf-renderer[is-shorts],
+      ytd-guide-entry-renderer a[title="Shorts"],
+      ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+      a[title="Shorts"], tp-yt-paper-item[title="Shorts"],
+      ytd-video-renderer:has(a[href*="/shorts/"]),
+      ytd-grid-video-renderer:has(a[href*="/shorts/"]) { display: none !important; }
+    `);
+    if (clean.youtubeRecommendations) rules.push(`
+      ytd-watch-next-secondary-results-renderer, #related,
+      ytd-comments#comments, #comments,
+      html.studypilot-blank ytd-browse[page-subtype="home"] ytd-rich-grid-renderer { display: none !important; }
+    `);
+    return rules.join("\n");
+  }
 
   function applyStyle() {
     let node = document.getElementById(STYLE_ID);
-    if (!enabled) {
+    const css = enabled ? siteCss() : "";
+    if (!css) {
       node?.remove();
       document.documentElement.classList.remove("studypilot-blank");
       document.getElementById(SLATE_ID)?.remove();
@@ -68,7 +122,6 @@
       node.id = STYLE_ID;
       (document.head || document.documentElement).appendChild(node);
     }
-    const css = IS_IG ? IG_CSS : YT_CSS;
     if (node.textContent !== css) node.textContent = css;
   }
 
@@ -105,7 +158,8 @@
 
   function paintSlate() {
     const root = document.documentElement;
-    if (!enabled || !isFeedPage()) {
+    const pauseFeed = IS_IG ? clean.instagramFeed : clean.youtubeRecommendations;
+    if (!enabled || !pauseFeed || !isFeedPage()) {
       root.classList.remove("studypilot-blank");
       document.getElementById(SLATE_ID)?.remove();
       return;
@@ -121,11 +175,15 @@
   function guardRoute() {
     if (!enabled) return;
     const path = location.pathname;
-    if (IS_IG && (path.startsWith("/reels") || path.startsWith("/explore"))) {
+    if (IS_IG && clean.instagramReels && path.startsWith("/reels")) {
       location.replace("https://www.instagram.com/direct/inbox/");
       return true;
     }
-    if (IS_YT && path.startsWith("/shorts")) {
+    if (IS_IG && clean.instagramExplore && path.startsWith("/explore")) {
+      location.replace("https://www.instagram.com/direct/inbox/");
+      return true;
+    }
+    if (IS_YT && clean.youtubeShorts && path.startsWith("/shorts")) {
       location.replace("https://www.youtube.com/feed/subscriptions");
       return true;
     }
@@ -194,7 +252,7 @@
 
   function intentShield() {
     if (!IS_YT) return;
-    if (!enabled) {
+    if (!enabled || !clean.youtubeRecommendations) {
       document.getElementById(INTENT_UI)?.remove();
       document.getElementById(`${INTENT_UI}-pill`)?.remove();
       document.querySelectorAll("[data-sp-off]").forEach((n) => { n.style.display = ""; n.removeAttribute("data-sp-off"); });
@@ -238,14 +296,16 @@
   });
 
   async function boot() {
-    const key = IS_IG ? "instagramFocus" : "youtubeFocus";
-    const state = await chrome.storage.local.get({ [key]: true });
-    enabled = state[key] !== false;
+    const state = await chrome.storage.local.get({ [MASTER_KEY]: MASTER_DEFAULT, [CLEAN_KEY]: CLEAN_DEFAULTS });
+    enabled = state[MASTER_KEY] === true || (MASTER_DEFAULT && state[MASTER_KEY] !== false);
+    clean = { ...CLEAN_DEFAULTS, ...(state[CLEAN_KEY] || {}) };
     run();
     observer.observe(document.documentElement, { childList: true, subtree: true });
     chrome.storage.onChanged.addListener((changes, area) => {
-      if (area !== "local" || !changes[key]) return;
-      enabled = changes[key].newValue !== false;
+      if (area !== "local") return;
+      if (changes[MASTER_KEY]) enabled = changes[MASTER_KEY].newValue !== false;
+      if (changes[CLEAN_KEY]) clean = { ...CLEAN_DEFAULTS, ...(changes[CLEAN_KEY].newValue || {}) };
+      if (!changes[MASTER_KEY] && !changes[CLEAN_KEY]) return;
       run();
     });
     window.addEventListener("popstate", run);

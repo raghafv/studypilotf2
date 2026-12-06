@@ -309,7 +309,13 @@ async function accrueUnlocked() {
 
   const resetTime = await getResetTime();
   const day = studyDayKey(resetTime);
-  const { dailyUsage = {} } = await chrome.storage.local.get({ dailyUsage: {} });
+  const state = await chrome.storage.local.get({
+    dailyUsage: {},
+    siteUsageHistory: null,
+    usageTrackingEnabled: true,
+  });
+  const { dailyUsage = {}, usageTrackingEnabled = true } = state;
+  const siteUsageHistory = state.siteUsageHistory || dailyUsage;
   const keep = new Set(
     Array.from({ length: 8 }, (_, index) => {
       const date = new Date();
@@ -318,11 +324,14 @@ async function accrueUnlocked() {
     }),
   );
   const usage = Object.fromEntries(Object.entries(dailyUsage).filter(([key]) => keep.has(key.slice(0, 10))));
+  const history = Object.fromEntries(Object.entries(siteUsageHistory || dailyUsage).filter(([key]) => keep.has(key.slice(0, 10))));
   const key = `${day}:${activeState.host}`;
   usage[key] = (Number(usage[key]) || 0) + seconds;
+  if (usageTrackingEnabled !== false) history[key] = (Number(history[key]) || 0) + seconds;
   await chrome.storage.local.set({
     activeState: { host: activeState.host, since: activeState.since + seconds * 1000 },
     dailyUsage: usage,
+    siteUsageHistory: history,
   });
 }
 
@@ -336,9 +345,27 @@ function refreshActiveTab() {
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
     // A transient empty query must not discard the site being timed.
     if (!tab) return;
-    const host = hostOf(tab.url || "");
+    const { trackAudibleTabs = true } = await chrome.storage.local.get({ trackAudibleTabs: true });
+    const host = tab.audible && !trackAudibleTabs ? "" : hostOf(tab.url || "");
+    const state = await chrome.storage.local.get({ activeState: { host: "", since: 0 }, siteUsageSessions: {} });
+    let sessions = state.siteUsageSessions || {};
+    if (host && state.activeState.host !== host) {
+      const resetTime = await getResetTime();
+      const day = studyDayKey(resetTime);
+      const keep = new Set(
+        Array.from({ length: 8 }, (_, index) => {
+          const date = new Date();
+          date.setDate(date.getDate() - index + 1);
+          return studyDayKey(resetTime, date);
+        }),
+      );
+      sessions = Object.fromEntries(Object.entries(sessions).filter(([key]) => keep.has(key.slice(0, 10))));
+      const sessionKey = `${day}:${host}`;
+      sessions[sessionKey] = (Number(sessions[sessionKey]) || 0) + 1;
+    }
     await chrome.storage.local.set({
-      activeState: { host: host || "", since: host ? Date.now() : 0 }
+      activeState: { host: host || "", since: host ? Date.now() : 0 },
+      siteUsageSessions: sessions,
     });
   });
 }
@@ -356,6 +383,13 @@ function tickForHost(host) {
   return enqueueLimitWork(async () => {
     const site = hostOf(`https://${cleanHost(host)}`) || cleanHost(host);
     if (!site) return { limited: false };
+    const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    const { trackAudibleTabs = true } = await chrome.storage.local.get({ trackAudibleTabs: true });
+    if (activeTab?.audible && hostOf(activeTab.url || "") === site && !trackAudibleTabs) {
+      await accrueUnlocked();
+      await chrome.storage.local.set({ activeState: { host: "", since: 0 } });
+      return { limited: false };
+    }
     // Bank the previous site's time first, then switch the active site.
     await accrueUnlocked();
     const { activeState = { host: "", since: 0 } } = await chrome.storage.local.get({ activeState: { host: "", since: 0 } });
@@ -387,25 +421,36 @@ async function usageReport() {
   const resetTime = await getResetTime();
   const day = studyDayKey(resetTime);
   await accrue();
-  const { dailyUsage = {} } = await chrome.storage.local.get({ dailyUsage: {} });
-  const todayEntries = Object.entries(dailyUsage)
+  const stored = await chrome.storage.local.get({ dailyUsage: {}, siteUsageHistory: null, siteUsageSessions: {} });
+  const usageHistory = stored.siteUsageHistory || stored.dailyUsage;
+  const sessions = stored.siteUsageSessions || {};
+  const todayEntries = Object.entries(usageHistory)
     .filter(([key]) => key.slice(0, 10) === day)
-    .map(([key, seconds]) => ({ host: key.slice(11), seconds: Number(seconds || 0) }))
+    .map(([key, seconds]) => ({ host: key.slice(11), seconds: Number(seconds || 0), sessions: Number(sessions[key] || 0) }))
     .sort((a, b) => b.seconds - a.seconds);
   const week = Array.from({ length: 7 }, (_, index) => {
     const date = new Date();
     date.setDate(date.getDate() - (6 - index));
     const key = studyDayKey(resetTime, date);
-    const seconds = Object.entries(dailyUsage)
+    const seconds = Object.entries(usageHistory)
       .filter(([entry]) => entry.slice(0, 10) === key)
       .reduce((total, [, value]) => total + Number(value || 0), 0);
     return { date: key, seconds };
   });
   const snapshot = await limitSnapshot();
+  const history = week.map(({ date, seconds }) => ({
+    date,
+    seconds,
+    sites: Object.entries(usageHistory)
+      .filter(([key]) => key.slice(0, 10) === date)
+      .map(([key, value]) => ({ host: key.slice(11), seconds: Number(value || 0), sessions: Number(sessions[key] || 0) }))
+      .sort((a, b) => b.seconds - a.seconds),
+  }));
   return {
     sites: todayEntries,
     total: todayEntries.reduce((sum, item) => sum + item.seconds, 0),
     week,
+    history,
     limits: snapshot.limits,
     locks: snapshot.locks,
     resetTime,
@@ -602,7 +647,7 @@ chrome.tabs.onActivated.addListener(() => {
   void syncDistractionVisit();
 });
 chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
-  if (changeInfo.url || changeInfo.status === "complete") {
+  if (changeInfo.url || changeInfo.status === "complete" || "audible" in changeInfo) {
     void refreshActiveTab();
     void syncDistractionVisit();
   }
@@ -652,6 +697,17 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       return reply(syncNuclear());
     case "usage.report":
       return reply(usageReport());
+    case "usage.clear":
+      return reply(enqueueLimitWork(async () => {
+        await accrueUnlocked();
+        const { activeState = { host: "", since: 0 } } = await chrome.storage.local.get({ activeState: { host: "", since: 0 } });
+        await chrome.storage.local.set({
+          siteUsageHistory: {},
+          siteUsageSessions: {},
+          activeState: { host: activeState.host, since: activeState.host ? Date.now() : 0 },
+        });
+        return { ok: true };
+      }));
     case "session.pair":
       return reply(redeemPairingCode(message.code));
     case "session.status":
@@ -676,7 +732,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     case "strict.status":
       return reply(strictStatus());
     case "settings.changed":
-      return reply(Promise.all([registerBadge(), syncNuclear(), syncLimitRules()]).then(() => ({ ok: true })));
+      return reply(Promise.all([registerBadge(), syncNuclear(), syncLimitRules(), refreshActiveTab()]).then(() => ({ ok: true })));
     case "pass.status":
       return reply(passStatus());
     case "pass.use":
@@ -740,6 +796,10 @@ async function pullAccountSettings() {
       limitsEnabled: locked ? true : stored.limitsEnabled !== false,
       instagramFocus: stored.instagramFocus !== false,
       youtubeFocus: stored.youtubeFocus !== false,
+      tiktokFocus: stored.tiktokFocus === true,
+      facebookFocus: stored.facebookFocus === true,
+      xFocus: stored.xFocus === true,
+      snapchatFocus: stored.snapchatFocus === true,
     };
     const { nuclearUntil: nu = 0, blockedSites: localSites = DEFAULT_BLOCKED, nuclearSites = [] } = await chrome.storage.local.get({ nuclearUntil: 0, blockedSites: DEFAULT_BLOCKED, nuclearSites: [] });
     const nuclearLive = nu > Date.now();

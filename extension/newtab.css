@@ -249,7 +249,7 @@ html,body,button,input,textarea,.pill{font-family:"Manrope",-apple-system,BlinkM
 .settings-close{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:#8E8E93;transition:background .14s ease-out,color .14s ease-out}
 .settings-close:hover{background:rgba(255,255,255,.08);color:#F4F4F5}
 .settings-body{flex:1;min-height:0;display:flex}
-.settings-nav{flex:none;width:180px;display:flex;flex-direction:column;gap:2px;padding:12px 10px;border-right:1px solid rgba(255,255,255,.08)}
+.settings-nav{flex:none;width:180px;display:flex;flex-direction:column;gap:2px;padding:12px 10px;border-right:1px solid rgba(255,255,255,.08);overflow-y:auto}
 .settings-nav button{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:8px;color:#8E8E93;font-size:13px;font-weight:500;text-align:left;white-space:nowrap;transition:background .14s ease-out,color .14s ease-out}
 .settings-nav button:hover{color:#C7C7CC}
 .settings-nav button.on{background:rgba(255,255,255,.1);color:#F4F4F5}
@@ -595,9 +595,30 @@ html,body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-ser
 .settings-pledge>div{display:flex;justify-content:flex-end;gap:8px}
 .settings-manage-link{display:block;width:max-content;margin-top:14px;color:rgba(255,255,255,.65);font-size:12px}
 .settings-manage-link:hover{color:#fff;text-decoration:underline}
+.usage-dashboard-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.usage-dashboard-summary>div{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.04)}
+.usage-dashboard-summary span{color:#8E8E93;font-size:11px}
+.usage-dashboard-summary strong{font-size:18px;font-weight:600}
+.usage-dashboard-sites{display:flex;flex-direction:column;gap:5px;margin-top:12px}
+.usage-dashboard-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.usage-dashboard-row>div:first-child{display:flex;align-items:center;gap:8px;min-width:0}
+.usage-dashboard-row strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:550}
+.usage-dashboard-row time{color:rgba(255,255,255,.75);font-size:12px}
+.usage-dashboard-row small{grid-column:1/-1;color:#8E8E93;font-size:11px}
+.usage-dashboard-bar{grid-column:1/-1;height:4px;overflow:hidden;border-radius:4px;background:rgba(255,255,255,.08)}
+.usage-dashboard-bar span{display:block;height:100%;border-radius:inherit;background:#c9a7ff}
+.usage-dashboard-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:end;gap:8px;height:118px;margin:18px 0 8px;padding:10px 0}
+.usage-dashboard-day{display:flex;height:100%;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;color:#8E8E93;font-size:10px}
+.usage-dashboard-day i{display:block;width:100%;min-height:3px;border-radius:4px 4px 0 0;background:#c9a7ff}
+.setting-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.setting-actions label{display:inline-flex;align-items:center;cursor:pointer}
+.hidden-sites-block{margin-top:16px}
+.hidden-sites-block .settings-lede{margin:8px 0 12px}
+.settings-panel[hidden]{display:none}
 @media(max-width:560px){
   .limit-form{flex-wrap:wrap}
   .limit-form .settings-input:first-of-type{flex-basis:100%}
   .setting-reset-row{flex-wrap:wrap}
   .setting-reset-row label{flex-basis:100%}
+  .usage-dashboard-summary{grid-template-columns:1fr}
 }

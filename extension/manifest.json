@@ -71,7 +71,17 @@
         "https://*.instagram.com/*",
         "https://instagram.com/*",
         "https://*.youtube.com/*",
-        "https://youtube.com/*"
+        "https://youtube.com/*",
+        "https://*.tiktok.com/*",
+        "https://tiktok.com/*",
+        "https://*.facebook.com/*",
+        "https://facebook.com/*",
+        "https://*.x.com/*",
+        "https://x.com/*",
+        "https://*.twitter.com/*",
+        "https://twitter.com/*",
+        "https://*.snapchat.com/*",
+        "https://snapchat.com/*"
       ],
       "js": [
         "site-focus.js"

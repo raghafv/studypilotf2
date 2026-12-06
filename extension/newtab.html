@@ -237,22 +237,38 @@
       </header>
       <div class="settings-body">
         <nav class="settings-nav" aria-label="Settings sections">
+          <button type="button" data-settings-tab="dashboard" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-4 4"/></svg>Dashboard</button>
           <button type="button" class="on" data-settings-tab="protection" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>Protection</button>
           <button type="button" data-settings-tab="limits" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Daily limits</button>
+          <button type="button" data-settings-tab="inapp" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>In-app blocking</button>
           <button type="button" data-settings-tab="distractions" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg>Distraction list</button>
-          <button type="button" data-settings-tab="browsing" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/></svg>Clean Browsing</button>
           <button type="button" data-settings-tab="display" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Search &amp; Display</button>
+          <button type="button" data-settings-tab="general" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.6 2.8-.2-.1a1.7 1.7 0 0 0-1.8.2l-.2.1h-3.2l-.1-.2a1.7 1.7 0 0 0-1.4-1l-.2-.1-1.6-2.8.1-.2a1.7 1.7 0 0 0-.3-1.8l-.1-.2v-3.2l.2-.1a1.7 1.7 0 0 0 1-1.4l.1-.2 2.8-1.6.2.1a1.7 1.7 0 0 0 1.8-.3l.2-.1h3.2l.1.2a1.7 1.7 0 0 0 1.4 1l.2.1 1.6 2.8-.1.2a1.7 1.7 0 0 0 .3 1.8l.1.2v3.2z"/></svg>General</button>
+          <button type="button" data-settings-tab="tracking" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Usage tracking</button>
+          <button type="button" data-settings-tab="privacy" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>Data &amp; privacy</button>
           <button type="button" data-settings-tab="account" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>Account &amp; Sync</button>
         </nav>
         <div class="settings-panels">
+          <section class="settings-panel" data-settings-panel="dashboard" hidden aria-labelledby="panelDashboardTitle">
+            <h3 id="panelDashboardTitle">Dashboard</h3>
+            <p class="settings-lede">Browsing time for websites in this browser. Desktop app time and ad counts are not available to a browser extension.</p>
+            <div class="usage-dashboard-summary">
+              <div><span>Browsing time</span><strong id="usageDashboardTotal">0m</strong></div>
+              <div><span>Websites</span><strong id="usageDashboardCount">0</strong></div>
+              <div><span>Focused today</span><strong id="usageDashboardFocus">0m</strong></div>
+            </div>
+            <label class="setting-block setting-select-label" for="usageDashboardRange"><span class="eyebrow">Usage period</span>
+              <select id="usageDashboardRange" class="settings-input"><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="7days">Last 7 days</option></select>
+            </label>
+            <div id="usageDashboardWeek" class="usage-dashboard-week" hidden></div>
+            <div id="usageDashboardSites" class="usage-dashboard-sites" aria-live="polite"></div>
+          </section>
           <section class="settings-panel" data-settings-panel="protection" aria-labelledby="panelProtectionTitle">
             <h3 id="panelProtectionTitle">Protection</h3>
             <p class="settings-lede">Choose how StudyPilot Focus protects your study time. Changes apply in this browser and sync to your account.</p>
             <div class="setting-list">
               <label class="setting-row"><span class="setting-text"><strong>Distraction guard</strong><small>Apply your distraction list when a study timer is running.</small></span><input id="guardEnabled" class="switch" type="checkbox" /></label>
               <label class="setting-row"><span class="setting-text"><strong>Daily site limits</strong><small>Enforce the time caps configured in Daily limits.</small></span><input id="limitsEnabled" class="switch" type="checkbox" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>Instagram cleanser</strong><small>Hide the home feed, Reels and Explore while keeping messages and profiles.</small></span><input id="instagramFocus" class="switch" type="checkbox" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>YouTube study mode</strong><small>Hide Shorts, recommendations and comments while keeping videos available.</small></span><input id="youtubeFocus" class="switch" type="checkbox" /></label>
               <label class="setting-row"><span class="setting-text"><strong>Notifications</strong><small>Browser alerts for limits, Nuclear Mode and timers.</small></span><input id="notificationsEnabled" class="switch" type="checkbox" /></label>
             </div>
             <label class="setting-block setting-select-label" for="distractionMode"><span class="eyebrow">When you open a distracting site mid-timer</span>
@@ -284,6 +300,27 @@
               <div><button id="cancelLimitPledge" class="settings-btn" type="button">Cancel</button><button id="confirmLimitPledge" class="settings-btn primary" type="button" disabled>Confirm</button></div>
             </div>
           </section>
+          <section class="settings-panel" data-settings-panel="inapp" hidden aria-labelledby="panelInAppTitle">
+            <h3 id="panelInAppTitle">In-App Blocking</h3>
+            <p class="settings-lede">Hide distracting sections while keeping the rest of each site available. Select a site to pause its feed or use the controls below for finer Instagram and YouTube filters.</p>
+            <div class="setting-list">
+              <label class="setting-row"><span class="setting-text"><strong>YouTube study mode</strong><small>Apply the filters below while keeping direct videos available.</small></span><input id="youtubeFocus" class="switch" type="checkbox" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Instagram focus</strong><small>Apply the filters below while keeping messaging and profiles available.</small></span><input id="instagramFocus" class="switch" type="checkbox" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>TikTok: Pause video feed</strong><small>Hide the For You video feed and live entry points.</small></span><input class="switch" type="checkbox" data-platform-focus="tiktokFocus" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Facebook: Pause News Feed</strong><small>Hide the central feed while leaving messages and profiles available.</small></span><input class="switch" type="checkbox" data-platform-focus="facebookFocus" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>X: Pause timeline</strong><small>Hide timeline posts and trends while keeping search and messages available.</small></span><input class="switch" type="checkbox" data-platform-focus="xFocus" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Snapchat: Pause Spotlight &amp; Discover</strong><small>Hide Spotlight and Discover content.</small></span><input class="switch" type="checkbox" data-platform-focus="snapchatFocus" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Instagram: Hide Stories</strong><small>Hide the Stories tray at the top of the home feed.</small></span><input class="switch" type="checkbox" data-clean="instagramStories" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Instagram: Pause the home feed</strong><small>Hide the scrolling post feed while keeping messaging and profiles available.</small></span><input class="switch" type="checkbox" data-clean="instagramFeed" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Instagram: Hide Reels</strong><small>Hide Reels links and redirect the Reels page.</small></span><input class="switch" type="checkbox" data-clean="instagramReels" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Instagram: Hide Explore</strong><small>Hide Explore links and redirect the Explore page.</small></span><input class="switch" type="checkbox" data-clean="instagramExplore" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Instagram: Hide comments</strong><small>Hide comment threads on posts.</small></span><input class="switch" type="checkbox" data-clean="instagramComments" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Instagram: Hide suggested posts</strong><small>Hide suggested content in the home feed.</small></span><input class="switch" type="checkbox" data-clean="instagramSuggested" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Instagram: Black &amp; white mode</strong><small>Remove color from Instagram pages.</small></span><input class="switch" type="checkbox" data-clean="instagramGrayscale" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>YouTube: Hide Shorts</strong><small>Hide Shorts shelves and direct Shorts pages.</small></span><input class="switch" type="checkbox" data-clean="youtubeShorts" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>YouTube: Hide recommendations &amp; comments</strong><small>Remove the sidebar recommendations and comment threads.</small></span><input class="switch" type="checkbox" data-clean="youtubeRecommendations" /></label>
+            </div>
+          </section>
           <section class="settings-panel" data-settings-panel="distractions" hidden aria-labelledby="panelDistractionsTitle">
             <h3 id="panelDistractionsTitle">Distraction list</h3>
             <p class="settings-lede">Sites here are used by the distraction guard and become the starting blocklist for Nuclear Mode. While a session is active, add sites from its Manage blocked sites panel.</p>
@@ -298,16 +335,6 @@
               <p id="blockPledgePrompt"></p>
               <textarea id="blockPledgeInput" class="settings-input" rows="3" placeholder="Type the statement here" autocomplete="off" spellcheck="false"></textarea>
               <div><button id="cancelBlockPledge" class="settings-btn" type="button">Cancel</button><button id="confirmBlockPledge" class="settings-btn primary" type="button" disabled>Confirm removal</button></div>
-            </div>
-          </section>
-          <section class="settings-panel" data-settings-panel="browsing" hidden aria-labelledby="panelBrowsingTitle">
-            <h3 id="panelBrowsingTitle">Clean Browsing</h3>
-            <p class="settings-lede">Hide the feeds and detours that eat study time.</p>
-            <div class="setting-list">
-              <label class="setting-row"><span class="setting-text"><strong>Block YouTube Shorts</strong><small>Hides the Shorts feed and Shorts player pages.</small></span><input class="switch" type="checkbox" data-clean="youtubeShorts" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>Hide YouTube recommendations and comments</strong><small>Removes home feed suggestions, the sidebar, and comment threads.</small></span><input class="switch" type="checkbox" data-clean="youtubeRecommendations" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>Block Instagram Explore and Reels</strong><small>Hides the Explore grid and the Reels tab.</small></span><input class="switch" type="checkbox" data-clean="instagramExplore" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>Strict Reddit mode</strong><small>Hides the home feed and popular posts.</small></span><input class="switch" type="checkbox" data-clean="redditStrict" /></label>
             </div>
           </section>
           <section class="settings-panel" data-settings-panel="display" hidden aria-labelledby="panelDisplayTitle">
@@ -327,10 +354,57 @@
             </div>
             <div class="setting-list">
               <label class="setting-row"><span class="setting-text"><strong>Wallpaper auto-rotation (every 25s)</strong><small>Changes the background on a timer.</small></span><input id="wallpaperAuto" class="switch" type="checkbox" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>24-hour clock format</strong><small>Shows 14:05 instead of 2:05 PM.</small></span><input id="clock24h" class="switch" type="checkbox" /></label>
               <label class="setting-row"><span class="setting-text"><strong>Show your name in the greeting</strong><small>Edit the name by clicking it on the new tab.</small></span><input id="includeNameSetting" class="switch" type="checkbox" /></label>
               <label class="setting-row"><span class="setting-text"><strong>Show the daily quote</strong><small>Keep the quote at the bottom of the page.</small></span><input id="mantraSetting" class="switch" type="checkbox" /></label>
             </div>
+          </section>
+          <section class="settings-panel" data-settings-panel="general" hidden aria-labelledby="panelGeneralTitle">
+            <h3 id="panelGeneralTitle">General</h3>
+            <p class="settings-lede">Basic preferences for the New Tab and StudyPilot Focus extension.</p>
+            <div class="setting-list">
+              <label class="setting-row"><span class="setting-text"><strong>Time format</strong><small>Use a 24-hour clock instead of AM/PM.</small></span><input id="clock24h" class="switch" type="checkbox" /></label>
+              <label class="setting-row"><span class="setting-text"><strong>Start week on</strong><small>Choose the first day shown in the usage chart.</small></span><select id="startWeekOn" class="settings-input"><option value="0">Sunday</option><option value="1">Monday</option></select></label>
+              <label class="setting-row"><span class="setting-text"><strong>Hide timer start/pause controls</strong><small>Hide the popup on/off controls to make pausing less impulsive.</small></span><input id="hideTimerControls" class="switch" type="checkbox" /></label>
+              <div class="setting-row"><span class="setting-text"><strong>Theme &amp; language</strong><small>Dark theme · English. Additional themes and translations are not available yet.</small></span></div>
+              <div class="setting-row"><span class="setting-text"><strong>Custom New Tab Page</strong><small>StudyPilot is currently set as your browser’s New Tab page. Change it from Chrome’s Extensions settings.</small></span></div>
+            </div>
+          </section>
+          <section class="settings-panel" data-settings-panel="tracking" hidden aria-labelledby="panelTrackingTitle">
+            <h3 id="panelTrackingTitle">Usage Tracking</h3>
+            <p class="settings-lede">Choose what this browser counts. Usage stays on this device unless you explicitly sync account settings.</p>
+            <div class="setting-list">
+              <label class="setting-row"><span class="setting-text"><strong>Track tabs playing audio</strong><small>Include the active website while its tab is audible.</small></span><input id="trackAudibleTabs" class="switch" type="checkbox" /></label>
+            </div>
+            <div class="setting-reset-row">
+              <label for="trackingResetTime">Daily reset time</label>
+              <input id="trackingResetTime" class="settings-input" type="time" value="23:59" />
+              <button id="saveTrackingResetTime" class="settings-btn" type="button">Save</button>
+            </div>
+            <p id="trackingError" class="settings-error" aria-live="polite"></p>
+            <div class="setting-block hidden-sites-block">
+              <span class="eyebrow">Hide list</span>
+              <p class="settings-lede">Websites on this list are omitted from the usage dashboard; limits and blocking still work.</p>
+              <form id="hiddenSiteForm" class="limit-form">
+                <label class="sr-only" for="hiddenSiteDomain">Website to hide from usage</label>
+                <input id="hiddenSiteDomain" class="settings-input" placeholder="example.com" autocomplete="off" spellcheck="false" maxlength="253" />
+                <button class="settings-btn" type="submit">Add website</button>
+              </form>
+              <ul id="hiddenSiteList" class="limit-list"></ul>
+            </div>
+          </section>
+          <section class="settings-panel" data-settings-panel="privacy" hidden aria-labelledby="panelPrivacyTitle">
+            <h3 id="panelPrivacyTitle">Data &amp; Privacy</h3>
+            <p class="settings-lede">StudyPilot tracks active website time locally in this browser. It does not collect desktop app usage or ad impressions.</p>
+            <div class="setting-list">
+              <div class="setting-row"><span class="setting-text"><strong>Local usage history</strong><small>Export a backup or clear this browser’s usage history. Clearing history does not sign you out.</small></span><button id="exportUsageData" class="settings-btn" type="button">Export</button></div>
+              <label class="setting-row"><span class="setting-text"><strong>Pause usage tracking</strong><small>Stop recording website time on this browser. Existing limits remain enforced.</small></span><input id="usageTrackingDisabled" class="switch" type="checkbox" /></label>
+            </div>
+            <div class="setting-actions">
+              <label class="settings-btn" for="importUsageData">Import backup</label>
+              <input id="importUsageData" class="sr-only" type="file" accept="application/json,.json" />
+              <button id="clearUsageData" class="settings-btn" type="button">Clear usage history</button>
+            </div>
+            <p id="privacyMessage" class="settings-error" aria-live="polite"></p>
           </section>
           <section class="settings-panel" data-settings-panel="account" hidden aria-labelledby="panelAccountTitle">
             <h3 id="panelAccountTitle">Account &amp; Sync</h3>

@@ -1243,7 +1243,21 @@ const SAFEGUARD_PLEDGE = "I am intentionally unlocking this distraction, acknowl
 const CLEAN_KEY = "settingsCleanBrowsing";
 const WALLPAPER_AUTO_KEY = "settingsWallpaperAutoRotate";
 const CLOCK_24H_KEY = "settingsClock24h";
-const CLEAN_DEFAULTS = { youtubeShorts: false, youtubeRecommendations: false, instagramExplore: false, redditStrict: false };
+const START_WEEK_KEY = "settingsStartWeekOn";
+const CLEAN_DEFAULTS = {
+  youtubeShorts: true,
+  youtubeRecommendations: true,
+  instagramFeed: true,
+  instagramStories: false,
+  instagramReels: true,
+  instagramExplore: true,
+  instagramComments: false,
+  instagramSuggested: false,
+  instagramGrayscale: false,
+};
+const HIDDEN_USAGE_SITES_KEY = "hiddenUsageSites";
+const USAGE_TRACKING_KEY = "usageTrackingEnabled";
+const OTHER_PLATFORM_FOCUS_KEYS = ["tiktokFocus", "facebookFocus", "xFocus", "snapchatFocus"];
 const DEFAULT_BLOCKED_SITES = [
   "youtube.com", "instagram.com", "facebook.com", "reddit.com", "x.com", "twitter.com",
   "netflix.com", "tiktok.com", "snapchat.com", "primevideo.com", "hotstar.com", "twitch.tv", "discord.com",
@@ -1254,12 +1268,18 @@ let dailyLimits = {};
 let distractionLimits = [];
 let blockedSites = [];
 let protectionSettings = {};
+let otherPlatformFocus = {};
 let cleanBrowsing = { ...CLEAN_DEFAULTS };
 let pendingSettingsPledge = null;
 let activeLimitLocks = {};
 let settingsNuclearUntil = 0;
 let focusMode = "pause";
 let resetTime = "23:59";
+let hiddenUsageSites = [];
+let trackAudibleTabs = true;
+let usageTrackingEnabled = true;
+let startWeekOn = 0;
+let hideTimerControls = false;
 let settingsReturnFocus = null;
 
 const isTypingTarget = (el) => el instanceof HTMLElement && (el.isContentEditable || el.matches("input, textarea, select"));
@@ -1269,8 +1289,13 @@ function paintSettings() {
   renderLimits();
   renderBlockedSites();
   paintProtection();
+  paintInAppBlocking();
   paintCleanBrowsing();
   paintSearchDisplay();
+  paintGeneralSettings();
+  paintUsageTracking();
+  renderHiddenUsageSites();
+  void paintUsageDashboard();
   void paintAccount();
 }
 
@@ -1318,6 +1343,133 @@ function normalizeDomain(raw) {
   return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) ? host : "";
 }
 
+function formatUsageSeconds(seconds) {
+  const minutes = Math.round(Math.max(0, Number(seconds) || 0) / 60);
+  return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
+
+function isHiddenUsageSite(host) {
+  return hiddenUsageSites.some((site) => host === site || host.endsWith(`.${site}`));
+}
+
+async function paintUsageDashboard() {
+  const report = await sendBackgroundMessage({ type: "usage.report" });
+  if (!report) {
+    $("#usageDashboardSites").textContent = "Usage data is unavailable right now.";
+    return;
+  }
+  const range = $("#usageDashboardRange").value;
+  const sourceDays = Array.isArray(report.history) ? report.history : [];
+  let sites = report.sites || [];
+  let days = [];
+  if (range === "yesterday") {
+    const yesterday = sourceDays.length > 1 ? sourceDays[sourceDays.length - 2] : null;
+    sites = yesterday?.sites || [];
+  } else if (range === "7days") {
+    days = sourceDays.map((day) => ({
+      ...day,
+      visibleSeconds: (day.sites || []).filter((item) => !isHiddenUsageSite(item.host)).reduce((sum, item) => sum + item.seconds, 0),
+    }));
+    days.sort((a, b) => {
+      const weekdayA = new Date(`${a.date}T12:00:00`).getDay();
+      const weekdayB = new Date(`${b.date}T12:00:00`).getDay();
+      return (weekdayA - startWeekOn + 7) % 7 - (weekdayB - startWeekOn + 7) % 7;
+    });
+    const byHost = new Map();
+    days.forEach((day) => (day.sites || []).forEach((item) => {
+      if (isHiddenUsageSite(item.host)) return;
+      byHost.set(item.host, (byHost.get(item.host) || 0) + item.seconds);
+    }));
+    sites = [...byHost].map(([host, seconds]) => ({ host, seconds })).sort((a, b) => b.seconds - a.seconds);
+  }
+  sites = sites.filter((item) => !isHiddenUsageSite(item.host));
+  const total = range === "7days"
+    ? days.reduce((sum, day) => sum + day.visibleSeconds, 0)
+    : sites.reduce((sum, item) => sum + item.seconds, 0);
+  $("#usageDashboardTotal").textContent = formatUsageSeconds(total);
+  $("#usageDashboardCount").textContent = String(sites.length);
+  $("#usageDashboardFocus").textContent = $("#focusTime").textContent || "0m";
+  const week = $("#usageDashboardWeek");
+  week.hidden = range !== "7days";
+  week.replaceChildren();
+  if (range === "7days") {
+    const peak = Math.max(1, ...days.map((day) => day.visibleSeconds));
+    days.forEach((day) => {
+      const column = document.createElement("div");
+      column.className = "usage-dashboard-day";
+      const bar = document.createElement("i");
+      bar.style.height = `${Math.max(3, (day.visibleSeconds / peak) * 80)}px`;
+      bar.title = formatUsageSeconds(day.visibleSeconds);
+      const label = document.createElement("span");
+      label.textContent = new Date(`${day.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" });
+      column.append(bar, label);
+      week.append(column);
+    });
+  }
+  const list = $("#usageDashboardSites");
+  list.replaceChildren();
+  if (!sites.length) {
+    list.textContent = range === "today" ? "No browsing tracked yet today." : "No browsing history for this period.";
+    return;
+  }
+  const peak = Math.max(1, ...sites.map((item) => item.seconds));
+  sites.forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "usage-dashboard-row";
+    const head = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = item.host;
+    const time = document.createElement("time");
+    time.textContent = formatUsageSeconds(item.seconds);
+    head.append(name);
+    const bar = document.createElement("div");
+    bar.className = "usage-dashboard-bar";
+    const fill = document.createElement("span");
+    fill.style.width = `${Math.max(2, (item.seconds / peak) * 100)}%`;
+    bar.append(fill);
+    const share = document.createElement("small");
+    const sessions = Number(item.sessions) || 0;
+    share.textContent = `${sessions} session${sessions === 1 ? "" : "s"} · ${Math.round((item.seconds / Math.max(1, total)) * 100)}% of tracked browsing`;
+    row.append(head, time, bar, share);
+    list.append(row);
+  });
+}
+
+function paintUsageTracking() {
+  $("#trackAudibleTabs").checked = trackAudibleTabs;
+  $("#usageTrackingDisabled").checked = !usageTrackingEnabled;
+  $("#trackingResetTime").value = resetTime;
+}
+
+function paintGeneralSettings() {
+  $("#startWeekOn").value = String(startWeekOn);
+  $("#hideTimerControls").checked = hideTimerControls;
+}
+
+function renderHiddenUsageSites() {
+  const list = $("#hiddenSiteList");
+  list.replaceChildren();
+  if (!hiddenUsageSites.length) {
+    const empty = document.createElement("li");
+    empty.className = "limit-empty";
+    empty.textContent = "No hidden websites.";
+    list.append(empty);
+    return;
+  }
+  hiddenUsageSites.forEach((site) => {
+    const item = document.createElement("li");
+    const label = document.createElement("span");
+    label.textContent = site;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Show";
+    remove.setAttribute("aria-label", `Show ${site} in usage dashboard`);
+    remove.dataset.removeHiddenSite = site;
+    item.append(label, remove);
+    list.append(item);
+  });
+}
+
 async function refreshSettingsState() {
   const saved = await chrome.storage.local.get({
     blockedSites: DEFAULT_BLOCKED_SITES,
@@ -1330,6 +1482,15 @@ async function refreshSettingsState() {
     instagramFocus: true,
     youtubeFocus: true,
     nuclearUntil: 0,
+    hiddenUsageSites: [],
+    trackAudibleTabs: true,
+    usageTrackingEnabled: true,
+    [START_WEEK_KEY]: 0,
+    hideTimerControls: false,
+    tiktokFocus: false,
+    facebookFocus: false,
+    xFocus: false,
+    snapchatFocus: false,
   });
   const snapshot = await sendBackgroundMessage({ type: "limits.snapshot" });
   activeLimitLocks = Object.fromEntries(Object.entries(snapshot?.locks || {}).filter(([, until]) => Number(until) > Date.now()));
@@ -1343,10 +1504,17 @@ async function refreshSettingsState() {
     instagramFocus: saved.instagramFocus !== false,
     youtubeFocus: saved.youtubeFocus !== false,
   };
+  otherPlatformFocus = Object.fromEntries(OTHER_PLATFORM_FOCUS_KEYS.map((key) => [key, saved[key] === true]));
   focusMode = ["off", "pause", "subtract"].includes(saved.focusMode) ? saved.focusMode : "pause";
   resetTime = snapshot?.resetTime || saved.resetTime || "23:59";
   settingsNuclearUntil = Number(saved.nuclearUntil) || 0;
   $("#limitResetTime").value = resetTime;
+  $("#trackingResetTime").value = resetTime;
+  hiddenUsageSites = Array.isArray(saved.hiddenUsageSites) ? [...new Set(saved.hiddenUsageSites.map(normalizeDomain).filter(Boolean))] : [];
+  trackAudibleTabs = saved.trackAudibleTabs !== false;
+  usageTrackingEnabled = saved.usageTrackingEnabled !== false;
+  startWeekOn = Number(saved[START_WEEK_KEY]) === 1 ? 1 : 0;
+  hideTimerControls = saved.hideTimerControls === true;
 }
 
 function paintProtection() {
@@ -1356,6 +1524,12 @@ function paintProtection() {
   $("#limitResetTime").disabled = locked;
   $("#saveResetTime").disabled = locked;
   $("#distractionMode").value = focusMode;
+}
+
+function paintInAppBlocking() {
+  document.querySelectorAll("[data-platform-focus]").forEach((input) => {
+    input.checked = otherPlatformFocus[input.dataset.platformFocus] === true;
+  });
 }
 
 function renderLimits() {
@@ -1492,7 +1666,7 @@ async function saveProtectionSettings() {
   const refreshed = await sendBackgroundMessage({ type: "settings.changed" });
   if (!refreshed?.ok) $("#settingsSyncMessage").textContent = "Saved on this device; enforcement could not refresh.";
   await syncPlannerPrefs({
-    extensionSettings: next,
+    extensionSettings: { ...next, ...otherPlatformFocus },
     distractionMode: focusMode,
     autoPauseDistractions: focusMode !== "off" && next.guardEnabled,
   });
@@ -1625,6 +1799,17 @@ $("#settingsEngines").addEventListener("click", (e) => {
   paintSearchEngine();
   paintSearchDisplay();
 });
+$(".settings-panels").addEventListener("change", async (event) => {
+  const input = event.target.closest("[data-platform-focus]");
+  if (!input) return;
+  const key = input.dataset.platformFocus;
+  if (!OTHER_PLATFORM_FOCUS_KEYS.includes(key)) return;
+  otherPlatformFocus = { ...otherPlatformFocus, [key]: input.checked };
+  await chrome.storage.local.set({ [key]: input.checked });
+  const result = await sendBackgroundMessage({ type: "settings.changed" });
+  if (!result?.ok) $("#settingsSyncMessage").textContent = "Saved on this device; site filters could not refresh.";
+  await syncPlannerPrefs({ extensionSettings: { ...protectionSettings, ...otherPlatformFocus } });
+});
 $("#wallpaperAuto").addEventListener("change", (e) => {
   wpAuto = e.target.checked;
   void chrome.storage.local.set({ [WALLPAPER_AUTO_KEY]: wpAuto });
@@ -1649,6 +1834,151 @@ $("#mantraSetting").addEventListener("change", async (event) => {
   showMantra = event.target.checked;
   $("#quoteButton").classList.toggle("hidden", !showMantra);
   await chrome.storage.local.set({ [MANTRA_KEY]: showMantra });
+});
+$("#usageDashboardRange").addEventListener("change", () => void paintUsageDashboard());
+$("#startWeekOn").addEventListener("change", async (event) => {
+  startWeekOn = Number(event.target.value) === 1 ? 1 : 0;
+  await chrome.storage.local.set({ [START_WEEK_KEY]: startWeekOn });
+  void paintUsageDashboard();
+});
+$("#hideTimerControls").addEventListener("change", async (event) => {
+  hideTimerControls = event.target.checked;
+  await chrome.storage.local.set({ hideTimerControls });
+});
+$("#trackAudibleTabs").addEventListener("change", async (event) => {
+  trackAudibleTabs = event.target.checked;
+  await chrome.storage.local.set({ trackAudibleTabs });
+  await sendBackgroundMessage({ type: "settings.changed" });
+});
+$("#usageTrackingDisabled").addEventListener("change", async (event) => {
+  usageTrackingEnabled = !event.target.checked;
+  await chrome.storage.local.set({ [USAGE_TRACKING_KEY]: usageTrackingEnabled });
+  $("#privacyMessage").textContent = usageTrackingEnabled
+    ? "Usage analytics resumed. Limit enforcement was not changed."
+    : "Usage analytics paused. Daily limit enforcement is unchanged.";
+  await sendBackgroundMessage({ type: "settings.changed" });
+});
+$("#saveTrackingResetTime").addEventListener("click", async () => {
+  const value = $("#trackingResetTime").value;
+  const result = await sendBackgroundMessage({ type: "reset.set", value });
+  if (!result?.ok) {
+    $("#trackingError").textContent = result?.reason === "locked" ? "The reset time is locked until the current limit resets." : "Enter a valid reset time.";
+    return;
+  }
+  resetTime = value;
+  $("#limitResetTime").value = value;
+  $("#trackingError").textContent = "";
+  await syncPlannerPrefs({ limitResetTime: value });
+});
+$("#hiddenSiteForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = $("#hiddenSiteDomain");
+  const site = normalizeDomain(input.value);
+  if (!site) {
+    $("#trackingError").textContent = "Enter a website like example.com.";
+    return;
+  }
+  if (!hiddenUsageSites.includes(site)) hiddenUsageSites.push(site);
+  await chrome.storage.local.set({ [HIDDEN_USAGE_SITES_KEY]: hiddenUsageSites });
+  input.value = "";
+  $("#trackingError").textContent = "";
+  renderHiddenUsageSites();
+  void paintUsageDashboard();
+});
+$("#hiddenSiteList").addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-remove-hidden-site]");
+  if (!button) return;
+  hiddenUsageSites = hiddenUsageSites.filter((site) => site !== button.dataset.removeHiddenSite);
+  await chrome.storage.local.set({ [HIDDEN_USAGE_SITES_KEY]: hiddenUsageSites });
+  renderHiddenUsageSites();
+  void paintUsageDashboard();
+});
+
+const BACKUP_KEYS = [
+  "blockedSites", "dailyLimits", "focusMode", "resetTime", "guardEnabled", "notificationsEnabled",
+  "limitsEnabled", "instagramFocus", "youtubeFocus", ...OTHER_PLATFORM_FOCUS_KEYS, CLEAN_KEY, WALLPAPER_AUTO_KEY, CLOCK_24H_KEY,
+  START_WEEK_KEY, "hideTimerControls", HIDDEN_USAGE_SITES_KEY, "trackAudibleTabs", USAGE_TRACKING_KEY,
+  "siteUsageHistory", "siteUsageSessions",
+];
+$("#exportUsageData").addEventListener("click", async () => {
+  try {
+    const stored = await chrome.storage.local.get(BACKUP_KEYS);
+    const backup = { format: "StudyPilotFocusBackup", version: 1, exportedAt: new Date().toISOString(), data: stored };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "studypilot-focus-backup.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    $("#privacyMessage").textContent = "Settings and local website-usage history exported.";
+  } catch (error) {
+    console.error("Could not export extension backup.", error);
+    $("#privacyMessage").textContent = "Could not export the backup.";
+  }
+});
+$("#importUsageData").addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (!file) return;
+  try {
+    if (file.size > 2_000_000) throw new Error("The backup file is too large.");
+    const backup = JSON.parse(await file.text());
+    if (backup?.format !== "StudyPilotFocusBackup" || backup.version !== 1 || !backup.data || typeof backup.data !== "object") {
+      throw new Error("This is not a supported StudyPilot Focus backup.");
+    }
+    const snapshot = await sendBackgroundMessage({ type: "limits.snapshot" });
+    if (Object.keys(snapshot?.locks || {}).length) throw new Error("Wait for active site limits to reset before restoring a backup.");
+    const data = backup.data;
+    const restored = {};
+    for (const key of ["guardEnabled", "notificationsEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus", ...OTHER_PLATFORM_FOCUS_KEYS, "trackAudibleTabs", USAGE_TRACKING_KEY, WALLPAPER_AUTO_KEY, CLOCK_24H_KEY, "hideTimerControls"]) {
+      if (typeof data[key] === "boolean") restored[key] = data[key];
+    }
+    if (Number(data[START_WEEK_KEY]) === 0 || Number(data[START_WEEK_KEY]) === 1) restored[START_WEEK_KEY] = Number(data[START_WEEK_KEY]);
+    if (Array.isArray(data.blockedSites)) restored.blockedSites = [...new Set(data.blockedSites.map((site) => typeof site === "string" ? normalizeDomain(site) : "").filter(Boolean))];
+    if (Array.isArray(data[HIDDEN_USAGE_SITES_KEY])) restored[HIDDEN_USAGE_SITES_KEY] = [...new Set(data[HIDDEN_USAGE_SITES_KEY].map((site) => typeof site === "string" ? normalizeDomain(site) : "").filter(Boolean))];
+    if (data[CLEAN_KEY] && typeof data[CLEAN_KEY] === "object") {
+      restored[CLEAN_KEY] = Object.fromEntries(Object.keys(CLEAN_DEFAULTS)
+        .filter((key) => typeof data[CLEAN_KEY][key] === "boolean")
+        .map((key) => [key, data[CLEAN_KEY][key]]));
+    }
+    if (data.dailyLimits && typeof data.dailyLimits === "object" && !Array.isArray(data.dailyLimits)) {
+      restored.dailyLimits = Object.fromEntries(Object.entries(data.dailyLimits).map(([host, minutes]) => [
+        normalizeDomain(host),
+        Math.min(1440, Math.max(1, Math.round(Number(minutes) || 0))),
+      ]).filter(([host, minutes]) => host && minutes));
+    }
+    if (typeof data.resetTime === "string" && /^\d{1,2}:\d{2}$/.test(data.resetTime)) restored.resetTime = data.resetTime;
+    if (["off", "pause", "subtract"].includes(data.focusMode)) restored.focusMode = data.focusMode;
+    if (data.siteUsageHistory && typeof data.siteUsageHistory === "object" && !Array.isArray(data.siteUsageHistory)) {
+      const entries = Object.entries(data.siteUsageHistory).filter(([key, seconds]) =>
+        /^\d{4}-\d{2}-\d{2}:[a-z0-9.-]+$/.test(key) && Number.isFinite(Number(seconds)) && Number(seconds) >= 0);
+      if (entries.length > 10_000) throw new Error("The backup contains too much usage history.");
+      restored.siteUsageHistory = Object.fromEntries(entries);
+    }
+    if (data.siteUsageSessions && typeof data.siteUsageSessions === "object" && !Array.isArray(data.siteUsageSessions)) {
+      const entries = Object.entries(data.siteUsageSessions).filter(([key, count]) =>
+        /^\d{4}-\d{2}-\d{2}:[a-z0-9.-]+$/.test(key) && Number.isInteger(Number(count)) && Number(count) >= 0);
+      if (entries.length > 10_000) throw new Error("The backup contains too many session records.");
+      restored.siteUsageSessions = Object.fromEntries(entries);
+    }
+    await chrome.storage.local.set(restored);
+    await sendBackgroundMessage({ type: "settings.changed" });
+    await refreshSettingsState();
+    paintSettings();
+    $("#privacyMessage").textContent = "Backup restored. Account credentials were not imported.";
+  } catch (error) {
+    $("#privacyMessage").textContent = error instanceof Error ? error.message : "Could not restore the backup.";
+  }
+});
+$("#clearUsageData").addEventListener("click", async () => {
+  if (!window.confirm("Clear local website-usage history? Daily limit enforcement data will remain unchanged.")) return;
+  const result = await sendBackgroundMessage({ type: "usage.clear" });
+  if (!result?.ok) {
+    $("#privacyMessage").textContent = "Could not clear website-usage history.";
+    return;
+  }
+  $("#privacyMessage").textContent = "Website-usage history cleared. Daily limit enforcement was unchanged.";
+  void paintUsageDashboard();
 });
 
 async function paintAccount() {
@@ -1690,7 +2020,7 @@ chrome.storage.local.get({ [CLEAN_KEY]: CLEAN_DEFAULTS, [WALLPAPER_AUTO_KEY]: tr
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local" || settingsLayer.classList.contains("hidden")) return;
-  if (changes.blockedSites || changes.dailyLimits || changes.limitLocks || changes.nuclearUntil || changes.guardEnabled || changes.limitsEnabled || changes.focusMode) {
+  if (changes.blockedSites || changes.dailyLimits || changes.limitLocks || changes.nuclearUntil || changes.guardEnabled || changes.limitsEnabled || changes.focusMode || OTHER_PLATFORM_FOCUS_KEYS.some((key) => changes[key])) {
     void refreshSettingsState().then(paintSettings);
   }
 });

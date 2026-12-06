@@ -75,6 +75,35 @@
           return { ok: false };
         case "settings.changed":
           return { ok: true };
+        case "usage.report": {
+          const state = await local.get({ dailyUsage: {}, siteUsageHistory: null, siteUsageSessions: {}, resetTime: "23:59" });
+          const usage = state.siteUsageHistory || state.dailyUsage || {};
+          const sessions = state.siteUsageSessions || {};
+          const today = new Date().toLocaleDateString("en-CA");
+          const history = Array.from({ length: 7 }, (_, index) => {
+            const date = new Date();
+            date.setDate(date.getDate() - (6 - index));
+            const key = date.toLocaleDateString("en-CA");
+            const sites = Object.entries(usage)
+              .filter(([entry]) => entry.startsWith(`${key}:`))
+              .map(([entry, seconds]) => ({ host: entry.slice(11), seconds: Number(seconds) || 0, sessions: Number(sessions[entry]) || 0 }))
+              .sort((a, b) => b.seconds - a.seconds);
+            return { date: key, sites, seconds: sites.reduce((sum, item) => sum + item.seconds, 0) };
+          });
+          const sites = history[history.length - 1].sites;
+          return {
+            sites,
+            total: sites.reduce((sum, item) => sum + item.seconds, 0),
+            week: history.map(({ date, seconds }) => ({ date, seconds })),
+            history,
+            limits: [],
+            locks: {},
+            resetTime: state.resetTime,
+          };
+        }
+        case "usage.clear":
+          await local.set({ siteUsageHistory: {}, siteUsageSessions: {} });
+          return { ok: true };
         case "limits.snapshot": {
           const state = await local.get({ dailyLimits: {}, dailyUsage: {}, resetTime: "23:59", limitLocks: {}, limitsEnabled: true });
           return {

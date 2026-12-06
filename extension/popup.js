@@ -34,6 +34,7 @@ const API = globalThis.STUDYPILOT_CONFIG;
 const APP_ORIGIN = API.appOrigin;
 const DEFAULT_BLOCKED = ["youtube.com","instagram.com","facebook.com","reddit.com","x.com","twitter.com","netflix.com","tiktok.com","snapchat.com","primevideo.com","hotstar.com","twitch.tv","discord.com"];
 const DEFAULT_SETTINGS = { guardEnabled: true, notificationsEnabled: true, limitsEnabled: true, instagramFocus: true, youtubeFocus: true };
+const SITE_FOCUS_KEYS = ["tiktokFocus", "facebookFocus", "xFocus", "snapchatFocus"];
 const $ = (selector) => document.querySelector(selector);
 
 let session = null;
@@ -43,6 +44,16 @@ let selectedMinutes = 25;
 let busy = false;          // a timer action is in flight
 let lastLocalWrite = 0;    // ms, suppress remote refresh right after our own write
 let settings = { ...DEFAULT_SETTINGS };
+
+async function applyTimerControlPreference() {
+  const { hideTimerControls = false } = await chrome.storage.local.get({ hideTimerControls: false });
+  $("#timerStart").hidden = hideTimerControls;
+  $("#timerPause").hidden = hideTimerControls;
+}
+void applyTimerControlPreference();
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.hideTimerControls) void applyTimerControlPreference();
+});
 
 /* ---------------------------------------------------------------- utils */
 
@@ -162,8 +173,13 @@ async function syncSettingsFromProfile() {
   if (locked) settings.limitsEnabled = true;
   const extra = {};
   if (!locked && /^\d{1,2}:\d{2}$/.test(prefs.limitResetTime || "")) extra.resetTime = prefs.limitResetTime;
+  const localSiteFocus = await chrome.storage.local.get(Object.fromEntries(SITE_FOCUS_KEYS.map((key) => [key, false])));
+  const siteFocus = Object.fromEntries(SITE_FOCUS_KEYS.map((key) => [
+    key,
+    typeof stored[key] === "boolean" ? stored[key] : localSiteFocus[key],
+  ]));
   const { nuclearUntil = 0, nuclearSites = [] } = await chrome.storage.local.get({ nuclearUntil: 0, nuclearSites: [] });
-  await chrome.storage.local.set({ blockedSites: nuclearUntil > Date.now() ? [...new Set([...blockedSites, ...nuclearSites])] : blockedSites, focusMode, dailyLimits, ...settings, ...extra });
+  await chrome.storage.local.set({ blockedSites: nuclearUntil > Date.now() ? [...new Set([...blockedSites, ...nuclearSites])] : blockedSites, focusMode, dailyLimits, ...settings, ...siteFocus, ...extra });
   chrome.runtime.sendMessage({ type: "settings.changed" });
 }
 function subjects() {
@@ -576,13 +592,14 @@ async function persistSettings({ quiet = false } = {}) {
   paintNuclear();
 
   const state = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED, dailyLimits: {} });
+  const siteFocus = await chrome.storage.local.get(Object.fromEntries(SITE_FOCUS_KEYS.map((key) => [key, false])));
   const prefs = {
     ...(profile?.planner_prefs || {}),
     blockedSites: state.blockedSites,
     distractionMode: focusMode,
     autoPauseDistractions: focusMode !== "off" && next.guardEnabled,
     dailySiteLimits: state.dailyLimits,
-    extensionSettings: next,
+    extensionSettings: { ...(profile?.planner_prefs?.extensionSettings || {}), ...siteFocus, ...next },
     limitResetTime: (await chrome.storage.local.get({ resetTime: "23:59" })).resetTime,
   };
   const saved = await patchProfile({ planner_prefs: prefs }).catch(() => null);
