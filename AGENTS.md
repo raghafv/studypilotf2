@@ -15,3 +15,4 @@ Chrome extensions cannot prevent their own removal; never claim that blocking th
 Package the browser extension ZIP as a single top-level folder (StudyPilot-Focus/) containing manifest.json and every file, rebuilt after every extension change; users load that folder in Chrome.
 Generate Chrome and Firefox extension downloads from the shared extension source with a packaging script, applying only browser-specific manifest and runtime compatibility changes so the two builds stay aligned.
 Extension account pairing must use a short-lived, single-use code through page messages; never send raw session tokens through the page.
+In development, Vite serves the real extension files at the root preview with a local browser-API shim; production website routes remain unchanged so extension iteration stays isolated.
