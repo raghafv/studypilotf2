@@ -235,58 +235,34 @@ scrim?.addEventListener("click", () => {
 });
 
 /* Wallpaper rotation */
-const wallpapers = ["1.jpg", "2.jpg", "3.jpg", "4.jpg"];
-const wallpaperCredits = [
-  "Bosco Nordio, Italy",
-  "Mount Rainier, Washington",
-  "Swiss Alps, Switzerland",
-  "Lake Bled, Slovenia",
+const wallpapers = [
+  { file: "1.jpg", location: "Bosco Nordio, Italy", title: "Bosco Nordio", wikiUrl: "https://en.wikipedia.org/wiki/Bosco_Nordio" },
+  { file: "2.jpg", location: "Mount Rainier, Washington", title: "Mount Rainier", wikiUrl: "https://en.wikipedia.org/wiki/Mount_Rainier" },
+  { file: "3.jpg", location: "Swiss Alps, Switzerland", title: "Swiss Alps", wikiUrl: "https://en.wikipedia.org/wiki/Swiss_Alps" },
+  { file: "4.jpg", location: "Lake Bled, Slovenia", title: "Lake Bled", wikiUrl: "https://en.wikipedia.org/wiki/Lake_Bled" },
 ];
-const wallpaperDetails = [
-  {
-    title: "Bosco Nordio",
-    author: "View on Wikipedia",
-    url: "https://en.wikipedia.org/wiki/Bosco_Nordio",
-  },
-  {
-    title: "Mount Rainier",
-    author: "View on Wikipedia",
-    url: "https://en.wikipedia.org/wiki/Mount_Rainier",
-  },
-  {
-    title: "Swiss Alps",
-    author: "View on Wikipedia",
-    url: "https://en.wikipedia.org/wiki/Swiss_Alps",
-  },
-  {
-    title: "Lake Bled",
-    author: "View on Wikipedia",
-    url: "https://en.wikipedia.org/wiki/Lake_Bled",
-  },
-];
-const PHOTO_FAVORITE_KEY = "studypilot_favorite_wallpaper";
-let photoMenuState = { favoriteWallpaper: -1 };
 const wallpaperLayers = [$("#bgA"), $("#bgB")];
+const FAVORITE_PHOTO_KEY = "studypilot_favorite_photo";
+let favoritePhoto = null;
 let currentWp = 0, activeWpLayer = 0, wpTimer = 0, wpRequest = 0, wpAuto = true;
 const WALLPAPER_INTERVAL_MS = 25_000;
+
+function paintPhotoCredit() {
+  const credit = $("#photoCreditText");
+  const meta = wallpapers[currentWp];
+  if (credit) credit.textContent = meta.location;
+  $("#photoTitle").textContent = meta.location;
+  $("#photoAuthor").href = meta.wikiUrl;
+  const isFav = favoritePhoto === meta.file;
+  $("#favoritePhoto").classList.toggle("is-favorite", isFav);
+  $("#favoritePhoto").setAttribute("aria-pressed", String(isFav));
+  $("#favoritePhoto span").textContent = isFav ? "Favorited" : "Favorite photo";
+}
 
 function scheduleWallpaper() {
   clearTimeout(wpTimer);
   if (!wpAuto || document.visibilityState !== "visible") return;
   wpTimer = setTimeout(() => setWallpaper(currentWp + 1), WALLPAPER_INTERVAL_MS);
-}
-
-function paintPhotoCredit() {
-  const credit = $("#photoCreditText");
-  if (credit) credit.textContent = wallpaperCredits[currentWp];
-  const details = wallpaperDetails[currentWp];
-  $("#photoTitle").textContent = details.title;
-  $("#photoAuthor").textContent = details.author;
-  $("#photoAuthor").href = details.url;
-  const { favoriteWallpaper = -1 } = photoMenuState;
-  $("#favoritePhoto").setAttribute("aria-pressed", String(favoriteWallpaper === currentWp));
-  $("#favoritePhoto span").textContent =
-    favoriteWallpaper === currentWp ? "Favorited" : "Favorite photo";
 }
 
 function setWallpaper(idx, instant = false) {
@@ -298,7 +274,7 @@ function setWallpaper(idx, instant = false) {
     if (request !== wpRequest) return;
     const incoming = instant ? wallpaperLayers[0] : wallpaperLayers[1 - activeWpLayer];
     const outgoing = instant ? wallpaperLayers[1] : wallpaperLayers[activeWpLayer];
-    incoming.style.backgroundImage = `url("wallpapers/${wallpapers[nextWp]}")`;
+    incoming.style.backgroundImage = `url("wallpapers/${wallpapers[nextWp].file}")`;
     incoming.classList.add("is-active");
     if (instant) {
       outgoing.classList.remove("is-active");
@@ -311,7 +287,7 @@ function setWallpaper(idx, instant = false) {
     paintPhotoCredit();
     scheduleWallpaper();
   };
-  img.src = `wallpapers/${wallpapers[nextWp]}`;
+  img.src = `wallpapers/${wallpapers[nextWp].file}`;
 }
 
 document.addEventListener("keydown", (e) => {
@@ -333,8 +309,9 @@ function setPhotoMenu(open) {
 }
 $("#photoCredit").addEventListener("click", () => setPhotoMenu(!$("#photoMenu").classList.contains("open")));
 $("#favoritePhoto").addEventListener("click", async () => {
-  photoMenuState.favoriteWallpaper = photoMenuState.favoriteWallpaper === currentWp ? -1 : currentWp;
-  await chrome.storage.local.set({ [PHOTO_FAVORITE_KEY]: photoMenuState.favoriteWallpaper });
+  favoritePhoto = favoritePhoto === wallpapers[currentWp].file ? null : wallpapers[currentWp].file;
+  if (favoritePhoto) await chrome.storage.local.set({ [FAVORITE_PHOTO_KEY]: favoritePhoto });
+  else await chrome.storage.local.remove(FAVORITE_PHOTO_KEY);
   paintPhotoCredit();
 });
 $("#skipPhoto").addEventListener("click", () => {
@@ -345,9 +322,8 @@ $("#photoSettings").addEventListener("click", () => {
   setPhotoMenu(false);
   openSettings();
 });
-chrome.storage.local.get({ [PHOTO_FAVORITE_KEY]: -1 }).then((saved) => {
-  photoMenuState.favoriteWallpaper = Number(saved[PHOTO_FAVORITE_KEY]);
-  if (!Number.isInteger(photoMenuState.favoriteWallpaper)) photoMenuState.favoriteWallpaper = -1;
+chrome.storage.local.get(FAVORITE_PHOTO_KEY).then((saved) => {
+  favoritePhoto = saved[FAVORITE_PHOTO_KEY] || null;
   paintPhotoCredit();
 });
 
