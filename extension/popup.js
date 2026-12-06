@@ -1,52 +1,113 @@
-
 async function confirmLoosen(what) {
-  const pledge = "I am intentionally unlocking this distraction, acknowledging that doing so weakens my discipline, delays my exam preparation, and wastes valuable hours that I will never get back.";
-  const norm = (s) => String(s || "").replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").replace(/^ /, "");
+  const pledge =
+    "I am intentionally unlocking this distraction, acknowledging that doing so weakens my discipline, delays my exam preparation, and wastes valuable hours that I will never get back.";
+  const norm = (s) =>
+    String(s || "")
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/\s+/g, " ")
+      .replace(/^ /, "");
   return new Promise((resolve) => {
     const dlg = document.createElement("dialog");
-    dlg.setAttribute("style", "width:340px;max-width:92vw;border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px;background:rgba(28,29,32,.96);color:#F4F4F5;font:13px/1.5 -apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif");
-    const title = document.createElement("strong"); title.textContent = `Remove ${what}?`;
-    const help = document.createElement("p"); help.textContent = "Type this exactly. One typo wipes it."; help.style.cssText = "margin:6px 0;color:#8E8E93";
-    const quote = document.createElement("p"); quote.textContent = pledge; quote.style.cssText = "user-select:none;margin:8px 0;padding:10px;border-radius:12px;background:rgba(255,255,255,.06);font-size:12px";
-    const box = document.createElement("textarea"); box.rows = 5; box.spellcheck = false; box.setAttribute("autocomplete", "off");
-    box.style.cssText = "width:100%;box-sizing:border-box;border-radius:12px;padding:8px;background:rgba(0,0,0,.3);color:inherit;border:1px solid rgba(255,255,255,.12);font:inherit;font-size:12px;resize:none";
-    const count = document.createElement("p"); count.style.cssText = "margin:6px 0;color:#8E8E93;font-size:11px";
-    const row = document.createElement("div"); row.style.cssText = "display:flex;gap:8px;justify-content:flex-end";
-    const keep = document.createElement("button"); keep.className = "button"; keep.textContent = "Keep locked";
-    const go = document.createElement("button"); go.className = "button danger"; go.textContent = "Unlock"; go.disabled = true;
-    row.append(keep, go); dlg.append(title, help, quote, box, count, row); document.body.append(dlg);
-    const paintCount = () => { count.textContent = `${box.value.length} / ${pledge.length}`; go.disabled = box.value !== pledge; };
+    dlg.setAttribute(
+      "style",
+      "width:340px;max-width:92vw;border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px;background:rgba(28,29,32,.96);color:#F4F4F5;font:13px/1.5 -apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif",
+    );
+    const title = document.createElement("strong");
+    title.textContent = `Remove ${what}?`;
+    const help = document.createElement("p");
+    help.textContent = "Type this exactly. One typo wipes it.";
+    help.style.cssText = "margin:6px 0;color:#8E8E93";
+    const quote = document.createElement("p");
+    quote.textContent = pledge;
+    quote.style.cssText =
+      "user-select:none;margin:8px 0;padding:10px;border-radius:12px;background:rgba(255,255,255,.06);font-size:12px";
+    const box = document.createElement("textarea");
+    box.rows = 5;
+    box.spellcheck = false;
+    box.setAttribute("autocomplete", "off");
+    box.style.cssText =
+      "width:100%;box-sizing:border-box;border-radius:12px;padding:8px;background:rgba(0,0,0,.3);color:inherit;border:1px solid rgba(255,255,255,.12);font:inherit;font-size:12px;resize:none";
+    const count = document.createElement("p");
+    count.style.cssText = "margin:6px 0;color:#8E8E93;font-size:11px";
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px;justify-content:flex-end";
+    const keep = document.createElement("button");
+    keep.className = "button";
+    keep.textContent = "Keep locked";
+    const go = document.createElement("button");
+    go.className = "button danger";
+    go.textContent = "Unlock";
+    go.disabled = true;
+    row.append(keep, go);
+    dlg.append(title, help, quote, box, count, row);
+    document.body.append(dlg);
+    const paintCount = () => {
+      count.textContent = `${box.value.length} / ${pledge.length}`;
+      go.disabled = box.value !== pledge;
+    };
     box.addEventListener("paste", (e) => e.preventDefault());
     box.addEventListener("input", () => {
       const v = norm(box.value);
-      if (!pledge.startsWith(v)) { box.value = ""; toast("The time you will spend trying to remove your block can be used better somewhere else."); }
-      else box.value = v;
+      if (!pledge.startsWith(v)) {
+        box.value = "";
+        toast(
+          "The time you will spend trying to remove your block can be used better somewhere else.",
+        );
+      } else box.value = v;
       paintCount();
     });
-    const done = (ok) => { dlg.close(); dlg.remove(); resolve(ok); };
+    const done = (ok) => {
+      dlg.close();
+      dlg.remove();
+      resolve(ok);
+    };
     keep.onclick = () => done(false);
     go.onclick = () => done(box.value === pledge);
     dlg.addEventListener("cancel", () => done(false));
-    paintCount(); dlg.showModal(); box.focus();
+    paintCount();
+    dlg.showModal();
+    box.focus();
   });
 }
 const API = globalThis.STUDYPILOT_CONFIG;
 const APP_ORIGIN = API.appOrigin;
-const DEFAULT_BLOCKED = ["youtube.com","instagram.com","facebook.com","reddit.com","x.com","twitter.com","netflix.com","tiktok.com","snapchat.com","primevideo.com","hotstar.com","twitch.tv","discord.com"];
-const DEFAULT_SETTINGS = { guardEnabled: true, notificationsEnabled: true, limitsEnabled: true, instagramFocus: true, youtubeFocus: true };
+const DEFAULT_BLOCKED = [
+  "youtube.com",
+  "instagram.com",
+  "facebook.com",
+  "reddit.com",
+  "x.com",
+  "twitter.com",
+  "netflix.com",
+  "tiktok.com",
+  "snapchat.com",
+  "primevideo.com",
+  "hotstar.com",
+  "twitch.tv",
+  "discord.com",
+];
+const DEFAULT_SETTINGS = {
+  guardEnabled: true,
+  notificationsEnabled: true,
+  limitsEnabled: true,
+  instagramFocus: true,
+  youtubeFocus: true,
+};
 const SITE_FOCUS_KEYS = ["tiktokFocus", "facebookFocus", "xFocus", "snapchatFocus"];
 const $ = (selector) => document.querySelector(selector);
 
 let session = null;
 let profile = null;
-let timer = null;          // { subject, base, startedAt, firstStartedAt } | null
+let timer = null; // { subject, base, startedAt, firstStartedAt } | null
 let selectedMinutes = 25;
-let busy = false;          // a timer action is in flight
-let lastLocalWrite = 0;    // ms, suppress remote refresh right after our own write
+let busy = false; // a timer action is in flight
+let lastLocalWrite = 0; // ms, suppress remote refresh right after our own write
 let settings = { ...DEFAULT_SETTINGS };
 
 async function applyTimerControlPreference() {
-  const { hideTimerControls = false } = await chrome.storage.local.get({ hideTimerControls: false });
+  const { hideTimerControls = false } = await chrome.storage.local.get({
+    hideTimerControls: false,
+  });
   $("#timerStart").hidden = hideTimerControls;
   $("#timerPause").hidden = hideTimerControls;
 }
@@ -68,11 +129,18 @@ function show(id) {
   $(id).classList.remove("hidden");
 }
 function cleanHost(value) {
-  return String(value || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
+  return String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .replace(/\/.*$/, "");
 }
 function format(seconds) {
   const n = Math.max(0, Math.floor(seconds));
-  return [Math.floor(n / 3600), Math.floor(n / 60) % 60, n % 60].map((v) => String(v).padStart(2, "0")).join(":");
+  return [Math.floor(n / 3600), Math.floor(n / 60) % 60, n % 60]
+    .map((v) => String(v).padStart(2, "0"))
+    .join(":");
 }
 function currentSeconds() {
   if (!timer) return 0;
@@ -95,7 +163,8 @@ async function api(path, options = {}, retry = true) {
   }
   const text = await response.text();
   const body = text ? JSON.parse(text) : null;
-  if (!response.ok) throw new Error(body?.message || body?.error_description || body?.msg || "Request failed");
+  if (!response.ok)
+    throw new Error(body?.message || body?.error_description || body?.msg || "Request failed");
   return body;
 }
 async function saveSession(next) {
@@ -118,7 +187,8 @@ async function login(email, password) {
     body: JSON.stringify({ email, password }),
   });
   const body = await response.json();
-  if (!response.ok) throw new Error(body.error_description || body.msg || body.message || "Sign in failed");
+  if (!response.ok)
+    throw new Error(body.error_description || body.msg || body.message || "Sign in failed");
   await saveSession(body);
 }
 async function patchProfile(patch) {
@@ -151,8 +221,12 @@ function normalizeTimer(value) {
   };
 }
 async function syncSettingsFromProfile() {
-  const prefs = profile.planner_prefs && typeof profile.planner_prefs === "object" ? profile.planner_prefs : {};
-  const stored = prefs.extensionSettings && typeof prefs.extensionSettings === "object" ? prefs.extensionSettings : {};
+  const prefs =
+    profile.planner_prefs && typeof profile.planner_prefs === "object" ? profile.planner_prefs : {};
+  const stored =
+    prefs.extensionSettings && typeof prefs.extensionSettings === "object"
+      ? prefs.extensionSettings
+      : {};
   settings = {
     guardEnabled: stored.guardEnabled !== false,
     notificationsEnabled: stored.notificationsEnabled !== false,
@@ -161,25 +235,46 @@ async function syncSettingsFromProfile() {
     youtubeFocus: stored.youtubeFocus !== false,
   };
   const blockedSites = Array.isArray(prefs.blockedSites) ? prefs.blockedSites : DEFAULT_BLOCKED;
-  const focusMode = ["off", "pause", "subtract"].includes(prefs.distractionMode) ? prefs.distractionMode : "pause";
-  const remote = prefs.dailySiteLimits && typeof prefs.dailySiteLimits === "object" ? prefs.dailySiteLimits : {};
+  const focusMode = ["off", "pause", "subtract"].includes(prefs.distractionMode)
+    ? prefs.distractionMode
+    : "pause";
+  const remote =
+    prefs.dailySiteLimits && typeof prefs.dailySiteLimits === "object" ? prefs.dailySiteLimits : {};
   // Locked sites keep their local limit, the website cannot loosen them either.
   const snap = await chrome.runtime.sendMessage({ type: "limits.snapshot" }).catch(() => null);
   const locks = snap?.locks || {};
   const local = (await chrome.storage.local.get({ dailyLimits: {} })).dailyLimits;
   const dailyLimits = { ...remote };
-  Object.keys(locks).forEach((host) => { if (local[host]) dailyLimits[host] = Math.min(local[host], remote[host] || Infinity); });
+  Object.keys(locks).forEach((host) => {
+    if (local[host]) dailyLimits[host] = Math.min(local[host], remote[host] || Infinity);
+  });
   const locked = Object.keys(locks).length > 0;
   if (locked) settings.limitsEnabled = true;
   const extra = {};
-  if (!locked && /^\d{1,2}:\d{2}$/.test(prefs.limitResetTime || "")) extra.resetTime = prefs.limitResetTime;
-  const localSiteFocus = await chrome.storage.local.get(Object.fromEntries(SITE_FOCUS_KEYS.map((key) => [key, false])));
-  const siteFocus = Object.fromEntries(SITE_FOCUS_KEYS.map((key) => [
-    key,
-    typeof stored[key] === "boolean" ? stored[key] : localSiteFocus[key],
-  ]));
-  const { nuclearUntil = 0, nuclearSites = [] } = await chrome.storage.local.get({ nuclearUntil: 0, nuclearSites: [] });
-  await chrome.storage.local.set({ blockedSites: nuclearUntil > Date.now() ? [...new Set([...blockedSites, ...nuclearSites])] : blockedSites, focusMode, dailyLimits, ...settings, ...siteFocus, ...extra });
+  if (!locked && /^\d{1,2}:\d{2}$/.test(prefs.limitResetTime || ""))
+    extra.resetTime = prefs.limitResetTime;
+  const localSiteFocus = await chrome.storage.local.get(
+    Object.fromEntries(SITE_FOCUS_KEYS.map((key) => [key, false])),
+  );
+  const siteFocus = Object.fromEntries(
+    SITE_FOCUS_KEYS.map((key) => [
+      key,
+      typeof stored[key] === "boolean" ? stored[key] : localSiteFocus[key],
+    ]),
+  );
+  const { nuclearUntil = 0, nuclearSites = [] } = await chrome.storage.local.get({
+    nuclearUntil: 0,
+    nuclearSites: [],
+  });
+  await chrome.storage.local.set({
+    blockedSites:
+      nuclearUntil > Date.now() ? [...new Set([...blockedSites, ...nuclearSites])] : blockedSites,
+    focusMode,
+    dailyLimits,
+    ...settings,
+    ...siteFocus,
+    ...extra,
+  });
   chrome.runtime.sendMessage({ type: "settings.changed" });
 }
 function subjects() {
@@ -209,32 +304,58 @@ function paintApp() {
 async function paintExam() {
   const card = $("#examCard");
   const ids = Array.isArray(profile?.tracked_exams) ? profile.tracked_exams : [];
-  if (!ids.length) { card.classList.add("hidden"); return; }
+  if (!ids.length) {
+    card.classList.add("hidden");
+    return;
+  }
   try {
     const response = await fetch(`${APP_ORIGIN}/api/public/exams`);
     if (!response.ok) throw new Error("Exam calendar unavailable");
     const exams = await response.json();
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const next = exams.filter((exam) => ids.includes(exam.id) && /^\d{4}-\d{2}-\d{2}$/.test(exam.date))
+    const next = exams
+      .filter((exam) => ids.includes(exam.id) && /^\d{4}-\d{2}-\d{2}$/.test(exam.date))
       .map((exam) => ({ ...exam, at: new Date(`${exam.date}T00:00:00`) }))
       .filter((exam) => exam.at >= today)
       .sort((a, b) => a.at - b.at)[0];
-    if (!next) { card.classList.add("hidden"); return; }
+    if (!next) {
+      card.classList.add("hidden");
+      return;
+    }
     $("#examName").textContent = next.name;
     const days = Math.ceil((next.at - today) / 86_400_000);
     $("#examDays").textContent = `${days} ${days === 1 ? "day" : "days"}`;
-    $("#examDate").textContent = next.at.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+    $("#examDate").textContent = next.at.toLocaleDateString(undefined, {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
     $("#examTag").textContent = next.tentative ? "Tentative" : "Scheduled";
     card.classList.remove("hidden");
-  } catch { card.classList.add("hidden"); }
+  } catch {
+    card.classList.add("hidden");
+  }
 }
 async function paintPomodoro() {
   const state = await chrome.runtime.sendMessage({ type: "pomodoro.status" }).catch(() => null);
   const active = state && state.endsAt > Date.now();
-  document.querySelectorAll(".pomo[data-work]").forEach((node) => node.classList.toggle("active", Boolean(active && Number(node.dataset.work) === state.work && Number(node.dataset.brk) === state.brk)));
+  document
+    .querySelectorAll(".pomo[data-work]")
+    .forEach((node) =>
+      node.classList.toggle(
+        "active",
+        Boolean(
+          active &&
+          Number(node.dataset.work) === state.work &&
+          Number(node.dataset.brk) === state.brk,
+        ),
+      ),
+    );
   $("#pomoStop").classList.toggle("active", !active);
-  $("#pomoState").textContent = active ? `${state.phase === "break" ? "Break" : "Focus"} · ${Math.ceil((state.endsAt - Date.now()) / 60_000)}m left` : "";
+  $("#pomoState").textContent = active
+    ? `${state.phase === "break" ? "Break" : "Focus"} · ${Math.ceil((state.endsAt - Date.now()) / 60_000)}m left`
+    : "";
 }
 function paintTimer() {
   const running = Boolean(timer?.startedAt);
@@ -254,12 +375,16 @@ function paintTimer() {
 async function paintNuclear() {
   const card = $("#nuclearCard");
   card.classList.remove("hidden");
-  const status = await new Promise((resolve) => chrome.runtime.sendMessage({ type: "nuclear.status" }, resolve));
+  const status = await new Promise((resolve) =>
+    chrome.runtime.sendMessage({ type: "nuclear.status" }, resolve),
+  );
   const active = Boolean(status?.active);
   $("#durationRow").classList.toggle("hidden", active);
   $("#nuclearStart").classList.toggle("hidden", active);
   $("#nuclearStatus").textContent = active ? "Locked" : "Ready";
-  $("#nuclearTitle").textContent = active ? format(Math.ceil((status.until - Date.now()) / 1000)) : "Lock distractions";
+  $("#nuclearTitle").textContent = active
+    ? format(Math.ceil((status.until - Date.now()) / 1000))
+    : "Lock distractions";
   $("#nuclearCopy").textContent = active
     ? "Distracting sites are blocked. This session cannot be stopped from StudyPilot."
     : "Choose a duration. Once started, the session cannot be stopped inside StudyPilot.";
@@ -363,7 +488,9 @@ function saveTimer() {
 async function refreshTimerFromAccount() {
   if (!session || busy || Date.now() - lastLocalWrite < 4000) return;
   try {
-    const rows = await api(`/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}&select=timer_state`);
+    const rows = await api(
+      `/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}&select=timer_state`,
+    );
     const remote = normalizeTimer(rows?.[0]?.timer_state?.countUp);
     profile.timer_state = rows?.[0]?.timer_state || profile.timer_state;
     if (JSON.stringify(remote) !== JSON.stringify(timer)) {
@@ -397,15 +524,22 @@ async function studySecondsToday() {
 }
 
 async function paintUsage() {
-  const report = await new Promise((resolve) => chrome.runtime.sendMessage({ type: "usage.report" }, resolve));
+  const report = await new Promise((resolve) =>
+    chrome.runtime.sendMessage({ type: "usage.report" }, resolve),
+  );
   if (!report) return;
-  const { blockedSites = DEFAULT_BLOCKED } = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED });
-  const isDistraction = (host) => blockedSites.some((site) => host === site || host.endsWith(`.${site}`));
+  const { blockedSites = DEFAULT_BLOCKED } = await chrome.storage.local.get({
+    blockedSites: DEFAULT_BLOCKED,
+  });
+  const isDistraction = (host) =>
+    blockedSites.some((site) => host === site || host.endsWith(`.${site}`));
 
   $("#usageTotal").textContent = shortTime(report.total);
   $("#siteCount").textContent = String(report.sites.length);
   $("#distractToday").textContent = shortTime(
-    report.sites.filter((item) => isDistraction(item.host)).reduce((total, item) => total + item.seconds, 0),
+    report.sites
+      .filter((item) => isDistraction(item.host))
+      .reduce((total, item) => total + item.seconds, 0),
   );
   $("#studyToday").textContent = shortTime(await studySecondsToday());
 
@@ -420,7 +554,9 @@ async function paintUsage() {
   }
   const peak = top[0]?.seconds || 1;
   top.forEach((item) => {
-    const limit = report.limits.find((entry) => entry.host === item.host || item.host.endsWith(`.${entry.host}`));
+    const limit = report.limits.find(
+      (entry) => entry.host === item.host || item.host.endsWith(`.${entry.host}`),
+    );
     const row = document.createElement("div");
     row.className = `usage-row${isDistraction(item.host) ? " distracting" : ""}`;
     const name = document.createElement("span");
@@ -428,7 +564,9 @@ async function paintUsage() {
     name.textContent = item.host;
     const time = document.createElement("span");
     time.className = "usage-time";
-    time.textContent = limit ? `${shortTime(item.seconds)} / ${limit.minutes}m` : shortTime(item.seconds);
+    time.textContent = limit
+      ? `${shortTime(item.seconds)} / ${limit.minutes}m`
+      : shortTime(item.seconds);
     const bar = document.createElement("div");
     bar.className = "bar";
     const fill = document.createElement("i");
@@ -448,7 +586,9 @@ async function paintUsage() {
     const bar = document.createElement("i");
     bar.style.height = `${Math.max(3, Math.round((day.seconds / weekPeak) * 46))}px`;
     const label = document.createElement("small");
-    label.textContent = new Date(`${day.date}T00:00:00`).toLocaleDateString(undefined, { weekday: "narrow" });
+    label.textContent = new Date(`${day.date}T00:00:00`).toLocaleDateString(undefined, {
+      weekday: "narrow",
+    });
     column.append(bar, label);
     week.append(column);
   });
@@ -461,11 +601,20 @@ function chosenMinutes() {
 }
 async function startNuclear() {
   // Ask for site access (Firefox) without awaiting, so a refusal never blocks the start.
-  try { chrome.permissions.request({ origins: ["<all_urls>"] }).catch(() => {}); } catch (_) { /* already granted */ }
+  try {
+    chrome.permissions.request({ origins: ["<all_urls>"] }).catch(() => {});
+  } catch (_) {
+    /* already granted */
+  }
   const result = await new Promise((resolve) => {
     try {
-      chrome.runtime.sendMessage({ type: "nuclear.start", minutes: chosenMinutes() }, (r) => { void chrome.runtime.lastError; resolve(r); });
-    } catch { resolve(null); }
+      chrome.runtime.sendMessage({ type: "nuclear.start", minutes: chosenMinutes() }, (r) => {
+        void chrome.runtime.lastError;
+        resolve(r);
+      });
+    } catch {
+      resolve(null);
+    }
   });
   if (!result?.ok) {
     toast(
@@ -501,7 +650,10 @@ async function paintSettings() {
   $("#focusMode").value = state.focusMode;
   $("#focusMode").disabled = !state.guardEnabled;
 
-  const { nuclearUntil: nuclearAt = 0, nuclearSites = [] } = await chrome.storage.local.get({ nuclearUntil: 0, nuclearSites: [] });
+  const { nuclearUntil: nuclearAt = 0, nuclearSites = [] } = await chrome.storage.local.get({
+    nuclearUntil: 0,
+    nuclearSites: [],
+  });
   const nuclearLive = nuclearAt > Date.now();
   const list = $("#siteList");
   list.innerHTML = "";
@@ -512,11 +664,16 @@ async function paintSettings() {
     const remove = document.createElement("button");
     remove.textContent = "×";
     remove.title = nuclearLive ? "Locked while Nuclear Mode runs" : `Remove ${host}`;
-    if (nuclearLive) { remove.textContent = "🔒"; remove.disabled = true; }
+    if (nuclearLive) {
+      remove.textContent = "🔒";
+      remove.disabled = true;
+    }
     remove.onclick = async () => {
       if (nuclearLive) return toast("Locked while Nuclear Mode runs");
       if (!(await confirmLoosen(host))) return;
-      await chrome.storage.local.set({ blockedSites: state.blockedSites.filter((site) => site !== host) });
+      await chrome.storage.local.set({
+        blockedSites: state.blockedSites.filter((site) => site !== host),
+      });
       paintSettings();
     };
     chip.append(remove);
@@ -532,8 +689,14 @@ async function paintSettings() {
   $("#limitsEnabled").disabled = anyLock;
   const strict = await chrome.runtime.sendMessage({ type: "strict.status" }).catch(() => null);
   const notes = [];
-  if (anyLock) notes.push(`🔒 ${Object.keys(locks).join(", ")} locked until reset, limits and reset time can't change.`);
-  if (strict?.incognito === false) notes.push(`⚠️ Incognito is an escape hatch: ${typeof browser !== "undefined" ? "open about:addons → StudyPilot → turn on “Run in Private Windows”" : "open chrome://extensions → StudyPilot → Details → turn on “Allow in Incognito”"}.`);
+  if (anyLock)
+    notes.push(
+      `🔒 ${Object.keys(locks).join(", ")} locked until reset, limits and reset time can't change.`,
+    );
+  if (strict?.incognito === false)
+    notes.push(
+      `⚠️ Incognito is an escape hatch: ${typeof browser !== "undefined" ? "open about:addons → StudyPilot → turn on “Run in Private Windows”" : "open chrome://extensions → StudyPilot → Details → turn on “Allow in Incognito”"}.`,
+    );
   $("#strictPanel").textContent = notes.join(" ");
   const limits = $("#limitList");
   limits.innerHTML = "";
@@ -592,14 +755,20 @@ async function persistSettings({ quiet = false } = {}) {
   paintNuclear();
 
   const state = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED, dailyLimits: {} });
-  const siteFocus = await chrome.storage.local.get(Object.fromEntries(SITE_FOCUS_KEYS.map((key) => [key, false])));
+  const siteFocus = await chrome.storage.local.get(
+    Object.fromEntries(SITE_FOCUS_KEYS.map((key) => [key, false])),
+  );
   const prefs = {
     ...(profile?.planner_prefs || {}),
     blockedSites: state.blockedSites,
     distractionMode: focusMode,
     autoPauseDistractions: focusMode !== "off" && next.guardEnabled,
     dailySiteLimits: state.dailyLimits,
-    extensionSettings: { ...(profile?.planner_prefs?.extensionSettings || {}), ...siteFocus, ...next },
+    extensionSettings: {
+      ...(profile?.planner_prefs?.extensionSettings || {}),
+      ...siteFocus,
+      ...next,
+    },
     limitResetTime: (await chrome.storage.local.get({ resetTime: "23:59" })).resetTime,
   };
   const saved = await patchProfile({ planner_prefs: prefs }).catch(() => null);
@@ -706,7 +875,8 @@ $("#togglePassword").onclick = () => {
 };
 $("#googleSignIn").onclick = () => openConnectTab("google");
 $("#browserSignIn").onclick = () => openConnectTab("");
-$("#forgotPassword").onclick = () => chrome.tabs.create({ url: `${APP_ORIGIN}/?reset=1#get-started` });
+$("#forgotPassword").onclick = () =>
+  chrome.tabs.create({ url: `${APP_ORIGIN}/?reset=1#get-started` });
 $("#openHome").onclick = () => chrome.tabs.create({ url: `${APP_ORIGIN}/#get-started` });
 $("#settingsButton").onclick = () => {
   if (!session) {
@@ -722,50 +892,80 @@ async function applySessionLock() {
     chrome.runtime.sendMessage({ type: "nuclear.status" }).catch(() => null),
     chrome.runtime.sendMessage({ type: "pomodoro.status" }).catch(() => null),
   ]);
-  const until = Math.max(nuke?.active ? Number(nuke.until || nuke.endsAt || 0) : 0, pomo?.phase === "work" ? Number(pomo.endsAt || 0) : 0);
+  const until = Math.max(
+    nuke?.active ? Number(nuke.until || nuke.endsAt || 0) : 0,
+    pomo?.phase === "work" ? Number(pomo.endsAt || 0) : 0,
+  );
   const view = $("#settingsView");
   view.querySelector(".session-lock")?.remove();
   const locked = until > Date.now() || nuke?.active;
-  view.querySelectorAll("input, select, button:not(.back)").forEach((el) => { el.disabled = Boolean(locked) || el.disabled; });
+  view.querySelectorAll("input, select, button:not(.back)").forEach((el) => {
+    el.disabled = Boolean(locked) || el.disabled;
+  });
   if (!locked) return;
   const box = document.createElement("div");
   box.className = "session-lock";
-  const t = document.createElement("strong"); t.textContent = "🔒 Locked while you focus";
+  const t = document.createElement("strong");
+  t.textContent = "🔒 Locked while you focus";
   const s = document.createElement("small");
   const paint = () => {
     const left = Math.max(0, until - Date.now());
-    s.textContent = left ? `Settings unlock in ${Math.floor(left / 60000)}m ${Math.floor((left % 60000) / 1000)}s` : "Session ending…";
+    s.textContent = left
+      ? `Settings unlock in ${Math.floor(left / 60000)}m ${Math.floor((left % 60000) / 1000)}s`
+      : "Session ending…";
   };
   paint();
-  const iv = setInterval(() => { if (!document.body.contains(box)) return clearInterval(iv); paint(); if (until && Date.now() > until) { clearInterval(iv); location.reload(); } }, 1000);
+  const iv = setInterval(() => {
+    if (!document.body.contains(box)) return clearInterval(iv);
+    paint();
+    if (until && Date.now() > until) {
+      clearInterval(iv);
+      location.reload();
+    }
+  }, 1000);
   box.append(t, s);
   view.querySelector(".view-title").after(box);
 }
 $(".back").onclick = () => show("#appView");
-const PROTECTIVE = { guardEnabled: "the distraction guard", limitsEnabled: "daily limits", instagramFocus: "the Instagram cleanser", youtubeFocus: "YouTube study mode" };
+const PROTECTIVE = {
+  guardEnabled: "the distraction guard",
+  limitsEnabled: "daily limits",
+  instagramFocus: "the Instagram cleanser",
+  youtubeFocus: "YouTube study mode",
+};
 ["guardEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus"].forEach((id) => {
-  $(`#${id}`)?.addEventListener("change", async (event) => {
+  $(`#${id}`)?.addEventListener(
+    "change",
+    async (event) => {
+      const el = $(`#${id}`);
+      if (el.checked || el.dataset.unlocked === "1") {
+        el.dataset.unlocked = "";
+        return;
+      }
+      event.stopImmediatePropagation();
+      el.checked = true;
+      if (await confirmLoosen(PROTECTIVE[id])) {
+        el.dataset.unlocked = "1";
+        el.checked = false;
+        el.dispatchEvent(new Event("change"));
+      }
+    },
+    { capture: true },
+  );
+});
+["guardEnabled", "notificationsEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus"].forEach(
+  (id) => {
     const el = $(`#${id}`);
-    if (el.checked || el.dataset.unlocked === "1") { el.dataset.unlocked = ""; return; }
-    event.stopImmediatePropagation();
-    el.checked = true;
-    if (await confirmLoosen(PROTECTIVE[id])) {
-      el.dataset.unlocked = "1";
-      el.checked = false;
-      el.dispatchEvent(new Event("change"));
-    }
-  }, { capture: true });
-});
-["guardEnabled", "notificationsEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus"].forEach((id) => {
-  const el = $(`#${id}`); if (!el) return;
-  el.onchange = () => {
-    if (id === "guardEnabled") $("#focusMode").disabled = !$("#guardEnabled").checked;
-    if (id === "limitsEnabled" && $("#limitsEnabled").checked) {
-      chrome.permissions.request({ origins: ["<all_urls>"] }).catch(() => false);
-    }
-    onToggleChanged(id).catch((error) => toast(error.message));
-  };
-});
+    if (!el) return;
+    el.onchange = () => {
+      if (id === "guardEnabled") $("#focusMode").disabled = !$("#guardEnabled").checked;
+      if (id === "limitsEnabled" && $("#limitsEnabled").checked) {
+        chrome.permissions.request({ origins: ["<all_urls>"] }).catch(() => false);
+      }
+      onToggleChanged(id).catch((error) => toast(error.message));
+    };
+  },
+);
 if ($("#focusMode")) $("#focusMode").onchange = () => void persistSettings({ quiet: true });
 $("#timerStart").onclick = () => startTimer();
 $("#timerPause").onclick = () => pauseTimer();
@@ -773,7 +973,11 @@ $("#timerSave").onclick = () => saveTimer();
 $("#timerReset").onclick = () => resetTimer();
 document.querySelectorAll(".pomo[data-work]").forEach((button) => {
   button.onclick = async () => {
-    const result = await chrome.runtime.sendMessage({ type: "pomodoro.start", work: Number(button.dataset.work), brk: Number(button.dataset.brk) });
+    const result = await chrome.runtime.sendMessage({
+      type: "pomodoro.start",
+      work: Number(button.dataset.work),
+      brk: Number(button.dataset.brk),
+    });
     if (!result?.ok) return toast("Could not start focus cycle");
     toast(`${result.work}/${result.brk} focus cycle started`);
     void paintPomodoro();
@@ -797,7 +1001,8 @@ document.querySelectorAll(".duration").forEach((button) => {
 $("#customMinutes").oninput = () =>
   document.querySelectorAll(".duration").forEach((node) => node.classList.remove("active"));
 $("#nuclearStart").onclick = () => {
-  $("#warningText").textContent = `Your distracting sites will be locked for ${chosenMinutes()} minutes. You cannot end this session from StudyPilot.`;
+  $("#warningText").textContent =
+    `Your distracting sites will be locked for ${chosenMinutes()} minutes. You cannot end this session from StudyPilot.`;
   $("#warningDialog").showModal();
 };
 $("#warningCancel").onclick = () => $("#warningDialog").close();
@@ -817,7 +1022,11 @@ $("#limitAdd").onclick = async () => {
   if (!host || !minutes) return;
   const result = await chrome.runtime.sendMessage({ type: "limits.set", host, minutes });
   if (!result?.ok) {
-    toast(result?.reason === "locked" ? "That site is locked until the daily reset" : "Could not set limit");
+    toast(
+      result?.reason === "locked"
+        ? "That site is locked until the daily reset"
+        : "Could not set limit",
+    );
     return;
   }
   await persistSettings({ quiet: true });
@@ -826,8 +1035,12 @@ $("#limitAdd").onclick = async () => {
   paintSettings();
 };
 $("#resetSave").onclick = async () => {
-  const result = await chrome.runtime.sendMessage({ type: "reset.set", value: $("#resetTime").value });
-  if (!result?.ok) return toast(result?.reason === "locked" ? "Locked until the daily reset" : "Invalid time");
+  const result = await chrome.runtime.sendMessage({
+    type: "reset.set",
+    value: $("#resetTime").value,
+  });
+  if (!result?.ok)
+    return toast(result?.reason === "locked" ? "Locked until the daily reset" : "Invalid time");
   await persistSettings({ quiet: true });
   toast("Daily reset updated");
 };

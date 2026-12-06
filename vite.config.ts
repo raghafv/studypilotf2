@@ -56,9 +56,10 @@ function extensionPreview(): Plugin {
           return;
         }
 
-        const filePath = relativePath === "preview-api.js"
-          ? previewShimPath
-          : resolve(extensionRoot, relativePath);
+        const filePath =
+          relativePath === "preview-api.js"
+            ? previewShimPath
+            : resolve(extensionRoot, relativePath);
         if (filePath !== previewShimPath && !filePath.startsWith(`${extensionRoot}${sep}`)) {
           res.statusCode = 404;
           res.end("Not found");
@@ -69,10 +70,12 @@ function extensionPreview(): Plugin {
           const buffer = await readFile(filePath);
           const isHtml = relativePath === "newtab.html";
           const content = isHtml
-            ? buffer.toString("utf8").replace(
-                '<script src="config.js"></script>',
-                '<script src="preview-api.js"></script><script src="config.js"></script>',
-              )
+            ? buffer
+                .toString("utf8")
+                .replace(
+                  '<script src="config.js"></script>',
+                  '<script src="preview-api.js"></script><script src="config.js"></script>',
+                )
             : buffer;
           res.statusCode = 200;
           res.setHeader("Content-Type", mimeTypes[extname(filePath)] ?? "application/octet-stream");

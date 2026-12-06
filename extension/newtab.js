@@ -13,7 +13,8 @@ function tick() {
     ? now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })
     : time;
   const hour = now.getHours();
-  $("#greetingTimeOfDay").textContent = `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}${includeName ? "," : ""}`;
+  $("#greetingTimeOfDay").textContent =
+    `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}${includeName ? "," : ""}`;
   $("#greetingName").classList.toggle("hidden", !includeName);
 }
 tick();
@@ -22,10 +23,20 @@ setInterval(tick, 10_000);
 async function api(path, retry = true, init = {}) {
   const { authSession: s } = await chrome.storage.local.get("authSession");
   if (!s?.access_token) return null;
-  const r = await fetch(`${CFG.url}${path}`, { ...init, headers: { apikey: CFG.publishableKey, Authorization: `Bearer ${s.access_token}`, "Content-Type": "application/json", ...(init.headers || {}) } });
+  const r = await fetch(`${CFG.url}${path}`, {
+    ...init,
+    headers: {
+      apikey: CFG.publishableKey,
+      Authorization: `Bearer ${s.access_token}`,
+      "Content-Type": "application/json",
+      ...(init.headers || {}),
+    },
+  });
   if (r.status === 401 && retry && s.refresh_token) {
     const f = await fetch(`${CFG.url}/auth/v1/token?grant_type=refresh_token`, {
-      method: "POST", headers: { apikey: CFG.publishableKey, "Content-Type": "application/json" }, body: JSON.stringify({ refresh_token: s.refresh_token }),
+      method: "POST",
+      headers: { apikey: CFG.publishableKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: s.refresh_token }),
     });
     if (!f.ok) return null;
     await chrome.storage.local.set({ authSession: await f.json() });
@@ -36,8 +47,21 @@ async function api(path, retry = true, init = {}) {
   return txt ? JSON.parse(txt) : true;
 }
 
-const fmt = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return h ? `${h}h ${m}m` : `${m}m`; };
-const mmss = (ms) => { const t = Math.max(0, Math.round(ms / 1000)); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60; return (h ? `${h}:${String(m).padStart(2, "0")}` : String(m).padStart(2, "0")) + `:${String(s).padStart(2, "0")}`; };
+const fmt = (sec) => {
+  const h = Math.floor(sec / 3600),
+    m = Math.floor((sec % 3600) / 60);
+  return h ? `${h}h ${m}m` : `${m}m`;
+};
+const mmss = (ms) => {
+  const t = Math.max(0, Math.round(ms / 1000));
+  const h = Math.floor(t / 3600),
+    m = Math.floor((t % 3600) / 60),
+    s = t % 60;
+  return (
+    (h ? `${h}:${String(m).padStart(2, "0")}` : String(m).padStart(2, "0")) +
+    `:${String(s).padStart(2, "0")}`
+  );
+};
 
 function paint(d) {
   if (!d) return;
@@ -53,69 +77,133 @@ function paint(d) {
   paintTasks(d.tasks || []);
 }
 
-async function uidOf() { const { authSession: s } = await chrome.storage.local.get("authSession"); return s?.user?.id || null; }
+async function uidOf() {
+  const { authSession: s } = await chrome.storage.local.get("authSession");
+  return s?.user?.id || null;
+}
 
 let taskList = [];
 function paintTasks(tasks) {
   taskList = tasks;
   const list = $("#tasks");
   const rows = tasks.map((t, i) => {
-    const li = document.createElement("li"); li.className = "task";
-    const box = document.createElement("button"); box.className = "check"; box.type = "button"; box.title = "Mark done"; box.textContent = "";
+    const li = document.createElement("li");
+    li.className = "task";
+    const box = document.createElement("button");
+    box.className = "check";
+    box.type = "button";
+    box.title = "Mark done";
+    box.textContent = "";
     box.addEventListener("click", () => taskAction(i, "done"));
-    const title = document.createElement("span"); title.className = "editable"; title.textContent = t.title; title.title = "Click to edit";
+    const title = document.createElement("span");
+    title.className = "editable";
+    title.textContent = t.title;
+    title.title = "Click to edit";
     title.addEventListener("click", () => editTask(i, title));
-    const meta = document.createElement("small"); meta.textContent = t.meta || "";
-    const del = document.createElement("button"); del.className = "del"; del.type = "button"; del.title = "Delete"; del.textContent = "×";
+    const meta = document.createElement("small");
+    meta.textContent = t.meta || "";
+    const del = document.createElement("button");
+    del.className = "del";
+    del.type = "button";
+    del.title = "Delete";
+    del.textContent = "×";
     del.addEventListener("click", () => taskAction(i, "delete"));
-    li.append(box, title, meta, del); return li;
+    li.append(box, title, meta, del);
+    return li;
   });
-  const add = document.createElement("li"); add.className = "task add";
+  const add = document.createElement("li");
+  add.className = "task add";
   const form = document.createElement("form");
-  const input = document.createElement("input"); input.className = "inline-edit"; input.placeholder = "+ Add a task"; input.maxLength = 120;
+  const input = document.createElement("input");
+  input.className = "inline-edit";
+  input.placeholder = "+ Add a task";
+  input.maxLength = 120;
   form.append(input);
-  form.addEventListener("submit", async (e) => { e.preventDefault(); const v = input.value.trim(); if (v) await addTask(v); });
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const v = input.value.trim();
+    if (v) await addTask(v);
+  });
   add.append(form);
   list.replaceChildren(...rows, add);
 }
 
 async function saveTasksCache() {
   const { newtabCache } = await chrome.storage.local.get("newtabCache");
-  if (newtabCache) await chrome.storage.local.set({ newtabCache: { ...newtabCache, tasks: taskList } });
+  if (newtabCache)
+    await chrome.storage.local.set({ newtabCache: { ...newtabCache, tasks: taskList } });
 }
 async function addTask(title) {
-  const uid = await uidOf(); if (!uid) { $("#note").textContent = "Sign in to the extension to add tasks."; return; }
-  const rows = await api(`/rest/v1/assignments`, true, { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ user_id: uid, title, subject: "General", done: false }) });
-  if (!rows) { $("#note").textContent = "Couldn't add that task."; return; }
+  const uid = await uidOf();
+  if (!uid) {
+    $("#note").textContent = "Sign in to the extension to add tasks.";
+    return;
+  }
+  const rows = await api(`/rest/v1/assignments`, true, {
+    method: "POST",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify({ user_id: uid, title, subject: "General", done: false }),
+  });
+  if (!rows) {
+    $("#note").textContent = "Couldn't add that task.";
+    return;
+  }
   const r = Array.isArray(rows) ? rows[0] : rows;
   taskList = [...taskList, { id: r.id, title: r.title, meta: r.subject }];
-  paintTasks(taskList); await saveTasksCache();
+  paintTasks(taskList);
+  await saveTasksCache();
 }
 async function taskAction(i, kind) {
-  const t = taskList[i]; if (!t?.id) return;
+  const t = taskList[i];
+  if (!t?.id) return;
   const q = `/rest/v1/assignments?id=eq.${encodeURIComponent(t.id)}`;
-  const ok = kind === "delete"
-    ? await api(q, true, { method: "DELETE" })
-    : await api(q, true, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ done: true }) });
-  if (!ok) { $("#note").textContent = "Couldn't update that task."; return; }
+  const ok =
+    kind === "delete"
+      ? await api(q, true, { method: "DELETE" })
+      : await api(q, true, {
+          method: "PATCH",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({ done: true }),
+        });
+  if (!ok) {
+    $("#note").textContent = "Couldn't update that task.";
+    return;
+  }
   taskList = taskList.filter((_, j) => j !== i);
-  paintTasks(taskList); await saveTasksCache();
+  paintTasks(taskList);
+  await saveTasksCache();
 }
 function editTask(i, span) {
-  const t = taskList[i]; if (!t) return;
-  const input = document.createElement("input"); input.className = "inline-edit"; input.value = t.title; input.maxLength = 120;
-  span.replaceWith(input); input.focus();
+  const t = taskList[i];
+  if (!t) return;
+  const input = document.createElement("input");
+  input.className = "inline-edit";
+  input.value = t.title;
+  input.maxLength = 120;
+  span.replaceWith(input);
+  input.focus();
   let done = false;
   const commit = async (save) => {
-    if (done) return; done = true;
+    if (done) return;
+    done = true;
     const v = input.value.trim();
     if (save && v && v !== t.title && t.id) {
-      const ok = await api(`/rest/v1/assignments?id=eq.${encodeURIComponent(t.id)}`, true, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ title: v }) });
-      if (ok) { t.title = v; await saveTasksCache(); }
+      const ok = await api(`/rest/v1/assignments?id=eq.${encodeURIComponent(t.id)}`, true, {
+        method: "PATCH",
+        headers: { Prefer: "return=minimal" },
+        body: JSON.stringify({ title: v }),
+      });
+      if (ok) {
+        t.title = v;
+        await saveTasksCache();
+      }
     }
     paintTasks(taskList);
   };
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") commit(true); if (e.key === "Escape") commit(false); });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") commit(true);
+    if (e.key === "Escape") commit(false);
+  });
   input.addEventListener("blur", () => commit(true));
 }
 
@@ -123,7 +211,10 @@ async function load() {
   const { newtabCache } = await chrome.storage.local.get("newtabCache");
   paint(newtabCache);
   const { authSession: s } = await chrome.storage.local.get("authSession");
-  if (!s?.user?.id) { $("#note").textContent = "Sign in to the StudyPilot extension to see your plan here."; return; }
+  if (!s?.user?.id) {
+    $("#note").textContent = "Sign in to the StudyPilot extension to see your plan here.";
+    return;
+  }
   const uid = encodeURIComponent(s.user.id);
   const day = new Date().toLocaleDateString("en-CA");
   try {
@@ -131,24 +222,54 @@ async function load() {
     const [profiles, sessions, tasks, exams, habits, logs] = await Promise.all([
       api(`/rest/v1/profiles?id=eq.${uid}&select=name,tracked_exams,planner_prefs`),
       api(`/rest/v1/study_sessions?user_id=eq.${uid}&day=eq.${day}&select=seconds`),
-      api(`/rest/v1/assignments?user_id=eq.${uid}&done=eq.false&select=id,title,subject,due_date&order=due_date.asc.nullslast&limit=5`),
-      fetch(`${CFG.appOrigin}/api/public/exams`).then((r) => (r.ok ? r.json() : [])).catch(() => []),
-      api(`/rest/v1/habits?user_id=eq.${uid}&archived=eq.false&select=id,name,icon,target,mode&order=sort_order.asc&limit=8`),
+      api(
+        `/rest/v1/assignments?user_id=eq.${uid}&done=eq.false&select=id,title,subject,due_date&order=due_date.asc.nullslast&limit=5`,
+      ),
+      fetch(`${CFG.appOrigin}/api/public/exams`)
+        .then((r) => (r.ok ? r.json() : []))
+        .catch(() => []),
+      api(
+        `/rest/v1/habits?user_id=eq.${uid}&archived=eq.false&select=id,name,icon,target,mode&order=sort_order.asc&limit=8`,
+      ),
       api(`/rest/v1/habit_logs?user_id=eq.${uid}&day=gte.${since}&select=habit_id,day,done`),
     ]);
     const p = profiles?.[0] || {};
     const ids = Array.isArray(p.tracked_exams) ? p.tracked_exams : [];
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-    const next = exams.filter((e) => ids.includes(e.id) && /^\d{4}-\d{2}-\d{2}$/.test(e.date))
-      .map((e) => ({ ...e, at: new Date(`${e.date}T00:00:00`) })).filter((e) => e.at >= today).sort((a, b) => a.at - b.at)[0];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const next = exams
+      .filter((e) => ids.includes(e.id) && /^\d{4}-\d{2}-\d{2}$/.test(e.date))
+      .map((e) => ({ ...e, at: new Date(`${e.date}T00:00:00`) }))
+      .filter((e) => e.at >= today)
+      .sort((a, b) => a.at - b.at)[0];
     const goalHours = Number(p.planner_prefs?.dailyGoalHours || p.planner_prefs?.hoursPerDay) || 4;
     const data = {
       name: p.name || "",
-      exam: next ? { name: next.name, days: Math.ceil((next.at - today) / 86_400_000), tentative: next.tentative, dateLabel: next.at.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) } : null,
+      exam: next
+        ? {
+            name: next.name,
+            days: Math.ceil((next.at - today) / 86_400_000),
+            tentative: next.tentative,
+            dateLabel: next.at.toLocaleDateString(undefined, {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            }),
+          }
+        : null,
       studied: (sessions || []).reduce((t, r) => t + Number(r.seconds || 0), 0),
       goal: goalHours * 3600,
       habits: (habits || []).map((h) => ({ ...h, ...habitStats(h.id, logs || [], day) })),
-      tasks: (tasks || []).map((t) => ({ id: t.id, title: t.title, meta: t.due_date ? new Date(`${t.due_date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : t.subject })),
+      tasks: (tasks || []).map((t) => ({
+        id: t.id,
+        title: t.title,
+        meta: t.due_date
+          ? new Date(`${t.due_date}T00:00:00`).toLocaleDateString(undefined, {
+              day: "numeric",
+              month: "short",
+            })
+          : t.subject,
+      })),
     };
     data.syncedAt = new Date().toISOString();
     paint(data);
@@ -165,26 +286,44 @@ let actx = null;
 function tone(freq, dur = 0.05, type = "sine", vol = 0.06) {
   if (!soundOn) return;
   actx ||= new AudioContext();
-  const o = actx.createOscillator(), g = actx.createGain();
-  o.type = type; o.frequency.value = freq;
+  const o = actx.createOscillator(),
+    g = actx.createGain();
+  o.type = type;
+  o.frequency.value = freq;
   g.gain.setValueAtTime(vol, actx.currentTime);
   g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
-  o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+  o.connect(g).connect(actx.destination);
+  o.start();
+  o.stop(actx.currentTime + dur);
 }
-const click = () => { tone(1800, 0.025, "square", 0.025); tone(900, 0.04, "sine", 0.04); };
-const chime = () => [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 0.5, "sine", 0.05), i * 120));
-chrome.storage.local.get({ newtabSound: true }).then(({ newtabSound }) => { soundOn = newtabSound; });
-document.addEventListener("pointerdown", (e) => { if (e.target.closest("button, a, .chip")) click(); });
+const click = () => {
+  tone(1800, 0.025, "square", 0.025);
+  tone(900, 0.04, "sine", 0.04);
+};
+const chime = () =>
+  [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 0.5, "sine", 0.05), i * 120));
+chrome.storage.local.get({ newtabSound: true }).then(({ newtabSound }) => {
+  soundOn = newtabSound;
+});
+document.addEventListener("pointerdown", (e) => {
+  if (e.target.closest("button, a, .chip")) click();
+});
 
 /* ------------------------------------------------ app links */
-document.querySelectorAll("[data-path]").forEach((a) => { a.href = `${CFG.appOrigin}${a.dataset.path}`; });
+document.querySelectorAll("[data-path]").forEach((a) => {
+  a.href = `${CFG.appOrigin}${a.dataset.path}`;
+});
 
 /* ------------------------------------------------ habits */
 function habitStats(id, logs, day) {
   const done = new Set(logs.filter((l) => l.habit_id === id && l.done).map((l) => l.day));
-  let streak = 0; const d = new Date();
+  let streak = 0;
+  const d = new Date();
   if (!done.has(day)) d.setDate(d.getDate() - 1);
-  while (done.has(d.toLocaleDateString("en-CA"))) { streak++; d.setDate(d.getDate() - 1); }
+  while (done.has(d.toLocaleDateString("en-CA"))) {
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
   return { doneToday: done.has(day), streak };
 }
 let habitList = [];
@@ -193,31 +332,55 @@ function paintHabits(list) {
   const ul = $("#habits");
   if (!list.length) return;
   $("#habitCount").textContent = `${list.filter((h) => h.doneToday).length}/${list.length}`;
-  ul.replaceChildren(...list.map((h) => {
-    const li = document.createElement("li");
-    const b = document.createElement("button"); b.type = "button"; b.className = `habit${h.doneToday ? " done" : ""}`;
-    const check = document.createElement("span"); check.className = "check"; check.textContent = h.doneToday ? "✓" : "";
-    const name = document.createElement("span"); name.className = "hname"; name.textContent = `${h.icon || ""} ${h.name}`.trim();
-    const st = document.createElement("small"); st.textContent = h.streak ? `🔥 ${h.streak}` : "";
-    b.append(check, name, st);
-    b.addEventListener("click", () => toggleHabit(h));
-    li.append(b); return li;
-  }));
+  ul.replaceChildren(
+    ...list.map((h) => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `habit${h.doneToday ? " done" : ""}`;
+      const check = document.createElement("span");
+      check.className = "check";
+      check.textContent = h.doneToday ? "✓" : "";
+      const name = document.createElement("span");
+      name.className = "hname";
+      name.textContent = `${h.icon || ""} ${h.name}`.trim();
+      const st = document.createElement("small");
+      st.textContent = h.streak ? `🔥 ${h.streak}` : "";
+      b.append(check, name, st);
+      b.addEventListener("click", () => toggleHabit(h));
+      li.append(b);
+      return li;
+    }),
+  );
 }
 async function toggleHabit(h) {
   const day = new Date().toLocaleDateString("en-CA");
   const { authSession: s } = await chrome.storage.local.get("authSession");
   if (!s?.user?.id) return;
   const next = !h.doneToday;
-  h.doneToday = next; h.streak = Math.max(0, h.streak + (next ? 1 : -1));
-  paintHabits(habitList); if (next) chime();
+  h.doneToday = next;
+  h.streak = Math.max(0, h.streak + (next ? 1 : -1));
+  paintHabits(habitList);
+  if (next) chime();
   const ok = await api(`/rest/v1/habit_logs?on_conflict=habit_id,day`, true, {
-    method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify({ habit_id: h.id, user_id: s.user.id, day, done: next, value: next ? Number(h.target) || 1 : 0 }),
+    method: "POST",
+    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify({
+      habit_id: h.id,
+      user_id: s.user.id,
+      day,
+      done: next,
+      value: next ? Number(h.target) || 1 : 0,
+    }),
   });
-  if (!ok) { $("#note").textContent = "Couldn't save that habit, check your connection."; void load(); return; }
+  if (!ok) {
+    $("#note").textContent = "Couldn't save that habit, check your connection.";
+    void load();
+    return;
+  }
   const { newtabCache } = await chrome.storage.local.get("newtabCache");
-  if (newtabCache) await chrome.storage.local.set({ newtabCache: { ...newtabCache, habits: habitList } });
+  if (newtabCache)
+    await chrome.storage.local.set({ newtabCache: { ...newtabCache, habits: habitList } });
 }
 
 /* ------------------------------------------------ drawer & scratchpad */
@@ -241,15 +404,52 @@ scrim?.addEventListener("click", () => {
 
 /* Wallpaper rotation */
 const wallpapers = [
-  { file: "1.jpg", location: "Cuiping, Yangshuo, China", title: "Cuiping Village, Yangshuo, Guangxi, China", author: "Chensiyuan", wikiUrl: "https://commons.wikimedia.org/wiki/File:1_pano_cuiping_yangshuo_2016.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/" },
-  { file: "2.jpg", location: "Cogden Bridge, England, UK", title: "Cogden Bridge, Grinton, North Yorkshire, England, UK", author: "Kreuzschnabel", wikiUrl: "https://commons.wikimedia.org/wiki/File:2013_Cogden_Bridge.jpg", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/" },
-  { file: "3.jpg", location: "Washfold, England, UK", title: "Washfold, North Yorkshire, England, UK", author: "Kreuzschnabel", wikiUrl: "https://commons.wikimedia.org/wiki/File:2013_Rainbow_over_Washfold.jpg", license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/" },
-  { file: "4.jpg", location: "Phraya Nakhon Cave, Thailand", title: "Phraya Nakhon Cave, Thailand", author: "BerryJ", wikiUrl: "https://commons.wikimedia.org/wiki/File:01-%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%97%E0%B8%B5%E0%B9%88%E0%B8%99%E0%B8%B1%E0%B9%88%E0%B8%87%E0%B8%84%E0%B8%B9%E0%B8%AB%E0%B8%B2%E0%B8%84%E0%B8%A4%E0%B8%AB%E0%B8%B2%E0%B8%AA%E0%B8%99%E0%B9%8C.jpg", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/" },
+  {
+    file: "1.jpg",
+    location: "Cuiping, Yangshuo, China",
+    title: "Cuiping Village, Yangshuo, Guangxi, China",
+    author: "Chensiyuan",
+    wikiUrl: "https://commons.wikimedia.org/wiki/File:1_pano_cuiping_yangshuo_2016.jpg",
+    license: "CC BY-SA 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+  },
+  {
+    file: "2.jpg",
+    location: "Cogden Bridge, England, UK",
+    title: "Cogden Bridge, Grinton, North Yorkshire, England, UK",
+    author: "Kreuzschnabel",
+    wikiUrl: "https://commons.wikimedia.org/wiki/File:2013_Cogden_Bridge.jpg",
+    license: "CC BY-SA 3.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+  },
+  {
+    file: "3.jpg",
+    location: "Washfold, England, UK",
+    title: "Washfold, North Yorkshire, England, UK",
+    author: "Kreuzschnabel",
+    wikiUrl: "https://commons.wikimedia.org/wiki/File:2013_Rainbow_over_Washfold.jpg",
+    license: "CC BY-SA 3.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+  },
+  {
+    file: "4.jpg",
+    location: "Phraya Nakhon Cave, Thailand",
+    title: "Phraya Nakhon Cave, Thailand",
+    author: "BerryJ",
+    wikiUrl:
+      "https://commons.wikimedia.org/wiki/File:01-%E0%B8%9E%E0%B8%A3%E0%B8%B0%E0%B8%97%E0%B8%B5%E0%B9%88%E0%B8%99%E0%B8%B1%E0%B9%88%E0%B8%87%E0%B8%84%E0%B8%B9%E0%B8%AB%E0%B8%B2%E0%B8%84%E0%B8%A4%E0%B8%AB%E0%B8%B2%E0%B8%AA%E0%B8%99%E0%B9%8C.jpg",
+    license: "CC BY-SA 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+  },
 ];
 const wallpaperLayers = [$("#bgA"), $("#bgB")];
 const FAVORITE_PHOTO_KEY = "studypilot_favorite_photo";
 let favoritePhoto = null;
-let currentWp = 0, activeWpLayer = 0, wpTimer = 0, wpRequest = 0, wpAuto = true;
+let currentWp = 0,
+  activeWpLayer = 0,
+  wpTimer = 0,
+  wpRequest = 0,
+  wpAuto = true;
 const WALLPAPER_INTERVAL_MS = 25_000;
 
 function paintPhotoCredit() {
@@ -300,9 +500,20 @@ function setWallpaper(idx, instant = false) {
 
 document.addEventListener("keydown", (e) => {
   const target = e.target;
-  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target?.isContentEditable) return;
-  if (e.key === "ArrowLeft") { e.preventDefault(); setWallpaper(currentWp - 1); }
-  if (e.key === "ArrowRight") { e.preventDefault(); setWallpaper(currentWp + 1); }
+  if (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target?.isContentEditable
+  )
+    return;
+  if (e.key === "ArrowLeft") {
+    e.preventDefault();
+    setWallpaper(currentWp - 1);
+  }
+  if (e.key === "ArrowRight") {
+    e.preventDefault();
+    setWallpaper(currentWp + 1);
+  }
 });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") scheduleWallpaper();
@@ -320,7 +531,9 @@ function setPhotoMenu(open) {
   $("#photoMenu").setAttribute("aria-hidden", String(!open));
   $("#photoCredit").setAttribute("aria-expanded", String(open));
 }
-$("#photoCredit").addEventListener("click", () => setPhotoMenu(!$("#photoMenu").classList.contains("open")));
+$("#photoCredit").addEventListener("click", () =>
+  setPhotoMenu(!$("#photoMenu").classList.contains("open")),
+);
 $("#favoritePhoto").addEventListener("click", async () => {
   favoritePhoto = favoritePhoto === wallpapers[currentWp].file ? null : wallpapers[currentWp].file;
   if (favoritePhoto) await chrome.storage.local.set({ [FAVORITE_PHOTO_KEY]: favoritePhoto });
@@ -351,7 +564,11 @@ const SEARCH_ENGINES = {
   google: { name: "Google", icon: "G", url: "https://www.google.com/search?q=" },
   brave: { name: "Brave", icon: "B", url: "https://search.brave.com/search?q=" },
   browser: { name: "Browser default", icon: "⌕", url: "https://www.google.com/search?q=" },
-  firefox: { name: "Firefox", icon: "F", url: "https://www.google.com/search?client=firefox-b-1-d&q=" },
+  firefox: {
+    name: "Firefox",
+    icon: "F",
+    url: "https://www.google.com/search?client=firefox-b-1-d&q=",
+  },
   duckduckgo: { name: "DuckDuckGo", icon: "D", url: "https://duckduckgo.com/?q=" },
   bing: { name: "Bing", icon: "b", url: "https://www.bing.com/search?q=" },
   ecosia: { name: "Ecosia", icon: "e", url: "https://www.ecosia.org/search?q=" },
@@ -383,7 +600,8 @@ async function saveDisplayName(value) {
   setDisplayName(value);
   await chrome.storage.local.set({ [NAME_KEY]: displayName });
   const { newtabCache } = await chrome.storage.local.get("newtabCache");
-  if (newtabCache) await chrome.storage.local.set({ newtabCache: { ...newtabCache, name: displayName } });
+  if (newtabCache)
+    await chrome.storage.local.set({ newtabCache: { ...newtabCache, name: displayName } });
   const uid = await uidOf();
   if (uid) {
     const updated = await api(`/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}`, true, {
@@ -391,7 +609,9 @@ async function saveDisplayName(value) {
       headers: { Prefer: "return=minimal" },
       body: JSON.stringify({ name: displayName }),
     });
-    if (!updated) $("#note").textContent = "Your name is saved on this device but couldn't sync to your account.";
+    if (!updated)
+      $("#note").textContent =
+        "Your name is saved on this device but couldn't sync to your account.";
   }
 }
 
@@ -410,9 +630,10 @@ function editDisplayName() {
   const resizeInput = () => {
     if (!measureContext) return;
     measureContext.font = measureFont;
-    const width = measureContext.measureText(input.value || " ").width
-      + Math.max(0, input.value.length - 1) * letterSpacing
-      + 8;
+    const width =
+      measureContext.measureText(input.value || " ").width +
+      Math.max(0, input.value.length - 1) * letterSpacing +
+      8;
     input.style.width = `${Math.ceil(Math.max(36, Math.min(width, window.innerWidth * 0.45)))}px`;
   };
   resizeInput();
@@ -427,18 +648,32 @@ function editDisplayName() {
     input.replaceWith(button);
   };
   input.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") { event.preventDefault(); void finish(true); }
-    if (event.key === "Escape") { event.preventDefault(); void finish(false); }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      void finish(true);
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      void finish(false);
+    }
   });
   input.addEventListener("blur", () => void finish(true));
 }
 
 $("#greetingName").addEventListener("click", editDisplayName);
 $("#greetingMenuButton").addEventListener("click", () =>
-  openInlinePopover("greetingPopover", "greetingMenuButton", !$("#greetingPopover").classList.contains("open")),
+  openInlinePopover(
+    "greetingPopover",
+    "greetingMenuButton",
+    !$("#greetingPopover").classList.contains("open"),
+  ),
 );
 $("#clockMenuButton").addEventListener("click", () =>
-  openInlinePopover("clockPopover", "clockMenuButton", !$("#clockPopover").classList.contains("open")),
+  openInlinePopover(
+    "clockPopover",
+    "clockMenuButton",
+    !$("#clockPopover").classList.contains("open"),
+  ),
 );
 $("#goalMenuButton").addEventListener("click", () =>
   openInlinePopover("goalPopover", "goalMenuButton", !$("#goalPopover").classList.contains("open")),
@@ -469,9 +704,15 @@ function setCenterMode(mode) {
   const searching = centerMode === "search";
   $("#dailyGoalForm").classList.toggle("search-mode", searching);
   $("#goalPrompt").textContent = searching ? "Search the web" : "What will be your goal for today?";
-  $('label[for="dailyGoalInput"]').textContent = searching ? "Search the web" : "Your main goal for today";
+  $('label[for="dailyGoalInput"]').textContent = searching
+    ? "Search the web"
+    : "Your main goal for today";
   $("#dailyGoalInput").placeholder = searching ? "Search the web" : "";
-  $("#dailyGoalInput").value = searching ? "" : (todayGoal?.day === todayKey() ? todayGoal.text || "" : "");
+  $("#dailyGoalInput").value = searching
+    ? ""
+    : todayGoal?.day === todayKey()
+      ? todayGoal.text || ""
+      : "";
   $("#dailyGoalInput").maxLength = searching ? 300 : 120;
   $("#searchEngineButton").classList.toggle("visible", searching);
   $("#searchEngineButton").setAttribute("aria-hidden", String(!searching));
@@ -481,7 +722,9 @@ function setCenterMode(mode) {
   openInlinePopover("goalPopover", "goalMenuButton", false);
 }
 
-$("#toggleSearchMode").addEventListener("click", () => setCenterMode(centerMode === "goal" ? "search" : "goal"));
+$("#toggleSearchMode").addEventListener("click", () =>
+  setCenterMode(centerMode === "goal" ? "search" : "goal"),
+);
 $("#dailyGoalInput").addEventListener("click", () => {
   if (centerMode === "goal") $("#dailyGoalInput").focus();
 });
@@ -527,28 +770,30 @@ $("#searchForm").addEventListener("submit", (e) => {
 function paintSearchEngine() {
   const engine = SEARCH_ENGINES[searchEngine];
   $("#searchEngineIcon").textContent = engine.icon;
-  $("#searchEngineMenu").replaceChildren(...Object.entries(SEARCH_ENGINES).map(([key, item]) => {
-    const option = document.createElement("button");
-    option.type = "button";
-    option.setAttribute("role", "option");
-    option.setAttribute("aria-selected", String(key === searchEngine));
-    option.dataset.engine = key;
-    const icon = document.createElement("span");
-    icon.className = "engine-icon";
-    icon.textContent = item.icon;
-    const label = document.createElement("span");
-    label.textContent = item.name;
-    option.append(icon, label);
-    option.addEventListener("click", async () => {
-      searchEngine = key;
-      await chrome.storage.local.set({ [ENGINE_KEY]: key });
-      paintSearchEngine();
-      $("#searchEngineMenu").classList.remove("open");
-      $("#searchEngineMenu").setAttribute("aria-hidden", "true");
-      $("#searchEngineButton").setAttribute("aria-expanded", "false");
-    });
-    return option;
-  }));
+  $("#searchEngineMenu").replaceChildren(
+    ...Object.entries(SEARCH_ENGINES).map(([key, item]) => {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", String(key === searchEngine));
+      option.dataset.engine = key;
+      const icon = document.createElement("span");
+      icon.className = "engine-icon";
+      icon.textContent = item.icon;
+      const label = document.createElement("span");
+      label.textContent = item.name;
+      option.append(icon, label);
+      option.addEventListener("click", async () => {
+        searchEngine = key;
+        await chrome.storage.local.set({ [ENGINE_KEY]: key });
+        paintSearchEngine();
+        $("#searchEngineMenu").classList.remove("open");
+        $("#searchEngineMenu").setAttribute("aria-hidden", "true");
+        $("#searchEngineButton").setAttribute("aria-expanded", "false");
+      });
+      return option;
+    }),
+  );
 }
 $("#searchEngineButton").addEventListener("click", () => {
   const menu = $("#searchEngineMenu");
@@ -558,7 +803,8 @@ $("#searchEngineButton").addEventListener("click", () => {
   $("#searchEngineButton").setAttribute("aria-expanded", String(open));
 });
 
-const isoDay = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+const isoDay = (date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 const dayStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 const statsRangeStart = (range, now) => {
   if (range === "week") {
@@ -575,42 +821,65 @@ const formatMinutes = (milliseconds) => {
 };
 let focusStatsOpen = false;
 async function paintFocusStats() {
-  const { homeworkHistory = [], nuclearHistory = [], nuclearSession = null, nuclearUntil = 0 } = await chrome.storage.local.get([
-    "homeworkHistory", "nuclearHistory", "nuclearSession", "nuclearUntil",
+  const {
+    homeworkHistory = [],
+    nuclearHistory = [],
+    nuclearSession = null,
+    nuclearUntil = 0,
+  } = await chrome.storage.local.get([
+    "homeworkHistory",
+    "nuclearHistory",
+    "nuclearSession",
+    "nuclearUntil",
   ]);
   const now = new Date();
   const start = statsRangeStart($("#statsRange").value, now);
-  const questionSessions = (Array.isArray(homeworkHistory) ? homeworkHistory : []).map((entry) => ({
-    type: "questions",
-    at: Number(entry.at) || 0,
-    ms: Math.max(0, Number(entry.total) || 0),
-    subject: entry.subject || "Question set",
-    count: Number(entry.count) || 0,
-  })).filter((entry) => entry.at >= start && entry.at <= Date.now());
-  const nuclearSessions = (Array.isArray(nuclearHistory) ? nuclearHistory : []).map((entry) => ({
-    type: "nuclear",
-    at: Number(entry.startedAt) || 0,
-    ms: Math.max(0, Number(entry.durationSeconds) || 0) * 1000,
-    subject: "Nuclear Mode",
-    active: false,
-  })).filter((entry) => entry.at >= start && entry.at <= Date.now());
-  const active = nuclearSession?.startedAt && nuclearUntil > Date.now() ? {
-    type: "nuclear",
-    at: Number(nuclearSession.startedAt),
-    ms: Math.max(0, Date.now() - Number(nuclearSession.startedAt)),
-    subject: "Nuclear Mode",
-    active: true,
-  } : null;
+  const questionSessions = (Array.isArray(homeworkHistory) ? homeworkHistory : [])
+    .map((entry) => ({
+      type: "questions",
+      at: Number(entry.at) || 0,
+      ms: Math.max(0, Number(entry.total) || 0),
+      subject: entry.subject || "Question set",
+      count: Number(entry.count) || 0,
+    }))
+    .filter((entry) => entry.at >= start && entry.at <= Date.now());
+  const nuclearSessions = (Array.isArray(nuclearHistory) ? nuclearHistory : [])
+    .map((entry) => ({
+      type: "nuclear",
+      at: Number(entry.startedAt) || 0,
+      ms: Math.max(0, Number(entry.durationSeconds) || 0) * 1000,
+      subject: "Nuclear Mode",
+      active: false,
+    }))
+    .filter((entry) => entry.at >= start && entry.at <= Date.now());
+  const active =
+    nuclearSession?.startedAt && nuclearUntil > Date.now()
+      ? {
+          type: "nuclear",
+          at: Number(nuclearSession.startedAt),
+          ms: Math.max(0, Date.now() - Number(nuclearSession.startedAt)),
+          subject: "Nuclear Mode",
+          active: true,
+        }
+      : null;
   if (active && active.at >= start) nuclearSessions.unshift(active);
   const today = isoDay(now);
-  let todayQuestionMs = questionSessions.filter((entry) => entry.type === "questions" && isoDay(new Date(entry.at)) === today).reduce((sum, entry) => sum + entry.ms, 0);
+  let todayQuestionMs = questionSessions
+    .filter((entry) => entry.type === "questions" && isoDay(new Date(entry.at)) === today)
+    .reduce((sum, entry) => sum + entry.ms, 0);
   if (hw?.splits && hw.qStart) {
     const setStart = Number(hw.qStart);
     const currentStart = Math.max(setStart, dayStart(now));
-    if (currentStart <= Date.now()) todayQuestionMs += hw.splits.reduce((sum, ms) => sum + Number(ms || 0), 0) + Date.now() - currentStart;
+    if (currentStart <= Date.now())
+      todayQuestionMs +=
+        hw.splits.reduce((sum, ms) => sum + Number(ms || 0), 0) + Date.now() - currentStart;
   }
-  const completedTodayNuclearMs = nuclearSessions.filter((entry) => !entry.active && isoDay(new Date(entry.at)) === today).reduce((sum, entry) => sum + entry.ms, 0);
-  const activeTodayNuclearMs = active ? Math.max(0, Date.now() - Math.max(active.at, dayStart(now))) : 0;
+  const completedTodayNuclearMs = nuclearSessions
+    .filter((entry) => !entry.active && isoDay(new Date(entry.at)) === today)
+    .reduce((sum, entry) => sum + entry.ms, 0);
+  const activeTodayNuclearMs = active
+    ? Math.max(0, Date.now() - Math.max(active.at, dayStart(now)))
+    : 0;
   const todayNuclearMs = completedTodayNuclearMs + activeTodayNuclearMs;
   $("#focusTime").textContent = formatMinutes(todayQuestionMs + todayNuclearMs);
   const totalQuestionMs = questionSessions.reduce((sum, entry) => sum + entry.ms, 0);
@@ -620,7 +889,8 @@ async function paintFocusStats() {
   $("#questionTotal").textContent = formatMinutes(totalQuestionMs);
   $("#sessionCount").textContent = String(questionSessions.length + nuclearSessions.length);
   const allSessions = [...questionSessions, ...nuclearSessions].sort((a, b) => b.at - a.at);
-  $("#historyCount").textContent = `${allSessions.length} ${allSessions.length === 1 ? "session" : "sessions"}`;
+  $("#historyCount").textContent =
+    `${allSessions.length} ${allSessions.length === 1 ? "session" : "sessions"}`;
   const historyList = $("#focusHistoryList");
   if (!allSessions.length) {
     const empty = document.createElement("li");
@@ -628,41 +898,58 @@ async function paintFocusStats() {
     empty.textContent = "No focus sessions in this period.";
     historyList.replaceChildren(empty);
   } else {
-    historyList.replaceChildren(...allSessions.slice(0, 30).map((entry) => {
-      const item = document.createElement("li");
-      const title = document.createElement("strong");
-      title.textContent = entry.type === "questions" ? `${entry.subject} · ${entry.count} questions` : entry.subject;
-      const details = document.createElement("span");
-      details.textContent = `${entry.active ? "In progress · " : ""}${formatMinutes(entry.ms)} · ${new Date(entry.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`;
-      item.append(title, details);
-      return item;
-    }));
+    historyList.replaceChildren(
+      ...allSessions.slice(0, 30).map((entry) => {
+        const item = document.createElement("li");
+        const title = document.createElement("strong");
+        title.textContent =
+          entry.type === "questions"
+            ? `${entry.subject} · ${entry.count} questions`
+            : entry.subject;
+        const details = document.createElement("span");
+        details.textContent = `${entry.active ? "In progress · " : ""}${formatMinutes(entry.ms)} · ${new Date(entry.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`;
+        item.append(title, details);
+        return item;
+      }),
+    );
   }
 
   const range = $("#statsRange").value;
-  let days = range === "week" || range === "month"
-    ? Math.max(1, Math.ceil((Date.now() - start) / 86_400_000) + 1)
-    : Number(range);
+  let days =
+    range === "week" || range === "month"
+      ? Math.max(1, Math.ceil((Date.now() - start) / 86_400_000) + 1)
+      : Number(range);
   days = Math.min(days, 31);
   const points = [];
   for (let offset = days - 1; offset >= 0; offset--) {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
     const key = isoDay(date);
-    const minutes = allSessions.filter((entry) => isoDay(new Date(entry.at)) === key).reduce((sum, entry) => sum + entry.ms, 0) / 60_000;
-    points.push({ label: days <= 7 ? date.toLocaleDateString(undefined, { weekday: "short" }) : String(date.getDate()), minutes });
+    const minutes =
+      allSessions
+        .filter((entry) => isoDay(new Date(entry.at)) === key)
+        .reduce((sum, entry) => sum + entry.ms, 0) / 60_000;
+    points.push({
+      label:
+        days <= 7
+          ? date.toLocaleDateString(undefined, { weekday: "short" })
+          : String(date.getDate()),
+      minutes,
+    });
   }
   const peak = Math.max(1, ...points.map((point) => point.minutes));
-  $("#statsChart").replaceChildren(...points.map((point) => {
-    const column = document.createElement("div");
-    column.className = "stats-chart-column";
-    const bar = document.createElement("span");
-    bar.style.height = `${Math.max(point.minutes ? 8 : 2, point.minutes / peak * 100)}%`;
-    bar.setAttribute("aria-label", `${point.label}: ${Math.round(point.minutes)} minutes`);
-    const label = document.createElement("small");
-    label.textContent = point.label;
-    column.append(bar, label);
-    return column;
-  }));
+  $("#statsChart").replaceChildren(
+    ...points.map((point) => {
+      const column = document.createElement("div");
+      column.className = "stats-chart-column";
+      const bar = document.createElement("span");
+      bar.style.height = `${Math.max(point.minutes ? 8 : 2, (point.minutes / peak) * 100)}%`;
+      bar.setAttribute("aria-label", `${point.label}: ${Math.round(point.minutes)} minutes`);
+      const label = document.createElement("small");
+      label.textContent = point.label;
+      column.append(bar, label);
+      return column;
+    }),
+  );
 }
 
 function setFocusStatsOpen(open) {
@@ -670,7 +957,11 @@ function setFocusStatsOpen(open) {
     setPhotoMenu(false);
     setSearchOpen(false);
     setTopPopover(null);
-    for (const [popoverId, buttonId] of [["clockPopover", "clockMenuButton"], ["greetingPopover", "greetingMenuButton"], ["goalPopover", "goalMenuButton"]]) {
+    for (const [popoverId, buttonId] of [
+      ["clockPopover", "clockMenuButton"],
+      ["greetingPopover", "greetingMenuButton"],
+      ["goalPopover", "goalMenuButton"],
+    ]) {
       openInlinePopover(popoverId, buttonId, false);
     }
     $("#searchEngineMenu").classList.remove("open");
@@ -692,11 +983,20 @@ $("#closeFocusStats").addEventListener("click", () => setFocusStatsOpen(false));
 $("#statsRange").addEventListener("change", () => void paintFocusStats());
 
 chrome.storage.local
-  .get([GOAL_KEY, NAME_KEY, INCLUDE_NAME_KEY, MANTRA_KEY, CENTER_MODE_KEY, ENGINE_KEY, "newtabCache"])
+  .get([
+    GOAL_KEY,
+    NAME_KEY,
+    INCLUDE_NAME_KEY,
+    MANTRA_KEY,
+    CENTER_MODE_KEY,
+    ENGINE_KEY,
+    "newtabCache",
+  ])
   .then((saved) => {
     todayGoal = saved[GOAL_KEY];
     if (todayGoal?.day === todayKey()) $("#dailyGoalInput").value = todayGoal.text || "";
-    if (saved[NAME_KEY] || saved.newtabCache?.name) setDisplayName(saved[NAME_KEY] || saved.newtabCache.name);
+    if (saved[NAME_KEY] || saved.newtabCache?.name)
+      setDisplayName(saved[NAME_KEY] || saved.newtabCache.name);
     includeName = saved[INCLUDE_NAME_KEY] !== false;
     showMantra = saved[MANTRA_KEY] !== false;
     $("#includeNameToggle").checked = includeName;
@@ -712,8 +1012,14 @@ chrome.storage.local
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
-  if (changes[NAME_KEY] && typeof changes[NAME_KEY].newValue === "string") setDisplayName(changes[NAME_KEY].newValue);
-  if (changes.homeworkHistory || changes.nuclearHistory || changes.nuclearSession || changes.nuclearUntil) {
+  if (changes[NAME_KEY] && typeof changes[NAME_KEY].newValue === "string")
+    setDisplayName(changes[NAME_KEY].newValue);
+  if (
+    changes.homeworkHistory ||
+    changes.nuclearHistory ||
+    changes.nuclearSession ||
+    changes.nuclearUntil
+  ) {
     void paintFocusStats();
   }
 });
@@ -749,75 +1055,111 @@ async function updateWeather(force = false) {
     return;
   }
   $("#weatherCity").textContent = "Finding location…";
-  navigator.geolocation.getCurrentPosition(async ({ coords }) => {
-    const url = new URL("https://api.open-meteo.com/v1/forecast");
-    url.search = new URLSearchParams({
-      latitude: String(coords.latitude),
-      longitude: String(coords.longitude),
-      current: "temperature_2m,weather_code",
-      timezone: "auto",
-    }).toString();
-    try {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`Weather request failed: ${response.status}`);
-      const data = await response.json();
-      const current = data.current;
-      if (!current || !Number.isFinite(current.temperature_2m) || !Number.isFinite(current.weather_code)) {
-        throw new Error("Weather response is missing current conditions.");
+  navigator.geolocation.getCurrentPosition(
+    async ({ coords }) => {
+      const url = new URL("https://api.open-meteo.com/v1/forecast");
+      url.search = new URLSearchParams({
+        latitude: String(coords.latitude),
+        longitude: String(coords.longitude),
+        current: "temperature_2m,weather_code",
+        timezone: "auto",
+      }).toString();
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`Weather request failed: ${response.status}`);
+        const data = await response.json();
+        const current = data.current;
+        if (
+          !current ||
+          !Number.isFinite(current.temperature_2m) ||
+          !Number.isFinite(current.weather_code)
+        ) {
+          throw new Error("Weather response is missing current conditions.");
+        }
+        const weather = {
+          temperature: current.temperature_2m,
+          code: current.weather_code,
+          city: data.timezone?.split("/").pop()?.replaceAll("_", " ") || "Your location",
+          savedAt: Date.now(),
+        };
+        paintWeather(weather);
+        await chrome.storage.local.set({ [WEATHER_CACHE_KEY]: weather });
+      } catch (error) {
+        console.warn("Couldn't update local weather.", error);
+        $("#weatherCity").textContent = "Weather unavailable";
       }
-      const weather = {
-        temperature: current.temperature_2m,
-        code: current.weather_code,
-        city: data.timezone?.split("/").pop()?.replaceAll("_", " ") || "Your location",
-        savedAt: Date.now(),
-      };
-      paintWeather(weather);
-      await chrome.storage.local.set({ [WEATHER_CACHE_KEY]: weather });
-    } catch (error) {
-      console.warn("Couldn't update local weather.", error);
-      $("#weatherCity").textContent = "Weather unavailable";
-    }
-  }, (error) => {
-    console.info("Weather location is unavailable.", error.message);
-    $("#weatherCity").textContent = error.code === 1 ? "Allow location" : "Weather unavailable";
-  }, { maximumAge: WEATHER_CACHE_MS, timeout: 8000 });
+    },
+    (error) => {
+      console.info("Weather location is unavailable.", error.message);
+      $("#weatherCity").textContent = error.code === 1 ? "Allow location" : "Weather unavailable";
+    },
+    { maximumAge: WEATHER_CACHE_MS, timeout: 8000 },
+  );
 }
 $("#weatherButton").addEventListener("click", () => void updateWeather(true));
 void updateWeather();
 
 /* ------------------------------------------------ mode switcher */
 $("#modeSeg").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-mode]"); if (!b) return;
+  const b = e.target.closest("button[data-mode]");
+  if (!b) return;
   const opening = !b.classList.contains("on");
-  $("#modeSeg").querySelectorAll("button").forEach((x) => x.classList.toggle("on", opening && x === b));
+  $("#modeSeg")
+    .querySelectorAll("button")
+    .forEach((x) => x.classList.toggle("on", opening && x === b));
   document.querySelectorAll(".opts").forEach((o) => o.classList.add("hidden"));
   const panel = document.querySelector(`.opts[data-for="${b.dataset.mode}"]`);
   if (opening && panel) panel.classList.remove("hidden");
   $("#hwBackdrop").classList.toggle("hidden", !(opening && b.dataset.mode === "count"));
 });
 // Homework opens as a popup over the home page.
-{ const s = document.querySelector(".hwset"); if (s) document.body.appendChild(s); }
+{
+  const s = document.querySelector(".hwset");
+  if (s) document.body.appendChild(s);
+}
 const closeHw = () => {
   $("#hwBackdrop").classList.add("hidden");
   $(".hwset").classList.add("hidden");
   $("#nukeModal").classList.add("hidden");
-  $("#modeSeg").querySelectorAll("button").forEach((button) => button.classList.remove("on"));
+  $("#modeSeg")
+    .querySelectorAll("button")
+    .forEach((button) => button.classList.remove("on"));
 };
 $("#hwClose").addEventListener("click", closeHw);
 $("#hwBackdrop").addEventListener("click", closeHw);
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#hwBackdrop").classList.contains("hidden")) closeHw(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("#hwBackdrop").classList.contains("hidden")) closeHw();
+});
 
 /* ------------------------------------------------ homework set: question-by-question timer */
 // state: { subject, qStart (ms|null), splits: [ms] } persisted so new tabs keep the run
 let hw = { subject: "Physics", qStart: null, splits: [] };
-const hms = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(t / 3600), Math.floor((t % 3600) / 60), t % 60].map((n) => String(n).padStart(2, "0")).join(":"); };
-const short = (ms) => { const t = Math.round(ms / 1000); const m = Math.floor(t / 60), s = t % 60; return m ? `${m}m ${String(s).padStart(2, "0")}s` : `${s}s`; };
+const hms = (ms) => {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  return [Math.floor(t / 3600), Math.floor((t % 3600) / 60), t % 60]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+};
+const short = (ms) => {
+  const t = Math.round(ms / 1000);
+  const m = Math.floor(t / 60),
+    s = t % 60;
+  return m ? `${m}m ${String(s).padStart(2, "0")}s` : `${s}s`;
+};
 const saveHw = () => chrome.storage.local.set({ homeworkSet: hw });
 function paintHw() {
-  const n = hw.splits.length, running = Boolean(hw.qStart);
-  document.querySelectorAll("#hwSubjects button").forEach((b) => { b.classList.toggle("on", b.dataset.sub === hw.subject); b.disabled = running || n > 0; });
+  const n = hw.splits.length,
+    running = Boolean(hw.qStart);
+  document.querySelectorAll("#hwSubjects button").forEach((b) => {
+    b.classList.toggle("on", b.dataset.sub === hw.subject);
+    b.disabled = running || n > 0;
+  });
   $("#hwQLabel").textContent = running ? "In progress" : `Question ${n + 1}`;
-  $("#hwNext").textContent = running ? `Next question (Q${n + 2})` : n ? `Resume question ${n + 1}` : "Start question 1";
+  $("#hwNext").textContent = running
+    ? `Next question (Q${n + 2})`
+    : n
+      ? `Resume question ${n + 1}`
+      : "Start question 1";
   $("#hwFinish").classList.toggle("hidden", !running && !n);
   $("#hwDone").textContent = n ? String(n) : running ? "In progress" : "0";
   $("#hwAvg").textContent = n ? short(hw.splits.reduce((a, b) => a + b, 0) / n) : "-";
@@ -827,19 +1169,30 @@ function paintHw() {
   $("#hwSlow").textContent = slowIdx >= 0 ? `Q${slowIdx + 1} · ${short(hw.splits[slowIdx])}` : "-";
   $("#hwClock").textContent = hms(running ? Date.now() - hw.qStart : 0);
 }
-setInterval(() => { if (hw.qStart) $("#hwClock").textContent = hms(Date.now() - hw.qStart); }, 250);
+setInterval(() => {
+  if (hw.qStart) $("#hwClock").textContent = hms(Date.now() - hw.qStart);
+}, 250);
 $("#hwSubjects").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-sub]"); if (!b || b.disabled) return;
-  hw.subject = b.dataset.sub; saveHw(); paintHw();
+  const b = e.target.closest("button[data-sub]");
+  if (!b || b.disabled) return;
+  hw.subject = b.dataset.sub;
+  saveHw();
+  paintHw();
 });
 $("#hwNext").addEventListener("click", () => {
   if (hw.qStart) hw.splits.push(Date.now() - hw.qStart);
-  hw.qStart = Date.now(); saveHw(); paintHw(); chime();
+  hw.qStart = Date.now();
+  saveHw();
+  paintHw();
+  chime();
 });
 $("#hwFinish").addEventListener("click", async () => {
   if (hw.qStart) hw.splits.push(Date.now() - hw.qStart);
-  const n = hw.splits.length, total = hw.splits.reduce((a, b) => a + b, 0);
-  $("#note").textContent = n ? `${hw.subject} set complete: ${n} question${n === 1 ? "" : "s"} in ${Math.round(total / 60000)}m (avg ${short(total / n)}).` : "";
+  const n = hw.splits.length,
+    total = hw.splits.reduce((a, b) => a + b, 0);
+  $("#note").textContent = n
+    ? `${hw.subject} set complete: ${n} question${n === 1 ? "" : "s"} in ${Math.round(total / 60000)}m (avg ${short(total / n)}).`
+    : "";
   if (n) {
     const entry = { subject: hw.subject, count: n, total, at: Date.now(), splits: [...hw.splits] };
     const { homeworkHistory = [] } = await chrome.storage.local.get("homeworkHistory");
@@ -849,14 +1202,30 @@ $("#hwFinish").addEventListener("click", async () => {
     if (total >= 1000) {
       const uid = await uidOf();
       if (uid) {
-        const end = new Date(), start = new Date(end.getTime() - total);
-        const ok = await api(`/rest/v1/study_sessions`, true, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ user_id: uid, day: end.toLocaleDateString("en-CA"), seconds: Math.round(total / 1000), subject: hw.subject, mode: "homework", started_at: start.toISOString(), ended_at: end.toISOString() }) }).catch(() => null);
+        const end = new Date(),
+          start = new Date(end.getTime() - total);
+        const ok = await api(`/rest/v1/study_sessions`, true, {
+          method: "POST",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({
+            user_id: uid,
+            day: end.toLocaleDateString("en-CA"),
+            seconds: Math.round(total / 1000),
+            subject: hw.subject,
+            mode: "homework",
+            started_at: start.toISOString(),
+            ended_at: end.toISOString(),
+          }),
+        }).catch(() => null);
         if (ok) void load();
       }
     }
     showSummary(entry);
   }
-  const subject = hw.subject; hw = { subject, qStart: null, splits: [] }; saveHw(); paintHw();
+  const subject = hw.subject;
+  hw = { subject, qStart: null, splits: [] };
+  saveHw();
+  paintHw();
 });
 
 /* Finished sets keep their numbers on screen until a new set starts. */
@@ -892,7 +1261,8 @@ function showHwTab(tab) {
 }
 
 document.querySelector(".hw-tabs").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-hw-tab]"); if (!b) return;
+  const b = e.target.closest("button[data-hw-tab]");
+  if (!b) return;
   showHwTab(b.dataset.hwTab === "history" ? "history" : "current");
 });
 
@@ -907,23 +1277,31 @@ function paintHistory(rows) {
     list.replaceChildren(empty);
     return;
   }
-  list.replaceChildren(...rows.map((entry) => {
-    const li = document.createElement("li");
-    li.className = "hw-history-row";
-    const head = document.createElement("div");
-    head.className = "hw-history-top";
-    const subject = document.createElement("strong");
-    subject.textContent = entry.subject;
-    const when = document.createElement("small");
-    when.textContent = new Date(entry.at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: !use24h });
-    head.append(subject, when);
-    const meta = document.createElement("div");
-    meta.className = "hw-history-meta";
-    const avg = entry.count ? entry.total / entry.count : 0;
-    meta.textContent = `${entry.count} question${entry.count === 1 ? "" : "s"} · ${short(entry.total)} · ${short(avg)} per question`;
-    li.append(head, meta);
-    return li;
-  }));
+  list.replaceChildren(
+    ...rows.map((entry) => {
+      const li = document.createElement("li");
+      li.className = "hw-history-row";
+      const head = document.createElement("div");
+      head.className = "hw-history-top";
+      const subject = document.createElement("strong");
+      subject.textContent = entry.subject;
+      const when = document.createElement("small");
+      when.textContent = new Date(entry.at).toLocaleString(undefined, {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: !use24h,
+      });
+      head.append(subject, when);
+      const meta = document.createElement("div");
+      meta.className = "hw-history-meta";
+      const avg = entry.count ? entry.total / entry.count : 0;
+      meta.textContent = `${entry.count} question${entry.count === 1 ? "" : "s"} · ${short(entry.total)} · ${short(avg)} per question`;
+      li.append(head, meta);
+      return li;
+    }),
+  );
 }
 
 $("#hwClearHistory").addEventListener("click", async () => {
@@ -934,18 +1312,21 @@ $("#hwClearHistory").addEventListener("click", async () => {
 
 $("#hwNewSet").addEventListener("click", () => {
   hw = { subject: hw.subject, qStart: null, splits: [] };
-  saveHw(); paintHw();
+  saveHw();
+  paintHw();
   showHwTab("current");
   $("#hwNext").focus();
 });
 $("#hwSummaryClose").addEventListener("click", () => {
   closeHw();
 });
-chrome.storage.local.get({ homeworkSet: null, homeworkHistory: [] }).then(({ homeworkSet, homeworkHistory }) => {
-  if (homeworkSet?.splits) hw = homeworkSet;
-  paintHw();
-  paintHistory(Array.isArray(homeworkHistory) ? homeworkHistory : []);
-});
+chrome.storage.local
+  .get({ homeworkSet: null, homeworkHistory: [] })
+  .then(({ homeworkSet, homeworkHistory }) => {
+    if (homeworkSet?.splits) hw = homeworkSet;
+    paintHw();
+    paintHistory(Array.isArray(homeworkHistory) ? homeworkHistory : []);
+  });
 
 /* ------------------------------------------------ nuclear mode on home */
 let nukeUntil = 0;
@@ -999,7 +1380,10 @@ async function refreshNuke(showQuote = false) {
   paintNuke();
   setNuclearExperience(nukeUntil > Date.now(), showQuote && nukeUntil > Date.now());
 }
-const nukeMsg = (t) => { const el = $("#nukeMsg"); if (el) el.textContent = t || ""; };
+const nukeMsg = (t) => {
+  const el = $("#nukeMsg");
+  if (el) el.textContent = t || "";
+};
 function setNuclearDuration(minutes) {
   $("#nukeHours").value = String(Math.floor(minutes / 60));
   $("#nukeMinutes").value = String(minutes % 60);
@@ -1011,20 +1395,33 @@ $("#startNuclear").addEventListener("click", async () => {
   const hours = Number($("#nukeHours").value);
   const minutes = Number($("#nukeMinutes").value);
   const duration = hours * 60 + minutes;
-  if (!Number.isInteger(hours) || !Number.isInteger(minutes) || hours < 0 || hours > 24 || minutes < 0 || minutes > 59 || duration < 1 || duration > 1440) {
+  if (
+    !Number.isInteger(hours) ||
+    !Number.isInteger(minutes) ||
+    hours < 0 ||
+    hours > 24 ||
+    minutes < 0 ||
+    minutes > 59 ||
+    duration < 1 ||
+    duration > 1440
+  ) {
     nukeMsg("Choose a duration between 1 minute and 24 hours.");
     return;
   }
   $("#startNuclear").disabled = true;
   nukeMsg("Starting...");
-  const result = await chrome.runtime.sendMessage({ type: "nuclear.start", minutes: duration }).catch(() => null);
+  const result = await chrome.runtime
+    .sendMessage({ type: "nuclear.start", minutes: duration })
+    .catch(() => null);
   if (!result || result.ok === false) {
     $("#startNuclear").disabled = false;
-    nukeMsg({
-      empty: "Add sites to your block list first.",
-      active: "Nuclear Mode is already running.",
-      rules: "Chrome refused the block rules. Reload the extension.",
-    }[result?.reason] || "Couldn't start. Reload the extension and try again.");
+    nukeMsg(
+      {
+        empty: "Add sites to your block list first.",
+        active: "Nuclear Mode is already running.",
+        rules: "Chrome refused the block rules. Reload the extension.",
+      }[result?.reason] || "Couldn't start. Reload the extension and try again.",
+    );
     return;
   }
   nukeMsg("");
@@ -1049,16 +1446,18 @@ async function paintNuclearSites(sites) {
     list.replaceChildren(empty);
     return;
   }
-  list.replaceChildren(...sites.map((site) => {
-    const item = document.createElement("li");
-    const label = document.createElement("span");
-    label.textContent = site;
-    const lock = document.createElement("span");
-    lock.className = "site-lock";
-    lock.textContent = "Locked";
-    item.append(label, lock);
-    return item;
-  }));
+  list.replaceChildren(
+    ...sites.map((site) => {
+      const item = document.createElement("li");
+      const label = document.createElement("span");
+      label.textContent = site;
+      const lock = document.createElement("span");
+      lock.className = "site-lock";
+      lock.textContent = "Locked";
+      item.append(label, lock);
+      return item;
+    }),
+  );
 }
 function setNuclearSitesOpen(open) {
   $("#nuclearSitesPanel").classList.toggle("hidden", !open);
@@ -1080,18 +1479,23 @@ $("#nuclearSiteForm").addEventListener("submit", async (event) => {
   const button = $("#nuclearSiteForm button");
   button.disabled = true;
   $("#nuclearSiteMessage").textContent = "Adding site...";
-  const result = await chrome.runtime.sendMessage({ type: "nuclear.addSite", site: host }).catch(() => null);
+  const result = await chrome.runtime
+    .sendMessage({ type: "nuclear.addSite", site: host })
+    .catch(() => null);
   button.disabled = false;
   if (!result?.ok) {
-    $("#nuclearSiteMessage").textContent = {
-      invalid: "That site address isn't valid.",
-      inactive: "Nuclear Mode is no longer active.",
-      limit: "The active block list is full.",
-    }[result?.reason] || "Couldn't apply that block rule. It will retry with the next sync.";
+    $("#nuclearSiteMessage").textContent =
+      {
+        invalid: "That site address isn't valid.",
+        inactive: "Nuclear Mode is no longer active.",
+        limit: "The active block list is full.",
+      }[result?.reason] || "Couldn't apply that block rule. It will retry with the next sync.";
     return;
   }
   $("#nuclearSiteInput").value = "";
-  $("#nuclearSiteMessage").textContent = result.duplicate ? "That site is already blocked." : `${host} is now locked until the session ends.`;
+  $("#nuclearSiteMessage").textContent = result.duplicate
+    ? "That site is already blocked."
+    : `${host} is now locked until the session ends.`;
   await paintNuclearSites(result.sites);
 });
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -1120,14 +1524,21 @@ const TASKS_KEY = "studypilot_tasks";
 const dayKey = (d = new Date()) => d.toLocaleDateString("en-CA");
 const yesterdayKey = () => dayKey(new Date(Date.now() - 86_400_000));
 
-const DEFAULT_HABITS = ["Deep Work", "Revision", "Physical"].map((name) => ({ id: name.toLowerCase().replace(/\s+/g, "-"), name, doneToday: false, streak: 0, lastDay: null }));
+const DEFAULT_HABITS = ["Deep Work", "Revision", "Physical"].map((name) => ({
+  id: name.toLowerCase().replace(/\s+/g, "-"),
+  name,
+  doneToday: false,
+  streak: 0,
+  lastDay: null,
+}));
 
 let dockHabits = [];
 let dockTasks = [];
 
 // A streak only survives if the habit was last done yesterday or today.
 function rolloverHabits(list) {
-  const today = dayKey(), yest = yesterdayKey();
+  const today = dayKey(),
+    yest = yesterdayKey();
   return list.map((h) => {
     if (h.doneToday && h.lastDay === today) return h;
     const keep = h.lastDay === today || h.lastDay === yest;
@@ -1138,49 +1549,81 @@ function rolloverHabits(list) {
 const saveHabits = () => chrome.storage.local.set({ [HABITS_KEY]: dockHabits });
 const saveTasks = () => chrome.storage.local.set({ [TASKS_KEY]: dockTasks });
 
-const CHECK_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-const X_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const CHECK_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const X_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 
 function paintDockHabits() {
   const done = dockHabits.filter((h) => h.doneToday).length;
   $("#habitDoneCount").textContent = `${done} of ${dockHabits.length} done`;
-  $("#dockHabitList").replaceChildren(...dockHabits.map((h) => {
-    const li = document.createElement("li");
-    const b = document.createElement("button");
-    b.type = "button"; b.className = `dock-habit${h.doneToday ? " done" : ""}`;
-    b.setAttribute("aria-pressed", String(h.doneToday));
-    const dot = document.createElement("span"); dot.className = "hdot"; dot.innerHTML = CHECK_SVG;
-    const name = document.createElement("span"); name.className = "hname"; name.textContent = h.name;
-    const st = document.createElement("span"); st.className = "streak"; st.textContent = `${h.streak} day streak`;
-    b.append(dot, name, st);
-    b.addEventListener("click", () => {
-      h.doneToday = !h.doneToday;
-      h.lastDay = dayKey();
-      h.streak = h.doneToday ? h.streak + 1 : Math.max(0, h.streak - 1);
-      if (h.doneToday) chime();
-      saveHabits(); paintDockHabits();
-    });
-    li.append(b); return li;
-  }));
+  $("#dockHabitList").replaceChildren(
+    ...dockHabits.map((h) => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `dock-habit${h.doneToday ? " done" : ""}`;
+      b.setAttribute("aria-pressed", String(h.doneToday));
+      const dot = document.createElement("span");
+      dot.className = "hdot";
+      dot.innerHTML = CHECK_SVG;
+      const name = document.createElement("span");
+      name.className = "hname";
+      name.textContent = h.name;
+      const st = document.createElement("span");
+      st.className = "streak";
+      st.textContent = `${h.streak} day streak`;
+      b.append(dot, name, st);
+      b.addEventListener("click", () => {
+        h.doneToday = !h.doneToday;
+        h.lastDay = dayKey();
+        h.streak = h.doneToday ? h.streak + 1 : Math.max(0, h.streak - 1);
+        if (h.doneToday) chime();
+        saveHabits();
+        paintDockHabits();
+      });
+      li.append(b);
+      return li;
+    }),
+  );
 }
 
 function paintDockTasks() {
   const open = dockTasks.filter((t) => !t.done).length;
   $("#taskOpenCount").textContent = open ? `${open} open` : "all clear";
   $("#dockTaskEmpty").classList.toggle("hidden", dockTasks.length > 0);
-  $("#dockTaskList").replaceChildren(...dockTasks.map((t) => {
-    const li = document.createElement("li");
-    li.className = `dock-task${t.done ? " done" : ""}`;
-    const dot = document.createElement("button");
-    dot.type = "button"; dot.className = "tdot"; dot.innerHTML = CHECK_SVG;
-    dot.setAttribute("aria-label", t.done ? "Mark as not done" : "Mark as done");
-    dot.addEventListener("click", () => { t.done = !t.done; saveTasks(); paintDockTasks(); });
-    const name = document.createElement("span"); name.className = "tname"; name.textContent = t.title; name.title = t.title;
-    const del = document.createElement("button");
-    del.type = "button"; del.className = "tdel"; del.innerHTML = X_SVG; del.setAttribute("aria-label", "Delete task");
-    del.addEventListener("click", () => { dockTasks = dockTasks.filter((x) => x !== t); saveTasks(); paintDockTasks(); });
-    li.append(dot, name, del); return li;
-  }));
+  $("#dockTaskList").replaceChildren(
+    ...dockTasks.map((t) => {
+      const li = document.createElement("li");
+      li.className = `dock-task${t.done ? " done" : ""}`;
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "tdot";
+      dot.innerHTML = CHECK_SVG;
+      dot.setAttribute("aria-label", t.done ? "Mark as not done" : "Mark as done");
+      dot.addEventListener("click", () => {
+        t.done = !t.done;
+        saveTasks();
+        paintDockTasks();
+      });
+      const name = document.createElement("span");
+      name.className = "tname";
+      name.textContent = t.title;
+      name.title = t.title;
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "tdel";
+      del.innerHTML = X_SVG;
+      del.setAttribute("aria-label", "Delete task");
+      del.addEventListener("click", () => {
+        dockTasks = dockTasks.filter((x) => x !== t);
+        saveTasks();
+        paintDockTasks();
+      });
+      li.append(dot, name, del);
+      return li;
+    }),
+  );
 }
 
 $("#dockTaskForm").addEventListener("submit", (e) => {
@@ -1188,12 +1631,20 @@ $("#dockTaskForm").addEventListener("submit", (e) => {
   const input = $("#dockTaskInput");
   const title = input.value.trim();
   if (!title) return;
-  dockTasks.push({ id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, title, done: false });
+  dockTasks.push({
+    id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    title,
+    done: false,
+  });
   input.value = "";
-  saveTasks(); paintDockTasks();
+  saveTasks();
+  paintDockTasks();
 });
 
-const dockPops = { habits: { pop: $("#habitsPop"), btn: $("#dockHabits") }, tasks: { pop: $("#tasksPop"), btn: $("#dockTasks") } };
+const dockPops = {
+  habits: { pop: $("#habitsPop"), btn: $("#dockHabits") },
+  tasks: { pop: $("#tasksPop"), btn: $("#dockTasks") },
+};
 let openDock = null;
 
 function setDockOpen(which) {
@@ -1217,29 +1668,42 @@ document.addEventListener("pointerdown", (e) => {
   setDockOpen(null);
 });
 
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && openDock) { setDockOpen(null); e.stopPropagation(); }
-}, true);
+document.addEventListener(
+  "keydown",
+  (e) => {
+    if (e.key === "Escape" && openDock) {
+      setDockOpen(null);
+      e.stopPropagation();
+    }
+  },
+  true,
+);
 
 chrome.storage.local.get({ [HABITS_KEY]: DEFAULT_HABITS, [TASKS_KEY]: [] }).then((saved) => {
-  dockHabits = rolloverHabits(Array.isArray(saved[HABITS_KEY]) ? saved[HABITS_KEY] : DEFAULT_HABITS);
+  dockHabits = rolloverHabits(
+    Array.isArray(saved[HABITS_KEY]) ? saved[HABITS_KEY] : DEFAULT_HABITS,
+  );
   dockTasks = Array.isArray(saved[TASKS_KEY]) ? saved[TASKS_KEY] : [];
   saveHabits();
-  paintDockHabits(); paintDockTasks();
+  paintDockHabits();
+  paintDockTasks();
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes[HABITS_KEY] && Array.isArray(changes[HABITS_KEY].newValue)) {
-    dockHabits = changes[HABITS_KEY].newValue; paintDockHabits();
+    dockHabits = changes[HABITS_KEY].newValue;
+    paintDockHabits();
   }
   if (changes[TASKS_KEY] && Array.isArray(changes[TASKS_KEY].newValue)) {
-    dockTasks = changes[TASKS_KEY].newValue; paintDockTasks();
+    dockTasks = changes[TASKS_KEY].newValue;
+    paintDockTasks();
   }
 });
 
 /* ------------------------------------------------ settings window */
-const SAFEGUARD_PLEDGE = "I am intentionally unlocking this distraction, acknowledging that doing so weakens my discipline, delays my exam preparation, and wastes valuable hours that I will never get back.";
+const SAFEGUARD_PLEDGE =
+  "I am intentionally unlocking this distraction, acknowledging that doing so weakens my discipline, delays my exam preparation, and wastes valuable hours that I will never get back.";
 const CLEAN_KEY = "settingsCleanBrowsing";
 const WALLPAPER_AUTO_KEY = "settingsWallpaperAutoRotate";
 const CLOCK_24H_KEY = "settingsClock24h";
@@ -1259,8 +1723,19 @@ const HIDDEN_USAGE_SITES_KEY = "hiddenUsageSites";
 const USAGE_TRACKING_KEY = "usageTrackingEnabled";
 const OTHER_PLATFORM_FOCUS_KEYS = ["tiktokFocus", "facebookFocus", "xFocus", "snapchatFocus"];
 const DEFAULT_BLOCKED_SITES = [
-  "youtube.com", "instagram.com", "facebook.com", "reddit.com", "x.com", "twitter.com",
-  "netflix.com", "tiktok.com", "snapchat.com", "primevideo.com", "hotstar.com", "twitch.tv", "discord.com",
+  "youtube.com",
+  "instagram.com",
+  "facebook.com",
+  "reddit.com",
+  "x.com",
+  "twitter.com",
+  "netflix.com",
+  "tiktok.com",
+  "snapchat.com",
+  "primevideo.com",
+  "hotstar.com",
+  "twitch.tv",
+  "discord.com",
 ];
 const settingsLayer = $("#settingsLayer");
 
@@ -1282,7 +1757,8 @@ let startWeekOn = 0;
 let hideTimerControls = false;
 let settingsReturnFocus = null;
 
-const isTypingTarget = (el) => el instanceof HTMLElement && (el.isContentEditable || el.matches("input, textarea, select"));
+const isTypingTarget = (el) =>
+  el instanceof HTMLElement && (el.isContentEditable || el.matches("input, textarea, select"));
 const sendBackgroundMessage = (message) => chrome.runtime.sendMessage(message).catch(() => null);
 
 function paintSettings() {
@@ -1306,7 +1782,11 @@ async function openSettings() {
   setFocusStatsOpen(false);
   setSearchOpen(false);
   setTopPopover(null);
-  for (const [popoverId, buttonId] of [["clockPopover", "clockMenuButton"], ["greetingPopover", "greetingMenuButton"], ["goalPopover", "goalMenuButton"]]) {
+  for (const [popoverId, buttonId] of [
+    ["clockPopover", "clockMenuButton"],
+    ["greetingPopover", "greetingMenuButton"],
+    ["goalPopover", "goalMenuButton"],
+  ]) {
     openInlinePopover(popoverId, buttonId, false);
   }
   showSettingsTab("protection");
@@ -1335,11 +1815,18 @@ function showSettingsTab(name) {
     tab.classList.toggle("on", on);
     tab.setAttribute("aria-pressed", String(on));
   });
-  document.querySelectorAll("[data-settings-panel]").forEach((panel) => { panel.hidden = panel.dataset.settingsPanel !== name; });
+  document.querySelectorAll("[data-settings-panel]").forEach((panel) => {
+    panel.hidden = panel.dataset.settingsPanel !== name;
+  });
 }
 
 function normalizeDomain(raw) {
-  const host = raw.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0];
+  const host = raw
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .split(/[/?#]/)[0];
   return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) ? host : "";
 }
 
@@ -1368,24 +1855,31 @@ async function paintUsageDashboard() {
   } else if (range === "7days") {
     days = sourceDays.map((day) => ({
       ...day,
-      visibleSeconds: (day.sites || []).filter((item) => !isHiddenUsageSite(item.host)).reduce((sum, item) => sum + item.seconds, 0),
+      visibleSeconds: (day.sites || [])
+        .filter((item) => !isHiddenUsageSite(item.host))
+        .reduce((sum, item) => sum + item.seconds, 0),
     }));
     days.sort((a, b) => {
       const weekdayA = new Date(`${a.date}T12:00:00`).getDay();
       const weekdayB = new Date(`${b.date}T12:00:00`).getDay();
-      return (weekdayA - startWeekOn + 7) % 7 - (weekdayB - startWeekOn + 7) % 7;
+      return ((weekdayA - startWeekOn + 7) % 7) - ((weekdayB - startWeekOn + 7) % 7);
     });
     const byHost = new Map();
-    days.forEach((day) => (day.sites || []).forEach((item) => {
-      if (isHiddenUsageSite(item.host)) return;
-      byHost.set(item.host, (byHost.get(item.host) || 0) + item.seconds);
-    }));
-    sites = [...byHost].map(([host, seconds]) => ({ host, seconds })).sort((a, b) => b.seconds - a.seconds);
+    days.forEach((day) =>
+      (day.sites || []).forEach((item) => {
+        if (isHiddenUsageSite(item.host)) return;
+        byHost.set(item.host, (byHost.get(item.host) || 0) + item.seconds);
+      }),
+    );
+    sites = [...byHost]
+      .map(([host, seconds]) => ({ host, seconds }))
+      .sort((a, b) => b.seconds - a.seconds);
   }
   sites = sites.filter((item) => !isHiddenUsageSite(item.host));
-  const total = range === "7days"
-    ? days.reduce((sum, day) => sum + day.visibleSeconds, 0)
-    : sites.reduce((sum, item) => sum + item.seconds, 0);
+  const total =
+    range === "7days"
+      ? days.reduce((sum, day) => sum + day.visibleSeconds, 0)
+      : sites.reduce((sum, item) => sum + item.seconds, 0);
   $("#usageDashboardTotal").textContent = formatUsageSeconds(total);
   $("#usageDashboardCount").textContent = String(sites.length);
   $("#usageDashboardFocus").textContent = $("#focusTime").textContent || "0m";
@@ -1401,7 +1895,9 @@ async function paintUsageDashboard() {
       bar.style.height = `${Math.max(3, (day.visibleSeconds / peak) * 80)}px`;
       bar.title = formatUsageSeconds(day.visibleSeconds);
       const label = document.createElement("span");
-      label.textContent = new Date(`${day.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" });
+      label.textContent = new Date(`${day.date}T12:00:00`).toLocaleDateString(undefined, {
+        weekday: "short",
+      });
       column.append(bar, label);
       week.append(column);
     });
@@ -1409,7 +1905,8 @@ async function paintUsageDashboard() {
   const list = $("#usageDashboardSites");
   list.replaceChildren();
   if (!sites.length) {
-    list.textContent = range === "today" ? "No browsing tracked yet today." : "No browsing history for this period.";
+    list.textContent =
+      range === "today" ? "No browsing tracked yet today." : "No browsing history for this period.";
     return;
   }
   const peak = Math.max(1, ...sites.map((item) => item.seconds));
@@ -1493,10 +1990,17 @@ async function refreshSettingsState() {
     snapchatFocus: false,
   });
   const snapshot = await sendBackgroundMessage({ type: "limits.snapshot" });
-  activeLimitLocks = Object.fromEntries(Object.entries(snapshot?.locks || {}).filter(([, until]) => Number(until) > Date.now()));
+  activeLimitLocks = Object.fromEntries(
+    Object.entries(snapshot?.locks || {}).filter(([, until]) => Number(until) > Date.now()),
+  );
   dailyLimits = saved.dailyLimits && typeof saved.dailyLimits === "object" ? saved.dailyLimits : {};
-  distractionLimits = Object.entries(dailyLimits).map(([domain, minutes]) => ({ domain, minutes: Number(minutes) || 0 }));
-  blockedSites = Array.isArray(saved.blockedSites) ? [...new Set(saved.blockedSites)] : [...DEFAULT_BLOCKED_SITES];
+  distractionLimits = Object.entries(dailyLimits).map(([domain, minutes]) => ({
+    domain,
+    minutes: Number(minutes) || 0,
+  }));
+  blockedSites = Array.isArray(saved.blockedSites)
+    ? [...new Set(saved.blockedSites)]
+    : [...DEFAULT_BLOCKED_SITES];
   protectionSettings = {
     guardEnabled: saved.guardEnabled !== false,
     notificationsEnabled: saved.notificationsEnabled !== false,
@@ -1504,13 +2008,17 @@ async function refreshSettingsState() {
     instagramFocus: saved.instagramFocus !== false,
     youtubeFocus: saved.youtubeFocus !== false,
   };
-  otherPlatformFocus = Object.fromEntries(OTHER_PLATFORM_FOCUS_KEYS.map((key) => [key, saved[key] === true]));
+  otherPlatformFocus = Object.fromEntries(
+    OTHER_PLATFORM_FOCUS_KEYS.map((key) => [key, saved[key] === true]),
+  );
   focusMode = ["off", "pause", "subtract"].includes(saved.focusMode) ? saved.focusMode : "pause";
   resetTime = snapshot?.resetTime || saved.resetTime || "23:59";
   settingsNuclearUntil = Number(saved.nuclearUntil) || 0;
   $("#limitResetTime").value = resetTime;
   $("#trackingResetTime").value = resetTime;
-  hiddenUsageSites = Array.isArray(saved.hiddenUsageSites) ? [...new Set(saved.hiddenUsageSites.map(normalizeDomain).filter(Boolean))] : [];
+  hiddenUsageSites = Array.isArray(saved.hiddenUsageSites)
+    ? [...new Set(saved.hiddenUsageSites.map(normalizeDomain).filter(Boolean))]
+    : [];
   trackAudibleTabs = saved.trackAudibleTabs !== false;
   usageTrackingEnabled = saved.usageTrackingEnabled !== false;
   startWeekOn = Number(saved[START_WEEK_KEY]) === 1 ? 1 : 0;
@@ -1518,7 +2026,9 @@ async function refreshSettingsState() {
 }
 
 function paintProtection() {
-  Object.entries(protectionSettings).forEach(([key, enabled]) => { $(`#${key}`).checked = enabled; });
+  Object.entries(protectionSettings).forEach(([key, enabled]) => {
+    $(`#${key}`).checked = enabled;
+  });
   const locked = Object.keys(activeLimitLocks).length > 0;
   $("#limitsEnabled").disabled = locked;
   $("#limitResetTime").disabled = locked;
@@ -1536,47 +2046,76 @@ function renderLimits() {
   const list = $("#limitList");
   if (!distractionLimits.length) {
     const empty = document.createElement("li");
-    empty.className = "limit-empty"; empty.textContent = "No daily limits yet.";
+    empty.className = "limit-empty";
+    empty.textContent = "No daily limits yet.";
     list.replaceChildren(empty);
     return;
   }
-  list.replaceChildren(...distractionLimits.map((item) => {
-    const li = document.createElement("li"); li.className = "limit-row";
-    const head = document.createElement("div"); head.className = "limit-head";
-    const domain = document.createElement("span"); domain.className = "limit-domain"; domain.textContent = item.domain;
-    const value = document.createElement("span"); value.className = "limit-value"; value.textContent = `${item.minutes} min/day`;
-    const remove = document.createElement("button");
-    const locked = Number(activeLimitLocks[item.domain]) > Date.now();
-    remove.type = "button"; remove.className = "limit-remove"; remove.textContent = locked ? "Locked" : "Remove";
-    remove.disabled = locked; remove.dataset.removeLimit = item.domain;
-    if (locked) remove.title = "Locked until the daily reset";
-    head.append(domain, value, remove);
-    li.append(head);
-    return li;
-  }));
+  list.replaceChildren(
+    ...distractionLimits.map((item) => {
+      const li = document.createElement("li");
+      li.className = "limit-row";
+      const head = document.createElement("div");
+      head.className = "limit-head";
+      const domain = document.createElement("span");
+      domain.className = "limit-domain";
+      domain.textContent = item.domain;
+      const value = document.createElement("span");
+      value.className = "limit-value";
+      value.textContent = `${item.minutes} min/day`;
+      const remove = document.createElement("button");
+      const locked = Number(activeLimitLocks[item.domain]) > Date.now();
+      remove.type = "button";
+      remove.className = "limit-remove";
+      remove.textContent = locked ? "Locked" : "Remove";
+      remove.disabled = locked;
+      remove.dataset.removeLimit = item.domain;
+      if (locked) remove.title = "Locked until the daily reset";
+      head.append(domain, value, remove);
+      li.append(head);
+      return li;
+    }),
+  );
 }
 
 function renderBlockedSites() {
   const list = $("#blockedSiteList");
   const nuclearLocked = settingsNuclearUntil > Date.now();
-  $("#blockedSiteForm").querySelectorAll("input,button").forEach((control) => { control.disabled = nuclearLocked; });
-  $("#blockedSiteMessage").textContent = nuclearLocked ? "Nuclear Mode is active. Add session-only sites from Manage blocked sites." : "";
+  $("#blockedSiteForm")
+    .querySelectorAll("input,button")
+    .forEach((control) => {
+      control.disabled = nuclearLocked;
+    });
+  $("#blockedSiteMessage").textContent = nuclearLocked
+    ? "Nuclear Mode is active. Add session-only sites from Manage blocked sites."
+    : "";
   if (!blockedSites.length) {
     const empty = document.createElement("li");
-    empty.className = "limit-empty"; empty.textContent = "No blocked sites yet.";
+    empty.className = "limit-empty";
+    empty.textContent = "No blocked sites yet.";
     list.replaceChildren(empty);
     return;
   }
-  list.replaceChildren(...blockedSites.map((host) => {
-    const li = document.createElement("li"); li.className = "limit-row";
-    const head = document.createElement("div"); head.className = "limit-head";
-    const domain = document.createElement("span"); domain.className = "limit-domain"; domain.textContent = host;
-    const remove = document.createElement("button");
-    remove.type = "button"; remove.className = "limit-remove"; remove.textContent = "Remove";
-    remove.disabled = nuclearLocked; remove.dataset.removeBlockedSite = host;
-    head.append(domain, remove); li.append(head);
-    return li;
-  }));
+  list.replaceChildren(
+    ...blockedSites.map((host) => {
+      const li = document.createElement("li");
+      li.className = "limit-row";
+      const head = document.createElement("div");
+      head.className = "limit-head";
+      const domain = document.createElement("span");
+      domain.className = "limit-domain";
+      domain.textContent = host;
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "limit-remove";
+      remove.textContent = "Remove";
+      remove.disabled = nuclearLocked;
+      remove.dataset.removeBlockedSite = host;
+      head.append(domain, remove);
+      li.append(head);
+      return li;
+    }),
+  );
 }
 
 function showSettingsPledge(kind, host) {
@@ -1594,7 +2133,10 @@ function showSettingsPledge(kind, host) {
 }
 
 function updatePledge(input, confirm) {
-  const value = input.value.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").replace(/^ /, "");
+  const value = input.value
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, " ")
+    .replace(/^ /, "");
   if (!SAFEGUARD_PLEDGE.startsWith(value)) {
     input.value = "";
     confirm.disabled = true;
@@ -1620,10 +2162,14 @@ function syncPlannerPrefs(patch) {
     const profilePath = `/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}`;
     const rows = await api(`${profilePath}&select=planner_prefs`).catch(() => null);
     if (!Array.isArray(rows) || !rows[0]) {
-      $("#settingsSyncMessage").textContent = "Saved on this device, but account settings could not be loaded.";
+      $("#settingsSyncMessage").textContent =
+        "Saved on this device, but account settings could not be loaded.";
       return false;
     }
-    const current = rows[0].planner_prefs && typeof rows[0].planner_prefs === "object" ? rows[0].planner_prefs : {};
+    const current =
+      rows[0].planner_prefs && typeof rows[0].planner_prefs === "object"
+        ? rows[0].planner_prefs
+        : {};
     const prefs = { ...current, ...patch };
     const saved = await api(profilePath, true, {
       method: "PATCH",
@@ -1635,13 +2181,17 @@ function syncPlannerPrefs(patch) {
       return false;
     }
     const { newtabCache } = await chrome.storage.local.get("newtabCache");
-    if (newtabCache) await chrome.storage.local.set({ newtabCache: { ...newtabCache, syncedAt: Date.now() } });
+    if (newtabCache)
+      await chrome.storage.local.set({ newtabCache: { ...newtabCache, syncedAt: Date.now() } });
     $("#settingsSyncMessage").textContent = "Settings synced to your StudyPilot account.";
     await sendBackgroundMessage({ type: "settings.pull" });
     return true;
   };
   const operation = plannerPrefsQueue.then(write, write);
-  plannerPrefsQueue = operation.then(() => undefined, () => undefined);
+  plannerPrefsQueue = operation.then(
+    () => undefined,
+    () => undefined,
+  );
   return operation;
 }
 
@@ -1654,7 +2204,9 @@ async function saveProtectionSettings() {
     youtubeFocus: $("#youtubeFocus").checked,
   };
   const snapshot = await sendBackgroundMessage({ type: "limits.snapshot" });
-  activeLimitLocks = Object.fromEntries(Object.entries(snapshot?.locks || {}).filter(([, until]) => Number(until) > Date.now()));
+  activeLimitLocks = Object.fromEntries(
+    Object.entries(snapshot?.locks || {}).filter(([, until]) => Number(until) > Date.now()),
+  );
   if (!next.limitsEnabled && Object.keys(activeLimitLocks).length) {
     $("#limitsEnabled").checked = true;
     $("#settingsSyncMessage").textContent = "Limits are locked until the daily reset.";
@@ -1664,7 +2216,8 @@ async function saveProtectionSettings() {
   focusMode = $("#distractionMode").value;
   await chrome.storage.local.set({ ...next, focusMode });
   const refreshed = await sendBackgroundMessage({ type: "settings.changed" });
-  if (!refreshed?.ok) $("#settingsSyncMessage").textContent = "Saved on this device; enforcement could not refresh.";
+  if (!refreshed?.ok)
+    $("#settingsSyncMessage").textContent = "Saved on this device; enforcement could not refresh.";
   await syncPlannerPrefs({
     extensionSettings: { ...next, ...otherPlatformFocus },
     distractionMode: focusMode,
@@ -1684,13 +2237,20 @@ $("#limitForm").addEventListener("submit", async (e) => {
   const error = $("#limitError");
   const domain = normalizeDomain(input.value);
   const minutes = Math.round(Number($("#limitMinutes").value));
-  if (!domain || minutes < 1 || minutes > 1440) { error.textContent = "Enter a website and a daily limit between 1 and 1440 minutes."; return; }
-  const result = await sendBackgroundMessage({ type: "limits.set", host: domain, minutes });
-  if (!result?.ok) {
-    error.textContent = result?.reason === "locked" ? `${domain} is locked until the daily reset.` : "Could not apply that limit.";
+  if (!domain || minutes < 1 || minutes > 1440) {
+    error.textContent = "Enter a website and a daily limit between 1 and 1440 minutes.";
     return;
   }
-  input.value = ""; error.textContent = "";
+  const result = await sendBackgroundMessage({ type: "limits.set", host: domain, minutes });
+  if (!result?.ok) {
+    error.textContent =
+      result?.reason === "locked"
+        ? `${domain} is locked until the daily reset.`
+        : "Could not apply that limit.";
+    return;
+  }
+  input.value = "";
+  error.textContent = "";
   await saveLimitToAccount();
 });
 
@@ -1712,8 +2272,14 @@ $("#blockedSiteForm").addEventListener("submit", async (event) => {
     $("#blockedSiteMessage").textContent = "Add session-only sites from Manage blocked sites.";
     return;
   }
-  if (!host) { $("#blockedSiteMessage").textContent = "Enter a website like youtube.com."; return; }
-  if (blockedSites.includes(host)) { $("#blockedSiteMessage").textContent = `${host} is already in the list.`; return; }
+  if (!host) {
+    $("#blockedSiteMessage").textContent = "Enter a website like youtube.com.";
+    return;
+  }
+  if (blockedSites.includes(host)) {
+    $("#blockedSiteMessage").textContent = `${host} is already in the list.`;
+    return;
+  }
   blockedSites = [...blockedSites, host];
   await chrome.storage.local.set({ blockedSites });
   input.value = "";
@@ -1730,7 +2296,10 @@ async function confirmSettingsPledge(kind) {
   if (kind === "limit") {
     const result = await sendBackgroundMessage({ type: "limits.remove", host });
     if (!result?.ok) {
-      $("#limitError").textContent = result?.reason === "locked" ? `${host} is locked until the daily reset.` : "Could not remove that limit.";
+      $("#limitError").textContent =
+        result?.reason === "locked"
+          ? `${host} is locked until the daily reset.`
+          : "Could not remove that limit.";
       hideSettingsPledge(kind);
       return;
     }
@@ -1753,8 +2322,12 @@ async function confirmSettingsPledge(kind) {
   await syncPlannerPrefs({ blockedSites });
 }
 
-$("#limitPledgeInput").addEventListener("input", () => updatePledge($("#limitPledgeInput"), $("#confirmLimitPledge")));
-$("#blockPledgeInput").addEventListener("input", () => updatePledge($("#blockPledgeInput"), $("#confirmBlockPledge")));
+$("#limitPledgeInput").addEventListener("input", () =>
+  updatePledge($("#limitPledgeInput"), $("#confirmLimitPledge")),
+);
+$("#blockPledgeInput").addEventListener("input", () =>
+  updatePledge($("#blockPledgeInput"), $("#confirmBlockPledge")),
+);
 $("#cancelLimitPledge").addEventListener("click", () => hideSettingsPledge("limit"));
 $("#cancelBlockPledge").addEventListener("click", () => hideSettingsPledge("block"));
 $("#confirmLimitPledge").addEventListener("click", () => void confirmSettingsPledge("limit"));
@@ -1763,7 +2336,10 @@ $("#saveResetTime").addEventListener("click", async () => {
   const value = $("#limitResetTime").value;
   const result = await sendBackgroundMessage({ type: "reset.set", value });
   if (!result?.ok) {
-    $("#limitError").textContent = result?.reason === "locked" ? "The reset time is locked until the current limit resets." : "Enter a valid reset time.";
+    $("#limitError").textContent =
+      result?.reason === "locked"
+        ? "The reset time is locked until the current limit resets."
+        : "Enter a valid reset time.";
     return;
   }
   resetTime = value;
@@ -1772,7 +2348,9 @@ $("#saveResetTime").addEventListener("click", async () => {
 });
 
 function paintCleanBrowsing() {
-  document.querySelectorAll("[data-clean]").forEach((input) => { input.checked = cleanBrowsing[input.dataset.clean] === true; });
+  document.querySelectorAll("[data-clean]").forEach((input) => {
+    input.checked = cleanBrowsing[input.dataset.clean] === true;
+  });
 }
 document.querySelectorAll("[data-clean]").forEach((input) => {
   input.addEventListener("change", () => {
@@ -1784,7 +2362,8 @@ document.querySelectorAll("[data-clean]").forEach((input) => {
 function paintSearchDisplay() {
   document.querySelectorAll("[data-settings-engine]").forEach((b) => {
     const on = b.dataset.settingsEngine === searchEngine;
-    b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(on));
   });
   $("#wallpaperAuto").checked = wpAuto;
   $("#clock24h").checked = use24h;
@@ -1793,7 +2372,8 @@ function paintSearchDisplay() {
   $("#mantraSetting").checked = showMantra;
 }
 $("#settingsEngines").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-settings-engine]"); if (!b) return;
+  const b = e.target.closest("button[data-settings-engine]");
+  if (!b) return;
   searchEngine = b.dataset.settingsEngine;
   void chrome.storage.local.set({ [ENGINE_KEY]: searchEngine });
   paintSearchEngine();
@@ -1807,7 +2387,8 @@ $(".settings-panels").addEventListener("change", async (event) => {
   otherPlatformFocus = { ...otherPlatformFocus, [key]: input.checked };
   await chrome.storage.local.set({ [key]: input.checked });
   const result = await sendBackgroundMessage({ type: "settings.changed" });
-  if (!result?.ok) $("#settingsSyncMessage").textContent = "Saved on this device; site filters could not refresh.";
+  if (!result?.ok)
+    $("#settingsSyncMessage").textContent = "Saved on this device; site filters could not refresh.";
   await syncPlannerPrefs({ extensionSettings: { ...protectionSettings, ...otherPlatformFocus } });
 });
 $("#wallpaperAuto").addEventListener("change", (e) => {
@@ -1821,9 +2402,11 @@ $("#clock24h").addEventListener("change", (e) => {
   void chrome.storage.local.set({ [CLOCK_24H_KEY]: use24h });
   tick();
 });
-["guardEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus", "notificationsEnabled"].forEach((id) => {
-  $(`#${id}`).addEventListener("change", () => void saveProtectionSettings());
-});
+["guardEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus", "notificationsEnabled"].forEach(
+  (id) => {
+    $(`#${id}`).addEventListener("change", () => void saveProtectionSettings());
+  },
+);
 $("#distractionMode").addEventListener("change", () => void saveProtectionSettings());
 $("#includeNameSetting").addEventListener("change", async (event) => {
   includeName = event.target.checked;
@@ -1862,7 +2445,10 @@ $("#saveTrackingResetTime").addEventListener("click", async () => {
   const value = $("#trackingResetTime").value;
   const result = await sendBackgroundMessage({ type: "reset.set", value });
   if (!result?.ok) {
-    $("#trackingError").textContent = result?.reason === "locked" ? "The reset time is locked until the current limit resets." : "Enter a valid reset time.";
+    $("#trackingError").textContent =
+      result?.reason === "locked"
+        ? "The reset time is locked until the current limit resets."
+        : "Enter a valid reset time.";
     return;
   }
   resetTime = value;
@@ -1895,16 +2481,39 @@ $("#hiddenSiteList").addEventListener("click", async (event) => {
 });
 
 const BACKUP_KEYS = [
-  "blockedSites", "dailyLimits", "focusMode", "resetTime", "guardEnabled", "notificationsEnabled",
-  "limitsEnabled", "instagramFocus", "youtubeFocus", ...OTHER_PLATFORM_FOCUS_KEYS, CLEAN_KEY, WALLPAPER_AUTO_KEY, CLOCK_24H_KEY,
-  START_WEEK_KEY, "hideTimerControls", HIDDEN_USAGE_SITES_KEY, "trackAudibleTabs", USAGE_TRACKING_KEY,
-  "siteUsageHistory", "siteUsageSessions",
+  "blockedSites",
+  "dailyLimits",
+  "focusMode",
+  "resetTime",
+  "guardEnabled",
+  "notificationsEnabled",
+  "limitsEnabled",
+  "instagramFocus",
+  "youtubeFocus",
+  ...OTHER_PLATFORM_FOCUS_KEYS,
+  CLEAN_KEY,
+  WALLPAPER_AUTO_KEY,
+  CLOCK_24H_KEY,
+  START_WEEK_KEY,
+  "hideTimerControls",
+  HIDDEN_USAGE_SITES_KEY,
+  "trackAudibleTabs",
+  USAGE_TRACKING_KEY,
+  "siteUsageHistory",
+  "siteUsageSessions",
 ];
 $("#exportUsageData").addEventListener("click", async () => {
   try {
     const stored = await chrome.storage.local.get(BACKUP_KEYS);
-    const backup = { format: "StudyPilotFocusBackup", version: 1, exportedAt: new Date().toISOString(), data: stored };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
+    const backup = {
+      format: "StudyPilotFocusBackup",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      data: stored,
+    };
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }),
+    );
     const link = document.createElement("a");
     link.href = url;
     link.download = "studypilot-focus-backup.json";
@@ -1923,41 +2532,101 @@ $("#importUsageData").addEventListener("change", async (event) => {
   try {
     if (file.size > 2_000_000) throw new Error("The backup file is too large.");
     const backup = JSON.parse(await file.text());
-    if (backup?.format !== "StudyPilotFocusBackup" || backup.version !== 1 || !backup.data || typeof backup.data !== "object") {
+    if (
+      backup?.format !== "StudyPilotFocusBackup" ||
+      backup.version !== 1 ||
+      !backup.data ||
+      typeof backup.data !== "object"
+    ) {
       throw new Error("This is not a supported StudyPilot Focus backup.");
     }
     const snapshot = await sendBackgroundMessage({ type: "limits.snapshot" });
-    if (Object.keys(snapshot?.locks || {}).length) throw new Error("Wait for active site limits to reset before restoring a backup.");
+    if (Object.keys(snapshot?.locks || {}).length)
+      throw new Error("Wait for active site limits to reset before restoring a backup.");
     const data = backup.data;
     const restored = {};
-    for (const key of ["guardEnabled", "notificationsEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus", ...OTHER_PLATFORM_FOCUS_KEYS, "trackAudibleTabs", USAGE_TRACKING_KEY, WALLPAPER_AUTO_KEY, CLOCK_24H_KEY, "hideTimerControls"]) {
+    for (const key of [
+      "guardEnabled",
+      "notificationsEnabled",
+      "limitsEnabled",
+      "instagramFocus",
+      "youtubeFocus",
+      ...OTHER_PLATFORM_FOCUS_KEYS,
+      "trackAudibleTabs",
+      USAGE_TRACKING_KEY,
+      WALLPAPER_AUTO_KEY,
+      CLOCK_24H_KEY,
+      "hideTimerControls",
+    ]) {
       if (typeof data[key] === "boolean") restored[key] = data[key];
     }
-    if (Number(data[START_WEEK_KEY]) === 0 || Number(data[START_WEEK_KEY]) === 1) restored[START_WEEK_KEY] = Number(data[START_WEEK_KEY]);
-    if (Array.isArray(data.blockedSites)) restored.blockedSites = [...new Set(data.blockedSites.map((site) => typeof site === "string" ? normalizeDomain(site) : "").filter(Boolean))];
-    if (Array.isArray(data[HIDDEN_USAGE_SITES_KEY])) restored[HIDDEN_USAGE_SITES_KEY] = [...new Set(data[HIDDEN_USAGE_SITES_KEY].map((site) => typeof site === "string" ? normalizeDomain(site) : "").filter(Boolean))];
+    if (Number(data[START_WEEK_KEY]) === 0 || Number(data[START_WEEK_KEY]) === 1)
+      restored[START_WEEK_KEY] = Number(data[START_WEEK_KEY]);
+    if (Array.isArray(data.blockedSites))
+      restored.blockedSites = [
+        ...new Set(
+          data.blockedSites
+            .map((site) => (typeof site === "string" ? normalizeDomain(site) : ""))
+            .filter(Boolean),
+        ),
+      ];
+    if (Array.isArray(data[HIDDEN_USAGE_SITES_KEY]))
+      restored[HIDDEN_USAGE_SITES_KEY] = [
+        ...new Set(
+          data[HIDDEN_USAGE_SITES_KEY].map((site) =>
+            typeof site === "string" ? normalizeDomain(site) : "",
+          ).filter(Boolean),
+        ),
+      ];
     if (data[CLEAN_KEY] && typeof data[CLEAN_KEY] === "object") {
-      restored[CLEAN_KEY] = Object.fromEntries(Object.keys(CLEAN_DEFAULTS)
-        .filter((key) => typeof data[CLEAN_KEY][key] === "boolean")
-        .map((key) => [key, data[CLEAN_KEY][key]]));
+      restored[CLEAN_KEY] = Object.fromEntries(
+        Object.keys(CLEAN_DEFAULTS)
+          .filter((key) => typeof data[CLEAN_KEY][key] === "boolean")
+          .map((key) => [key, data[CLEAN_KEY][key]]),
+      );
     }
-    if (data.dailyLimits && typeof data.dailyLimits === "object" && !Array.isArray(data.dailyLimits)) {
-      restored.dailyLimits = Object.fromEntries(Object.entries(data.dailyLimits).map(([host, minutes]) => [
-        normalizeDomain(host),
-        Math.min(1440, Math.max(1, Math.round(Number(minutes) || 0))),
-      ]).filter(([host, minutes]) => host && minutes));
+    if (
+      data.dailyLimits &&
+      typeof data.dailyLimits === "object" &&
+      !Array.isArray(data.dailyLimits)
+    ) {
+      restored.dailyLimits = Object.fromEntries(
+        Object.entries(data.dailyLimits)
+          .map(([host, minutes]) => [
+            normalizeDomain(host),
+            Math.min(1440, Math.max(1, Math.round(Number(minutes) || 0))),
+          ])
+          .filter(([host, minutes]) => host && minutes),
+      );
     }
-    if (typeof data.resetTime === "string" && /^\d{1,2}:\d{2}$/.test(data.resetTime)) restored.resetTime = data.resetTime;
+    if (typeof data.resetTime === "string" && /^\d{1,2}:\d{2}$/.test(data.resetTime))
+      restored.resetTime = data.resetTime;
     if (["off", "pause", "subtract"].includes(data.focusMode)) restored.focusMode = data.focusMode;
-    if (data.siteUsageHistory && typeof data.siteUsageHistory === "object" && !Array.isArray(data.siteUsageHistory)) {
-      const entries = Object.entries(data.siteUsageHistory).filter(([key, seconds]) =>
-        /^\d{4}-\d{2}-\d{2}:[a-z0-9.-]+$/.test(key) && Number.isFinite(Number(seconds)) && Number(seconds) >= 0);
+    if (
+      data.siteUsageHistory &&
+      typeof data.siteUsageHistory === "object" &&
+      !Array.isArray(data.siteUsageHistory)
+    ) {
+      const entries = Object.entries(data.siteUsageHistory).filter(
+        ([key, seconds]) =>
+          /^\d{4}-\d{2}-\d{2}:[a-z0-9.-]+$/.test(key) &&
+          Number.isFinite(Number(seconds)) &&
+          Number(seconds) >= 0,
+      );
       if (entries.length > 10_000) throw new Error("The backup contains too much usage history.");
       restored.siteUsageHistory = Object.fromEntries(entries);
     }
-    if (data.siteUsageSessions && typeof data.siteUsageSessions === "object" && !Array.isArray(data.siteUsageSessions)) {
-      const entries = Object.entries(data.siteUsageSessions).filter(([key, count]) =>
-        /^\d{4}-\d{2}-\d{2}:[a-z0-9.-]+$/.test(key) && Number.isInteger(Number(count)) && Number(count) >= 0);
+    if (
+      data.siteUsageSessions &&
+      typeof data.siteUsageSessions === "object" &&
+      !Array.isArray(data.siteUsageSessions)
+    ) {
+      const entries = Object.entries(data.siteUsageSessions).filter(
+        ([key, count]) =>
+          /^\d{4}-\d{2}-\d{2}:[a-z0-9.-]+$/.test(key) &&
+          Number.isInteger(Number(count)) &&
+          Number(count) >= 0,
+      );
       if (entries.length > 10_000) throw new Error("The backup contains too many session records.");
       restored.siteUsageSessions = Object.fromEntries(entries);
     }
@@ -1967,28 +2636,45 @@ $("#importUsageData").addEventListener("change", async (event) => {
     paintSettings();
     $("#privacyMessage").textContent = "Backup restored. Account credentials were not imported.";
   } catch (error) {
-    $("#privacyMessage").textContent = error instanceof Error ? error.message : "Could not restore the backup.";
+    $("#privacyMessage").textContent =
+      error instanceof Error ? error.message : "Could not restore the backup.";
   }
 });
 $("#clearUsageData").addEventListener("click", async () => {
-  if (!window.confirm("Clear local website-usage history? Daily limit enforcement data will remain unchanged.")) return;
+  if (
+    !window.confirm(
+      "Clear local website-usage history? Daily limit enforcement data will remain unchanged.",
+    )
+  )
+    return;
   const result = await sendBackgroundMessage({ type: "usage.clear" });
   if (!result?.ok) {
     $("#privacyMessage").textContent = "Could not clear website-usage history.";
     return;
   }
-  $("#privacyMessage").textContent = "Website-usage history cleared. Daily limit enforcement was unchanged.";
+  $("#privacyMessage").textContent =
+    "Website-usage history cleared. Daily limit enforcement was unchanged.";
   void paintUsageDashboard();
 });
 
 async function paintAccount() {
-  const { authSession, newtabCache } = await chrome.storage.local.get(["authSession", "newtabCache"]);
+  const { authSession, newtabCache } = await chrome.storage.local.get([
+    "authSession",
+    "newtabCache",
+  ]);
   const signedIn = Boolean(authSession?.user?.id);
   $("#accountStatus").textContent = signedIn ? "Connected" : "Not connected";
   $("#accountEmail").textContent = authSession?.user?.email || "None";
-  $("#accountName").textContent = displayName === "there" ? newtabCache?.name || "Not set" : displayName;
+  $("#accountName").textContent =
+    displayName === "there" ? newtabCache?.name || "Not set" : displayName;
   $("#accountSynced").textContent = newtabCache?.syncedAt
-    ? new Date(newtabCache.syncedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: !use24h })
+    ? new Date(newtabCache.syncedAt).toLocaleString(undefined, {
+        day: "numeric",
+        month: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: !use24h,
+      })
     : "Never";
   $("#signOut").disabled = !signedIn;
 }
@@ -2000,27 +2686,42 @@ $("#signOut").addEventListener("click", async () => {
 $("#closeSettings").addEventListener("click", closeSettings);
 $("#settingsScrim").addEventListener("click", closeSettings);
 $(".settings-nav").addEventListener("click", (e) => {
-  const tab = e.target.closest("[data-settings-tab]"); if (tab) showSettingsTab(tab.dataset.settingsTab);
+  const tab = e.target.closest("[data-settings-tab]");
+  if (tab) showSettingsTab(tab.dataset.settingsTab);
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !settingsLayer.classList.contains("hidden")) { closeSettings(); return; }
+  if (e.key === "Escape" && !settingsLayer.classList.contains("hidden")) {
+    closeSettings();
+    return;
+  }
   if (e.key !== "," || e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
   e.preventDefault();
   openSettings();
 });
 
-chrome.storage.local.get({ [CLEAN_KEY]: CLEAN_DEFAULTS, [WALLPAPER_AUTO_KEY]: true, [CLOCK_24H_KEY]: false }).then((saved) => {
-  cleanBrowsing = { ...CLEAN_DEFAULTS, ...saved[CLEAN_KEY] };
-  wpAuto = saved[WALLPAPER_AUTO_KEY] !== false;
-  use24h = saved[CLOCK_24H_KEY] === true;
-  paintSearchDisplay();
-  tick();
-  scheduleWallpaper();
-});
+chrome.storage.local
+  .get({ [CLEAN_KEY]: CLEAN_DEFAULTS, [WALLPAPER_AUTO_KEY]: true, [CLOCK_24H_KEY]: false })
+  .then((saved) => {
+    cleanBrowsing = { ...CLEAN_DEFAULTS, ...saved[CLEAN_KEY] };
+    wpAuto = saved[WALLPAPER_AUTO_KEY] !== false;
+    use24h = saved[CLOCK_24H_KEY] === true;
+    paintSearchDisplay();
+    tick();
+    scheduleWallpaper();
+  });
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local" || settingsLayer.classList.contains("hidden")) return;
-  if (changes.blockedSites || changes.dailyLimits || changes.limitLocks || changes.nuclearUntil || changes.guardEnabled || changes.limitsEnabled || changes.focusMode || OTHER_PLATFORM_FOCUS_KEYS.some((key) => changes[key])) {
+  if (
+    changes.blockedSites ||
+    changes.dailyLimits ||
+    changes.limitLocks ||
+    changes.nuclearUntil ||
+    changes.guardEnabled ||
+    changes.limitsEnabled ||
+    changes.focusMode ||
+    OTHER_PLATFORM_FOCUS_KEYS.some((key) => changes[key])
+  ) {
     void refreshSettingsState().then(paintSettings);
   }
 });
@@ -2043,61 +2744,83 @@ function normalizeLinkUrl(raw) {
   if (!value) throw new Error("Enter a website address.");
   const withProtocol = /^https?:\/\//i.test(value) ? value : `https://${value}`;
   let parsed;
-  try { parsed = new URL(withProtocol); } catch { throw new Error("That address doesn't look right."); }
-  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") throw new Error("Only http and https links are allowed.");
+  try {
+    parsed = new URL(withProtocol);
+  } catch {
+    throw new Error("That address doesn't look right.");
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:")
+    throw new Error("Only http and https links are allowed.");
   if (!parsed.hostname.includes(".")) throw new Error("Enter a full website like youtube.com.");
   return parsed.href;
 }
 
 function faviconFor(url) {
-  try { return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(new URL(url).hostname)}&sz=64`; }
-  catch { return ""; }
+  try {
+    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(new URL(url).hostname)}&sz=64`;
+  } catch {
+    return "";
+  }
 }
 
 function paintBookmarks() {
   const grid = $("#bookmarkGrid");
-  grid.replaceChildren(...links.map((link) => {
-    const tile = document.createElement("a");
-    tile.className = "bookmark-tile";
-    tile.href = link.url;
-    tile.target = "_blank";
-    tile.rel = "noopener";
-    const icon = document.createElement("span");
-    icon.className = "bookmark-icon";
-    const src = faviconFor(link.url);
-    if (src) {
-      const img = document.createElement("img");
-      img.src = src;
-      img.alt = "";
-      img.loading = "lazy";
-      img.addEventListener("error", () => {
+  grid.replaceChildren(
+    ...links.map((link) => {
+      const tile = document.createElement("a");
+      tile.className = "bookmark-tile";
+      tile.href = link.url;
+      tile.target = "_blank";
+      tile.rel = "noopener";
+      const icon = document.createElement("span");
+      icon.className = "bookmark-icon";
+      const src = faviconFor(link.url);
+      if (src) {
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = "";
+        img.loading = "lazy";
+        img.addEventListener(
+          "error",
+          () => {
+            const initial = document.createElement("span");
+            initial.className = "bookmark-initial";
+            initial.textContent = (link.title || "?").charAt(0).toUpperCase();
+            img.replaceWith(initial);
+          },
+          { once: true },
+        );
+        icon.append(img);
+      } else {
         const initial = document.createElement("span");
         initial.className = "bookmark-initial";
         initial.textContent = (link.title || "?").charAt(0).toUpperCase();
-        img.replaceWith(initial);
-      }, { once: true });
-      icon.append(img);
-    } else {
-      const initial = document.createElement("span");
-      initial.className = "bookmark-initial";
-      initial.textContent = (link.title || "?").charAt(0).toUpperCase();
-      icon.append(initial);
-    }
-    const title = document.createElement("span");
-    title.className = "bookmark-title";
-    title.textContent = link.title;
-    const del = document.createElement("button");
-    del.className = "bookmark-delete";
-    del.type = "button";
-    del.title = "Remove link";
-    del.setAttribute("aria-label", `Remove ${link.title}`);
-    del.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-    del.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); removeLink(link.id); });
-    del.addEventListener("keydown", (e) => e.stopPropagation());
-    tile.addEventListener("contextmenu", (e) => { e.preventDefault(); removeLink(link.id); });
-    tile.append(icon, title, del);
-    return tile;
-  }));
+        icon.append(initial);
+      }
+      const title = document.createElement("span");
+      title.className = "bookmark-title";
+      title.textContent = link.title;
+      const del = document.createElement("button");
+      del.className = "bookmark-delete";
+      del.type = "button";
+      del.title = "Remove link";
+      del.setAttribute("aria-label", `Remove ${link.title}`);
+      del.innerHTML =
+        '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+      del.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        removeLink(link.id);
+      });
+      del.addEventListener("keydown", (e) => e.stopPropagation());
+      tile.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        removeLink(link.id);
+      });
+      tile.append(icon, title, del);
+      return tile;
+    }),
+  );
 }
 
 async function saveLinks() {
@@ -2156,7 +2879,9 @@ $("#addLinkForm").addEventListener("submit", async (e) => {
     paintBookmarks();
     $("#addLinkForm").classList.add("hidden");
     $("#addLinkButton").classList.remove("hidden");
-    $("#linkUrl").value = ""; $("#linkTitle").value = ""; error.textContent = "";
+    $("#linkUrl").value = "";
+    $("#linkTitle").value = "";
+    error.textContent = "";
   } catch (err) {
     error.textContent = err instanceof Error ? err.message : "Couldn't save that link.";
   }
@@ -2197,44 +2922,88 @@ document.addEventListener("pointerdown", (e) => {
     !e.target.closest("#searchPopover, #searchBtn")
   )
     setSearchOpen(false);
-  if (($("#linksPopover").classList.contains("open") || $("#focusPopover").classList.contains("open")) && !e.target.closest(".control-popover, .top-controls")) setTopPopover(null);
+  if (
+    ($("#linksPopover").classList.contains("open") ||
+      $("#focusPopover").classList.contains("open")) &&
+    !e.target.closest(".control-popover, .top-controls")
+  )
+    setTopPopover(null);
   if (focusStatsOpen && !e.target.closest("#focusStats, #focusSummary")) setFocusStatsOpen(false);
-  if ($("#nuclearSitesPanel").classList.contains("hidden") === false && !e.target.closest("#nuclearSitesPanel, #manageNuclearSites")) setNuclearSitesOpen(false);
-  for (const [popoverId, buttonId] of [["clockPopover", "clockMenuButton"], ["greetingPopover", "greetingMenuButton"], ["goalPopover", "goalMenuButton"]]) {
-    if ($(`#${popoverId}`).classList.contains("open") && !e.target.closest(`#${popoverId}, #${buttonId}`)) openInlinePopover(popoverId, buttonId, false);
+  if (
+    $("#nuclearSitesPanel").classList.contains("hidden") === false &&
+    !e.target.closest("#nuclearSitesPanel, #manageNuclearSites")
+  )
+    setNuclearSitesOpen(false);
+  for (const [popoverId, buttonId] of [
+    ["clockPopover", "clockMenuButton"],
+    ["greetingPopover", "greetingMenuButton"],
+    ["goalPopover", "goalMenuButton"],
+  ]) {
+    if (
+      $(`#${popoverId}`).classList.contains("open") &&
+      !e.target.closest(`#${popoverId}, #${buttonId}`)
+    )
+      openInlinePopover(popoverId, buttonId, false);
   }
-  if ($("#searchEngineMenu").classList.contains("open") && !e.target.closest("#searchEngineMenu, #searchEngineButton")) {
+  if (
+    $("#searchEngineMenu").classList.contains("open") &&
+    !e.target.closest("#searchEngineMenu, #searchEngineButton")
+  ) {
     $("#searchEngineMenu").classList.remove("open");
     $("#searchEngineMenu").setAttribute("aria-hidden", "true");
     $("#searchEngineButton").setAttribute("aria-expanded", "false");
   }
 });
-document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape") return;
-  if (!$("#nuclearSitesPanel").classList.contains("hidden")) { setNuclearSitesOpen(false); e.stopPropagation(); }
-  if (focusStatsOpen) { setFocusStatsOpen(false); e.stopPropagation(); }
-  if ($("#photoMenu").classList.contains("open")) {
-    setPhotoMenu(false);
-    e.stopPropagation();
-  }
-  if ($("#searchPopover").classList.contains("open")) {
-    setSearchOpen(false);
-    e.stopPropagation();
-  }
-  for (const [popoverId, buttonId] of [["clockPopover", "clockMenuButton"], ["greetingPopover", "greetingMenuButton"], ["goalPopover", "goalMenuButton"]]) {
-    if ($(`#${popoverId}`).classList.contains("open")) { openInlinePopover(popoverId, buttonId, false); e.stopPropagation(); }
-  }
-  if ($("#searchEngineMenu").classList.contains("open")) {
-    $("#searchEngineMenu").classList.remove("open");
-    $("#searchEngineMenu").setAttribute("aria-hidden", "true");
-    $("#searchEngineButton").setAttribute("aria-expanded", "false");
-    e.stopPropagation();
-  }
-  if ($("#linksPopover").classList.contains("open") || $("#focusPopover").classList.contains("open")) { setTopPopover(null); e.stopPropagation(); }
-}, true);
+document.addEventListener(
+  "keydown",
+  (e) => {
+    if (e.key !== "Escape") return;
+    if (!$("#nuclearSitesPanel").classList.contains("hidden")) {
+      setNuclearSitesOpen(false);
+      e.stopPropagation();
+    }
+    if (focusStatsOpen) {
+      setFocusStatsOpen(false);
+      e.stopPropagation();
+    }
+    if ($("#photoMenu").classList.contains("open")) {
+      setPhotoMenu(false);
+      e.stopPropagation();
+    }
+    if ($("#searchPopover").classList.contains("open")) {
+      setSearchOpen(false);
+      e.stopPropagation();
+    }
+    for (const [popoverId, buttonId] of [
+      ["clockPopover", "clockMenuButton"],
+      ["greetingPopover", "greetingMenuButton"],
+      ["goalPopover", "goalMenuButton"],
+    ]) {
+      if ($(`#${popoverId}`).classList.contains("open")) {
+        openInlinePopover(popoverId, buttonId, false);
+        e.stopPropagation();
+      }
+    }
+    if ($("#searchEngineMenu").classList.contains("open")) {
+      $("#searchEngineMenu").classList.remove("open");
+      $("#searchEngineMenu").setAttribute("aria-hidden", "true");
+      $("#searchEngineButton").setAttribute("aria-expanded", "false");
+      e.stopPropagation();
+    }
+    if (
+      $("#linksPopover").classList.contains("open") ||
+      $("#focusPopover").classList.contains("open")
+    ) {
+      setTopPopover(null);
+      e.stopPropagation();
+    }
+  },
+  true,
+);
 
 chrome.storage.local.get({ [LINKS_KEY]: DEFAULT_LINKS }).then((saved) => {
-  links = Array.isArray(saved[LINKS_KEY]) && saved[LINKS_KEY].length ? saved[LINKS_KEY] : DEFAULT_LINKS;
+  links =
+    Array.isArray(saved[LINKS_KEY]) && saved[LINKS_KEY].length ? saved[LINKS_KEY] : DEFAULT_LINKS;
   void saveLinks();
   paintBookmarks();
 });
