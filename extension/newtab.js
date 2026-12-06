@@ -15,7 +15,8 @@ function tick() {
   const hour = now.getHours();
   $("#greetingTimeOfDay").textContent =
     `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}${includeName ? "," : ""}`;
-  $("#greetingName").classList.toggle("hidden", !includeName);
+  const greetingName = $("#greetingName") || $(".greeting-name-input");
+  greetingName?.classList.toggle("hidden", !includeName);
 }
 tick();
 setInterval(tick, 10_000);
@@ -592,7 +593,8 @@ function openInlinePopover(id, buttonId, open) {
 
 function setDisplayName(value) {
   displayName = value.trim() || "there";
-  $("#greetingName").textContent = displayName;
+  const greetingName = $("#greetingName");
+  if (greetingName) greetingName.textContent = displayName;
   tick();
 }
 
@@ -644,7 +646,10 @@ function editDisplayName() {
   const finish = async (save) => {
     if (saved) return;
     saved = true;
-    if (save) await saveDisplayName(input.value);
+    if (save) {
+      await saveDisplayName(input.value);
+      button.textContent = displayName;
+    }
     input.replaceWith(button);
   };
   input.addEventListener("keydown", (event) => {
