@@ -442,3 +442,136 @@ html,body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-ser
 .search-popover{width:min(320px,calc(100vw - 160px))}
 @media(max-width:700px){.search-popover{width:min(280px,calc(100vw - 150px))}}
 @media(max-width:560px){.control-popover{left:16px;right:16px;width:auto;top:150px}}
+
+/* ---- independent photo, focus, clock and greeting controls ---- */
+.focus-summary{align-items:flex-end;border:0;background:transparent;padding:0;text-align:right;cursor:pointer}
+.focus-summary:hover{color:#fff}
+.weather{padding:0;background:transparent;border:0;text-align:left}
+.weather:hover{opacity:.9}
+.weather:focus-visible{outline:2px solid rgba(255,255,255,.7);outline-offset:5px;border-radius:4px}
+.photo-controls{position:relative;display:flex;align-items:center;gap:12px;z-index:3}
+.photo-credit{width:auto;max-width:min(320px,40vw);padding:4px 0}
+.photo-stats-button{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;color:rgba(255,255,255,.82);transition:background .15s,color .15s}
+.photo-stats-button:hover,.photo-stats-button:focus-visible{background:rgba(255,255,255,.14);color:#fff}
+.photo-menu-heading,.stats-header,.nuclear-sites-panel header{display:flex;align-items:center;justify-content:space-between}
+.photo-menu-heading{padding:0 2px 8px}
+.photo-menu-heading strong{font-size:13px;font-weight:600}
+.photo-menu-title{padding:4px 2px 10px}
+.photo-menu-title a{color:rgba(255,255,255,.65)}
+.photo-action-icon{width:17px;text-align:center;font-size:19px;line-height:1}
+.inline-menu-button{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;color:rgba(255,255,255,.78);font-size:14px;letter-spacing:1px;opacity:0;pointer-events:none;transition:opacity .15s,background .15s}
+.clock-group,.greeting-row,.goal-heading{position:relative;display:flex;align-items:center;justify-content:center}
+.clock-group:hover>.inline-menu-button,.clock-group:focus-within>.inline-menu-button,
+.greeting-row:hover>.inline-menu-button,.greeting-row:focus-within>.inline-menu-button,
+.goal-heading:hover>.inline-menu-button,.goal-heading:focus-within>.inline-menu-button{opacity:1;pointer-events:auto}
+.clock-group>.inline-menu-button{position:absolute;right:-34px;top:50%;transform:translateY(-50%)}
+.greeting-row>.inline-menu-button,.goal-heading>.inline-menu-button{position:absolute;right:-34px}
+.inline-menu-button:hover,.inline-menu-button[aria-expanded=true]{background:rgba(255,255,255,.14);color:#fff}
+.greeting-row{margin-top:6px}
+.greeting{margin:0}
+.greeting-name-input{width:min(260px,45vw);padding:0 2px;color:#fff;text-align:center;font:inherit;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.8);outline:0}
+#greetingName{padding:0;color:inherit;font:inherit;font-weight:inherit;letter-spacing:inherit;text-shadow:inherit}
+#greetingName:hover{text-decoration:underline;text-decoration-color:rgba(255,255,255,.55);text-underline-offset:5px}
+.inline-popover{position:absolute;z-index:8;min-width:210px;padding:8px;border:1px solid rgba(255,255,255,.13);border-radius:14px;background:rgba(22,23,26,.9);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:0 18px 48px -20px rgba(0,0,0,.8);opacity:0;pointer-events:none;transform:translateY(5px);transition:opacity .14s,transform .14s}
+.inline-popover.open{opacity:1;pointer-events:auto;transform:none}
+.clock-popover{top:calc(50% + 24px);right:-46px}
+.greeting-popover,.goal-popover{top:calc(100% + 8px);right:-38px}
+.inline-popover button,.inline-popover label{width:100%;display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:9px;color:rgba(255,255,255,.92);font-size:13px;text-align:left;white-space:nowrap}
+.inline-popover button:hover{background:rgba(255,255,255,.09)}
+.inline-popover input{accent-color:#fff}
+.goal-heading{margin-top:24px}
+.goal-prompt{margin:0}
+.daily-goal{position:relative}
+.goal-field{position:relative}
+#dailyGoalInput{padding-right:34px}
+.search-engine-button{position:absolute;right:0;top:50%;width:30px;height:30px;display:none;place-items:center;transform:translateY(-50%);border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:16px;font-weight:700}
+.search-engine-button.visible{display:grid}
+.daily-goal.search-mode #dailyGoalInput{padding-right:34px}
+.daily-goal:not(.search-mode) #dailyGoalInput{padding-right:0}
+.search-engine-button:hover,.search-engine-button[aria-expanded=true]{background:rgba(255,255,255,.24)}
+.search-engine-menu{position:absolute;right:0;bottom:calc(100% + 10px);z-index:9;width:190px;padding:6px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(22,23,26,.92);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:0 20px 50px -22px rgba(0,0,0,.8);opacity:0;pointer-events:none;transform:translateY(5px);transition:opacity .14s,transform .14s}
+.search-engine-menu.open{opacity:1;pointer-events:auto;transform:none}
+.search-engine-menu button{width:100%;display:flex;align-items:center;gap:10px;padding:8px;border-radius:9px;text-align:left;color:rgba(255,255,255,.92);font-size:12px}
+.search-engine-menu button:hover,.search-engine-menu button[aria-selected=true]{background:rgba(255,255,255,.1)}
+.engine-icon{width:22px;height:22px;display:grid;place-items:center;border-radius:7px;background:rgba(255,255,255,.12);color:#fff;font-weight:700}
+
+/* ---- focus history ---- */
+.stats-panel{position:fixed;top:88px;right:28px;z-index:11;width:min(380px,calc(100vw - 32px));max-height:calc(100vh - 112px);overflow:auto;padding:18px;border:1px solid rgba(255,255,255,.13);border-radius:20px;background:rgba(22,23,26,.9);-webkit-backdrop-filter:blur(26px) saturate(160%);backdrop-filter:blur(26px) saturate(160%);box-shadow:0 28px 75px -24px rgba(0,0,0,.8);opacity:0;pointer-events:none;transform:translateY(-8px);transition:opacity .16s,transform .16s}
+.stats-panel.open{opacity:1;pointer-events:auto;transform:none}
+.stats-header{margin-bottom:14px}
+.stats-header>div{display:flex;flex-direction:column;gap:4px}
+.stats-header strong,.stats-history-head strong{font-size:16px;font-weight:600}
+.stats-header span,.stats-history-head span{color:rgba(255,255,255,.55);font-size:11px}
+.stats-range-label{display:block;margin-bottom:5px;color:rgba(255,255,255,.6);font-size:11px}
+#statsRange{width:100%;padding:9px 10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.06);color:#fff;font-size:12px}
+#statsRange option{background:#202124}
+.stats-chart{height:94px;display:flex;align-items:flex-end;gap:5px;margin:14px 0;padding:0 2px}
+.stats-chart-column{height:100%;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px}
+.stats-chart-column>span{width:min(22px,90%);min-height:2px;border-radius:4px 4px 2px 2px;background:rgba(255,255,255,.78);transition:height .2s}
+.stats-chart-column small{color:rgba(255,255,255,.52);font-size:9px}
+.stats-breakdown{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:16px}
+.stats-breakdown>div{min-width:0;padding:10px 8px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(255,255,255,.05)}
+.stats-breakdown strong,.stats-breakdown span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stats-breakdown strong{font-size:16px;font-weight:600}
+.stats-breakdown span{margin-top:4px;color:rgba(255,255,255,.58);font-size:10px}
+.stats-history-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.stats-history-list{gap:6px;max-height:220px;overflow:auto}
+.stats-history-list li{display:flex;flex-direction:column;gap:4px;padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.05)}
+.stats-history-list strong{font-size:12px;font-weight:600}
+.stats-history-list span,.stats-history-empty{color:rgba(255,255,255,.58);font-size:11px}
+.stats-history-empty{padding:14px 8px;text-align:center}
+
+/* ---- custom Nuclear Mode timer and blurred session view ---- */
+.nuke-modal{width:min(420px,calc(100vw - 32px));background:rgba(24,25,27,.94)}
+.nuke-description{margin:-8px 0 18px;color:rgba(255,255,255,.62);font-size:12px;line-height:1.5}
+.nuke-duration{display:flex;align-items:flex-end;justify-content:center;gap:12px;margin:18px 0}
+.nuke-duration>span{padding-bottom:10px;color:rgba(255,255,255,.55);font-size:22px}
+.nuke-duration label{display:flex;flex-direction:column;gap:7px;color:rgba(255,255,255,.6);font-size:11px}
+.nuke-duration input{width:104px;height:54px;padding:6px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:rgba(255,255,255,.07);font-size:30px;font-variant-numeric:tabular-nums;text-align:center}
+.nuke-presets{display:flex;justify-content:center;gap:7px;margin-bottom:14px}
+.nuke-preset{padding:7px 10px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(255,255,255,.06);font-size:11px}
+.nuke-preset:hover{background:rgba(255,255,255,.14)}
+.nuke-start{width:100%;padding:12px;border-radius:12px;background:#f4f4f5;color:#111214;font-weight:650}
+.nuke-start:disabled{opacity:.5;cursor:wait}
+.nuke-msg{color:rgba(255,255,255,.72)}
+.nuclear-experience{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;background:rgba(9,10,11,.34);-webkit-backdrop-filter:blur(13px) brightness(.66);backdrop-filter:blur(13px) brightness(.66)}
+.nuclear-quote{max-width:min(740px,90vw);font-size:clamp(2rem,6vw,4.5rem);font-weight:500;line-height:1.15;letter-spacing:-.035em;text-align:center;text-shadow:0 8px 40px rgba(0,0,0,.5);animation:nuclear-quote-in .35s ease both;opacity:1;transition:opacity 2s ease,transform 2s ease}
+.nuclear-quote.fading{opacity:0;transform:translateY(-8px)}
+.nuclear-timer-view{display:flex;flex-direction:column;align-items:center;gap:16px}
+.nuclear-timer-view>span{color:rgba(255,255,255,.75);font-size:13px;letter-spacing:.16em;text-transform:uppercase}
+.nuclear-timer-view strong{font-size:clamp(5rem,18vw,12rem);font-weight:500;line-height:1;letter-spacing:-.06em;font-variant-numeric:tabular-nums;text-shadow:0 8px 50px rgba(0,0,0,.5)}
+.nuclear-timer-view button{padding:10px 16px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(255,255,255,.1);font-size:13px}
+.nuclear-timer-view button:hover{background:rgba(255,255,255,.2)}
+@keyframes nuclear-quote-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.nuclear-sites-panel{position:fixed;left:50%;top:50%;z-index:22;width:min(420px,calc(100vw - 32px));max-height:min(80vh,620px);overflow:auto;padding:18px;border:1px solid rgba(255,255,255,.15);border-radius:18px;background:rgba(22,23,26,.96);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:0 24px 70px -20px rgba(0,0,0,.8);transform:translate(-50%,-50%)}
+.nuclear-sites-panel header{gap:16px;margin-bottom:14px}
+.nuclear-sites-panel header div{display:flex;flex-direction:column;gap:4px}
+.nuclear-sites-panel header strong{font-size:16px}
+.nuclear-sites-panel header span{color:rgba(255,255,255,.58);font-size:11px}
+.nuclear-sites-panel header button{width:30px;height:30px;border-radius:8px;color:rgba(255,255,255,.65);font-size:22px}
+.nuclear-sites-panel header button:hover{background:rgba(255,255,255,.1);color:#fff}
+#nuclearSiteForm{display:flex;gap:7px}
+#nuclearSiteInput{flex:1;min-width:0;height:40px;padding:0 11px;border:1px solid rgba(255,255,255,.12);border-radius:10px;background:rgba(255,255,255,.06);outline:none;font-size:12px}
+#nuclearSiteInput:focus{border-color:rgba(255,255,255,.4)}
+#nuclearSiteForm button{padding:0 13px;border-radius:10px;background:#f4f4f5;color:#111214;font-size:12px;font-weight:600}
+#nuclearSiteForm button:disabled{opacity:.5}
+#nuclearSiteMessage{min-height:15px;margin:8px 0;color:rgba(255,255,255,.65);font-size:11px}
+.nuclear-sites-list{gap:5px;max-height:300px;overflow:auto}
+.nuclear-sites-list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;background:rgba(255,255,255,.05);font-size:12px}
+.nuclear-sites-list .site-lock{color:rgba(255,255,255,.55);font-size:10px}
+.nuclear-sites-list .nuclear-site-empty{justify-content:center;color:rgba(255,255,255,.55)}
+@media(max-width:700px){
+  .stats-panel{top:82px;right:16px;width:min(360px,calc(100vw - 32px))}
+  .clock-group>.inline-menu-button{right:-22px}
+  .greeting-row>.inline-menu-button,.goal-heading>.inline-menu-button{right:-20px}
+}
+@media(max-width:560px){
+  .photo-controls{gap:5px}
+  .photo-credit{max-width:38vw;font-size:11px}
+  .photo-stats-button{width:26px;height:26px}
+  .inline-menu-button{opacity:.7;pointer-events:auto}
+  .clock-group>.inline-menu-button{right:-28px}
+  .greeting-row>.inline-menu-button,.goal-heading>.inline-menu-button{right:-24px}
+  .stats-panel{top:76px;right:12px;max-height:calc(100vh - 90px)}
+  .nuke-duration input{width:84px}
+}

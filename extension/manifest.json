@@ -13,7 +13,8 @@
     "scripting",
     "contextMenus",
     "offscreen",
-    "activeTab"
+    "activeTab",
+    "geolocation"
   ],
   "chrome_url_overrides": {
     "newtab": "newtab.html"

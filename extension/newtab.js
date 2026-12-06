@@ -2,6 +2,8 @@ const CFG = globalThis.STUDYPILOT_CONFIG;
 const $ = (s) => document.querySelector(s);
 
 let use24h = false;
+let displayName = "there";
+let includeName = true;
 function tick() {
   const now = new Date();
   const time = now
@@ -10,6 +12,9 @@ function tick() {
   $("#clock").textContent = use24h
     ? now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })
     : time;
+  const hour = now.getHours();
+  $("#greetingTimeOfDay").textContent = `${hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}${includeName ? "," : ""}`;
+  $("#greetingName").classList.toggle("hidden", !includeName);
 }
 tick();
 setInterval(tick, 10_000);
@@ -236,10 +241,10 @@ scrim?.addEventListener("click", () => {
 
 /* Wallpaper rotation */
 const wallpapers = [
-  { file: "1.jpg", location: "Bosco Nordio, Italy", title: "Bosco Nordio", wikiUrl: "https://en.wikipedia.org/wiki/Bosco_Nordio" },
-  { file: "2.jpg", location: "Mount Rainier, Washington", title: "Mount Rainier", wikiUrl: "https://en.wikipedia.org/wiki/Mount_Rainier" },
-  { file: "3.jpg", location: "Swiss Alps, Switzerland", title: "Swiss Alps", wikiUrl: "https://en.wikipedia.org/wiki/Swiss_Alps" },
-  { file: "4.jpg", location: "Lake Bled, Slovenia", title: "Lake Bled", wikiUrl: "https://en.wikipedia.org/wiki/Lake_Bled" },
+  { file: "1.jpg", location: "Bosco Nordio, Italy", title: "Bosco Nordio, Italy", author: "Benedetto Restivo", wikiUrl: "https://en.wikipedia.org/wiki/Bosco_Nordio" },
+  { file: "2.jpg", location: "Mount Rainier, Washington", title: "Mount Rainier, Washington", author: "View location", wikiUrl: "https://en.wikipedia.org/wiki/Mount_Rainier" },
+  { file: "3.jpg", location: "Swiss Alps, Switzerland", title: "Swiss Alps, Switzerland", author: "View location", wikiUrl: "https://en.wikipedia.org/wiki/Swiss_Alps" },
+  { file: "4.jpg", location: "Lake Bled, Slovenia", title: "Lake Bled, Slovenia", author: "View location", wikiUrl: "https://en.wikipedia.org/wiki/Lake_Bled" },
 ];
 const wallpaperLayers = [$("#bgA"), $("#bgB")];
 const FAVORITE_PHOTO_KEY = "studypilot_favorite_photo";
@@ -251,8 +256,9 @@ function paintPhotoCredit() {
   const credit = $("#photoCreditText");
   const meta = wallpapers[currentWp];
   if (credit) credit.textContent = meta.location;
-  $("#photoTitle").textContent = meta.location;
+  $("#photoTitle").textContent = meta.title || meta.location;
   $("#photoAuthor").href = meta.wikiUrl;
+  $("#photoAuthor").textContent = meta.author || "View location";
   const isFav = favoritePhoto === meta.file;
   $("#favoritePhoto").classList.toggle("is-favorite", isFav);
   $("#favoritePhoto").setAttribute("aria-pressed", String(isFav));
@@ -308,6 +314,7 @@ function setPhotoMenu(open) {
   $("#photoCredit").setAttribute("aria-expanded", String(open));
 }
 $("#photoCredit").addEventListener("click", () => setPhotoMenu(!$("#photoMenu").classList.contains("open")));
+$("#closePhotoMenu").addEventListener("click", () => setPhotoMenu(false));
 $("#favoritePhoto").addEventListener("click", async () => {
   favoritePhoto = favoritePhoto === wallpapers[currentWp].file ? null : wallpapers[currentWp].file;
   if (favoritePhoto) await chrome.storage.local.set({ [FAVORITE_PHOTO_KEY]: favoritePhoto });
@@ -322,6 +329,11 @@ $("#photoSettings").addEventListener("click", () => {
   setPhotoMenu(false);
   openSettings();
 });
+$("#photoManage").addEventListener("click", () => {
+  setPhotoMenu(false);
+  openSettings();
+  showSettingsTab("display");
+});
 chrome.storage.local.get(FAVORITE_PHOTO_KEY).then((saved) => {
   favoritePhoto = saved[FAVORITE_PHOTO_KEY] || null;
   paintPhotoCredit();
@@ -329,39 +341,150 @@ chrome.storage.local.get(FAVORITE_PHOTO_KEY).then((saved) => {
 
 /* ------------------------------------------------ greeting, daily goal, search, and focus summary */
 const GOAL_KEY = "studypilot_daily_goal";
-const GREETING_KEY = "studypilot_greeting";
+const NAME_KEY = "studypilot_display_name";
+const INCLUDE_NAME_KEY = "studypilot_include_name";
+const MANTRA_KEY = "studypilot_show_mantra";
+const CENTER_MODE_KEY = "studypilot_center_mode";
 const ENGINE_KEY = "studypilot_search_engine";
 const SEARCH_ENGINES = {
-  brave: "https://search.brave.com/search?q=",
-  google: "https://www.google.com/search?q=",
-  duckduckgo: "https://duckduckgo.com/?q=",
+  google: { name: "Google", icon: "G", url: "https://www.google.com/search?q=" },
+  brave: { name: "Brave", icon: "B", url: "https://search.brave.com/search?q=" },
+  browser: { name: "Browser default", icon: "⌕", url: "https://www.google.com/search?q=" },
+  firefox: { name: "Firefox", icon: "F", url: "https://www.google.com/search?client=firefox-b-1-d&q=" },
+  duckduckgo: { name: "DuckDuckGo", icon: "D", url: "https://duckduckgo.com/?q=" },
+  bing: { name: "Bing", icon: "b", url: "https://www.bing.com/search?q=" },
+  ecosia: { name: "Ecosia", icon: "e", url: "https://www.ecosia.org/search?q=" },
 };
-const todayKey = () => new Date().toLocaleDateString("en-CA");
-let searchEngine = "brave";
+const todayKey = () => {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+};
+let searchEngine = "google";
+let centerMode = "goal";
 let todayGoal = null;
-let savedGreeting = "Live what you love.";
+let showMantra = true;
 
-$("#greeting").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    $("#greeting").blur();
-  } else if (e.key === "Escape") {
-    e.preventDefault();
-    $("#greeting").textContent = savedGreeting;
-    $("#greeting").blur();
+function openInlinePopover(id, buttonId, open) {
+  const popover = $(`#${id}`);
+  const button = $(`#${buttonId}`);
+  popover.classList.toggle("open", open);
+  popover.setAttribute("aria-hidden", String(!open));
+  button.setAttribute("aria-expanded", String(open));
+}
+
+function setDisplayName(value) {
+  displayName = value.trim() || "there";
+  $("#greetingName").textContent = displayName;
+  tick();
+}
+
+async function saveDisplayName(value) {
+  setDisplayName(value);
+  await chrome.storage.local.set({ [NAME_KEY]: displayName });
+  const { newtabCache } = await chrome.storage.local.get("newtabCache");
+  if (newtabCache) await chrome.storage.local.set({ newtabCache: { ...newtabCache, name: displayName } });
+  const uid = await uidOf();
+  if (uid) {
+    const updated = await api(`/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}`, true, {
+      method: "PATCH",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ name: displayName }),
+    });
+    if (!updated) $("#note").textContent = "Your name is saved on this device but couldn't sync to your account.";
   }
+}
+
+function editDisplayName() {
+  const button = $("#greetingName");
+  const input = document.createElement("input");
+  input.className = "greeting-name-input";
+  input.value = displayName === "there" ? "" : displayName;
+  input.maxLength = 40;
+  input.setAttribute("aria-label", "Your name");
+  button.replaceWith(input);
+  input.focus();
+  input.select();
+  let saved = false;
+  const finish = async (save) => {
+    if (saved) return;
+    saved = true;
+    if (save) await saveDisplayName(input.value);
+    input.replaceWith(button);
+  };
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") { event.preventDefault(); void finish(true); }
+    if (event.key === "Escape") { event.preventDefault(); void finish(false); }
+  });
+  input.addEventListener("blur", () => void finish(true));
+}
+
+$("#greetingName").addEventListener("click", editDisplayName);
+$("#greetingMenuButton").addEventListener("click", () =>
+  openInlinePopover("greetingPopover", "greetingMenuButton", !$("#greetingPopover").classList.contains("open")),
+);
+$("#clockMenuButton").addEventListener("click", () =>
+  openInlinePopover("clockPopover", "clockMenuButton", !$("#clockPopover").classList.contains("open")),
+);
+$("#goalMenuButton").addEventListener("click", () =>
+  openInlinePopover("goalPopover", "goalMenuButton", !$("#goalPopover").classList.contains("open")),
+);
+$("#editNameButton").addEventListener("click", () => {
+  openInlinePopover("greetingPopover", "greetingMenuButton", false);
+  editDisplayName();
 });
-$("#greeting").addEventListener("blur", async () => {
-  savedGreeting = $("#greeting").textContent.trim() || "Live what you love.";
-  $("#greeting").textContent = savedGreeting;
-  await chrome.storage.local.set({ [GREETING_KEY]: savedGreeting });
+$("#includeNameToggle").addEventListener("change", async (event) => {
+  includeName = event.target.checked;
+  await chrome.storage.local.set({ [INCLUDE_NAME_KEY]: includeName });
+  tick();
+});
+$("#mantraToggle").addEventListener("change", async (event) => {
+  showMantra = event.target.checked;
+  $("#quoteButton").classList.toggle("hidden", !showMantra);
+  await chrome.storage.local.set({ [MANTRA_KEY]: showMantra });
+});
+$("#clock24hToggle").addEventListener("change", async (event) => {
+  use24h = event.target.checked;
+  $("#clock24h").checked = use24h;
+  await chrome.storage.local.set({ [CLOCK_24H_KEY]: use24h });
+  tick();
+});
+
+function setCenterMode(mode) {
+  centerMode = mode === "search" ? "search" : "goal";
+  const searching = centerMode === "search";
+  $("#dailyGoalForm").classList.toggle("search-mode", searching);
+  $("#goalPrompt").textContent = searching ? "Search the web" : "What will be your goal for today?";
+  $('label[for="dailyGoalInput"]').textContent = searching ? "Search the web" : "Your main goal for today";
+  $("#dailyGoalInput").placeholder = searching ? "Search anything..." : "";
+  $("#dailyGoalInput").value = searching ? "" : (todayGoal?.day === todayKey() ? todayGoal.text || "" : "");
+  $("#dailyGoalInput").maxLength = searching ? 300 : 120;
+  $("#searchEngineButton").classList.toggle("visible", searching);
+  $("#searchEngineButton").setAttribute("aria-hidden", String(!searching));
+  $("#toggleSearchMode").textContent = searching ? "Switch to goal" : "Switch to search";
+  void chrome.storage.local.set({ [CENTER_MODE_KEY]: centerMode });
+  if (searching) $("#dailyGoalInput").focus();
+  openInlinePopover("goalPopover", "goalMenuButton", false);
+}
+
+$("#toggleSearchMode").addEventListener("click", () => setCenterMode(centerMode === "goal" ? "search" : "goal"));
+$("#dailyGoalInput").addEventListener("click", () => {
+  if (centerMode === "goal") $("#dailyGoalInput").focus();
 });
 $("#dailyGoalForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const text = $("#dailyGoalInput").value.trim();
   if (!text) return;
+  if (centerMode === "search") {
+    if (searchEngine === "browser" && globalThis.browser?.search?.search) {
+      await globalThis.browser.search.search({ query: text });
+    } else {
+      location.href = `${SEARCH_ENGINES[searchEngine].url}${encodeURIComponent(text)}`;
+    }
+    return;
+  }
   todayGoal = { day: todayKey(), text, done: false };
   await chrome.storage.local.set({ [GOAL_KEY]: todayGoal });
+  $("#dailyGoalInput").value = text;
 });
 
 function setSearchOpen(open) {
@@ -378,26 +501,198 @@ $("#searchBtn").addEventListener("click", () => {
 $("#searchForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const query = $("#searchQuery").value.trim();
-  if (query) location.href = `${SEARCH_ENGINES[searchEngine]}${encodeURIComponent(query)}`;
+  if (query) location.href = `${SEARCH_ENGINES[searchEngine].url}${encodeURIComponent(query)}`;
 });
 
-function paintFocusTime(seconds) {
-  $("#focusTime").textContent = `${Math.round((Number(seconds) || 0) / 60)}m`;
+function paintSearchEngine() {
+  const engine = SEARCH_ENGINES[searchEngine];
+  $("#searchEngineIcon").textContent = engine.icon;
+  $("#searchEngineMenu").replaceChildren(...Object.entries(SEARCH_ENGINES).map(([key, item]) => {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.setAttribute("role", "option");
+    option.setAttribute("aria-selected", String(key === searchEngine));
+    option.dataset.engine = key;
+    const icon = document.createElement("span");
+    icon.className = "engine-icon";
+    icon.textContent = item.icon;
+    const label = document.createElement("span");
+    label.textContent = item.name;
+    option.append(icon, label);
+    option.addEventListener("click", async () => {
+      searchEngine = key;
+      await chrome.storage.local.set({ [ENGINE_KEY]: key });
+      paintSearchEngine();
+      $("#searchEngineMenu").classList.remove("open");
+      $("#searchEngineMenu").setAttribute("aria-hidden", "true");
+      $("#searchEngineButton").setAttribute("aria-expanded", "false");
+    });
+    return option;
+  }));
 }
+$("#searchEngineButton").addEventListener("click", () => {
+  const menu = $("#searchEngineMenu");
+  const open = !menu.classList.contains("open");
+  menu.classList.toggle("open", open);
+  menu.setAttribute("aria-hidden", String(!open));
+  $("#searchEngineButton").setAttribute("aria-expanded", String(open));
+});
+
+const isoDay = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+const dayStart = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+const statsRangeStart = (range, now) => {
+  if (range === "week") {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+    return dayStart(start);
+  }
+  if (range === "month") return new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  return dayStart(new Date(now.getFullYear(), now.getMonth(), now.getDate() - Number(range) + 1));
+};
+const formatMinutes = (milliseconds) => {
+  const minutes = Math.round(milliseconds / 60_000);
+  const hours = Math.floor(minutes / 60);
+  return hours ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
+};
+let focusStatsOpen = false;
+async function paintFocusStats() {
+  const { homeworkHistory = [], nuclearHistory = [], nuclearSession = null, nuclearUntil = 0 } = await chrome.storage.local.get([
+    "homeworkHistory", "nuclearHistory", "nuclearSession", "nuclearUntil",
+  ]);
+  const now = new Date();
+  const start = statsRangeStart($("#statsRange").value, now);
+  const questionSessions = (Array.isArray(homeworkHistory) ? homeworkHistory : []).map((entry) => ({
+    type: "questions",
+    at: Number(entry.at) || 0,
+    ms: Math.max(0, Number(entry.total) || 0),
+    subject: entry.subject || "Question set",
+    count: Number(entry.count) || 0,
+  })).filter((entry) => entry.at >= start && entry.at <= Date.now());
+  const nuclearSessions = (Array.isArray(nuclearHistory) ? nuclearHistory : []).map((entry) => ({
+    type: "nuclear",
+    at: Number(entry.startedAt) || 0,
+    ms: Math.max(0, Number(entry.durationSeconds) || 0) * 1000,
+    subject: "Nuclear Mode",
+    active: false,
+  })).filter((entry) => entry.at >= start && entry.at <= Date.now());
+  const active = nuclearSession?.startedAt && nuclearUntil > Date.now() ? {
+    type: "nuclear",
+    at: Number(nuclearSession.startedAt),
+    ms: Math.max(0, Date.now() - Number(nuclearSession.startedAt)),
+    subject: "Nuclear Mode",
+    active: true,
+  } : null;
+  if (active && active.at >= start) nuclearSessions.unshift(active);
+  const today = isoDay(now);
+  let todayQuestionMs = questionSessions.filter((entry) => entry.type === "questions" && isoDay(new Date(entry.at)) === today).reduce((sum, entry) => sum + entry.ms, 0);
+  if (hw?.splits && hw.qStart) {
+    const setStart = Number(hw.qStart);
+    const currentStart = Math.max(setStart, dayStart(now));
+    if (currentStart <= Date.now()) todayQuestionMs += hw.splits.reduce((sum, ms) => sum + Number(ms || 0), 0) + Date.now() - currentStart;
+  }
+  const completedTodayNuclearMs = nuclearSessions.filter((entry) => !entry.active && isoDay(new Date(entry.at)) === today).reduce((sum, entry) => sum + entry.ms, 0);
+  const activeTodayNuclearMs = active ? Math.max(0, Date.now() - Math.max(active.at, dayStart(now))) : 0;
+  const todayNuclearMs = completedTodayNuclearMs + activeTodayNuclearMs;
+  $("#focusTime").textContent = formatMinutes(todayQuestionMs + todayNuclearMs);
+  const totalQuestionMs = questionSessions.reduce((sum, entry) => sum + entry.ms, 0);
+  const totalNuclearMs = nuclearSessions.reduce((sum, entry) => sum + entry.ms, 0);
+  $("#statsTotal").textContent = `${formatMinutes(totalQuestionMs + totalNuclearMs)} focused`;
+  $("#nuclearTotal").textContent = formatMinutes(totalNuclearMs);
+  $("#questionTotal").textContent = formatMinutes(totalQuestionMs);
+  $("#sessionCount").textContent = String(questionSessions.length + nuclearSessions.length);
+  const allSessions = [...questionSessions, ...nuclearSessions].sort((a, b) => b.at - a.at);
+  $("#historyCount").textContent = `${allSessions.length} ${allSessions.length === 1 ? "session" : "sessions"}`;
+  const historyList = $("#focusHistoryList");
+  if (!allSessions.length) {
+    const empty = document.createElement("li");
+    empty.className = "stats-history-empty";
+    empty.textContent = "No focus sessions in this period.";
+    historyList.replaceChildren(empty);
+  } else {
+    historyList.replaceChildren(...allSessions.slice(0, 30).map((entry) => {
+      const item = document.createElement("li");
+      const title = document.createElement("strong");
+      title.textContent = entry.type === "questions" ? `${entry.subject} · ${entry.count} questions` : entry.subject;
+      const details = document.createElement("span");
+      details.textContent = `${entry.active ? "In progress · " : ""}${formatMinutes(entry.ms)} · ${new Date(entry.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`;
+      item.append(title, details);
+      return item;
+    }));
+  }
+
+  const range = $("#statsRange").value;
+  let days = range === "week" || range === "month"
+    ? Math.max(1, Math.ceil((Date.now() - start) / 86_400_000) + 1)
+    : Number(range);
+  days = Math.min(days, 31);
+  const points = [];
+  for (let offset = days - 1; offset >= 0; offset--) {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+    const key = isoDay(date);
+    const minutes = allSessions.filter((entry) => isoDay(new Date(entry.at)) === key).reduce((sum, entry) => sum + entry.ms, 0) / 60_000;
+    points.push({ label: days <= 7 ? date.toLocaleDateString(undefined, { weekday: "short" }) : String(date.getDate()), minutes });
+  }
+  const peak = Math.max(1, ...points.map((point) => point.minutes));
+  $("#statsChart").replaceChildren(...points.map((point) => {
+    const column = document.createElement("div");
+    column.className = "stats-chart-column";
+    const bar = document.createElement("span");
+    bar.style.height = `${Math.max(point.minutes ? 8 : 2, point.minutes / peak * 100)}%`;
+    bar.setAttribute("aria-label", `${point.label}: ${Math.round(point.minutes)} minutes`);
+    const label = document.createElement("small");
+    label.textContent = point.label;
+    column.append(bar, label);
+    return column;
+  }));
+}
+
+function setFocusStatsOpen(open) {
+  if (open) {
+    setPhotoMenu(false);
+    setSearchOpen(false);
+    setTopPopover(null);
+    for (const [popoverId, buttonId] of [["clockPopover", "clockMenuButton"], ["greetingPopover", "greetingMenuButton"], ["goalPopover", "goalMenuButton"]]) {
+      openInlinePopover(popoverId, buttonId, false);
+    }
+    $("#searchEngineMenu").classList.remove("open");
+    $("#searchEngineMenu").setAttribute("aria-hidden", "true");
+    $("#searchEngineButton").setAttribute("aria-expanded", "false");
+  }
+  focusStatsOpen = open;
+  $("#focusStats").classList.toggle("open", open);
+  $("#focusStats").setAttribute("aria-hidden", String(!open));
+  $("#focusSummary").setAttribute("aria-expanded", String(open));
+  if (open) void paintFocusStats();
+}
+$("#focusSummary").addEventListener("click", () => setFocusStatsOpen(!focusStatsOpen));
+$("#photoStatsButton").addEventListener("click", () => setFocusStatsOpen(true));
+$("#closeFocusStats").addEventListener("click", () => setFocusStatsOpen(false));
+$("#statsRange").addEventListener("change", () => void paintFocusStats());
+
 chrome.storage.local
-  .get(["todayFocusSeconds", GOAL_KEY, GREETING_KEY, ENGINE_KEY])
+  .get([GOAL_KEY, NAME_KEY, INCLUDE_NAME_KEY, MANTRA_KEY, CENTER_MODE_KEY, ENGINE_KEY, "newtabCache"])
   .then((saved) => {
-    paintFocusTime(saved.todayFocusSeconds);
     todayGoal = saved[GOAL_KEY];
     if (todayGoal?.day === todayKey()) $("#dailyGoalInput").value = todayGoal.text || "";
-    savedGreeting = saved[GREETING_KEY] || "Live what you love.";
-    $("#greeting").textContent = savedGreeting;
-    searchEngine = Object.hasOwn(SEARCH_ENGINES, saved[ENGINE_KEY]) ? saved[ENGINE_KEY] : "brave";
+    if (saved[NAME_KEY] || saved.newtabCache?.name) setDisplayName(saved[NAME_KEY] || saved.newtabCache.name);
+    includeName = saved[INCLUDE_NAME_KEY] !== false;
+    showMantra = saved[MANTRA_KEY] !== false;
+    $("#includeNameToggle").checked = includeName;
+    $("#mantraToggle").checked = showMantra;
+    $("#quoteButton").classList.toggle("hidden", !showMantra);
+    searchEngine = Object.hasOwn(SEARCH_ENGINES, saved[ENGINE_KEY]) ? saved[ENGINE_KEY] : "google";
+    paintSearchEngine();
+    setCenterMode(saved[CENTER_MODE_KEY] === "search" ? "search" : "goal");
+    $("#clock24hToggle").checked = use24h;
+    tick();
     paintSearchDisplay();
   });
+
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes.todayFocusSeconds)
-    paintFocusTime(changes.todayFocusSeconds.newValue);
+  if (area !== "local") return;
+  if (changes[NAME_KEY] && typeof changes[NAME_KEY].newValue === "string") setDisplayName(changes[NAME_KEY].newValue);
+  if (changes.homeworkHistory || changes.nuclearHistory || changes.nuclearSession || changes.nuclearUntil) {
+    void paintFocusStats();
+  }
 });
 
 /* Weather is cached locally; geolocation is only used to request the current forecast. */
@@ -419,14 +714,18 @@ function paintWeather(weather) {
   $("#weatherCity").textContent = weather.city || "Your location";
   $("#weatherIcon").setAttribute("aria-label", weatherLabel(weather.code));
 }
-async function updateWeather() {
+async function updateWeather(force = false) {
   const cached = await chrome.storage.local.get(WEATHER_CACHE_KEY);
   const weatherCache = cached[WEATHER_CACHE_KEY];
-  if (weatherCache?.savedAt && Date.now() - weatherCache.savedAt < WEATHER_CACHE_MS) {
+  if (!force && weatherCache?.savedAt && Date.now() - weatherCache.savedAt < WEATHER_CACHE_MS) {
     paintWeather(weatherCache);
     return;
   }
-  if (!navigator.geolocation) return;
+  if (!navigator.geolocation) {
+    $("#weatherCity").textContent = "Location unavailable";
+    return;
+  }
+  $("#weatherCity").textContent = "Finding location…";
   navigator.geolocation.getCurrentPosition(async ({ coords }) => {
     const url = new URL("https://api.open-meteo.com/v1/forecast");
     url.search = new URLSearchParams({
@@ -453,11 +752,14 @@ async function updateWeather() {
       await chrome.storage.local.set({ [WEATHER_CACHE_KEY]: weather });
     } catch (error) {
       console.warn("Couldn't update local weather.", error);
+      $("#weatherCity").textContent = "Weather unavailable";
     }
   }, (error) => {
     console.info("Weather location is unavailable.", error.message);
+    $("#weatherCity").textContent = error.code === 1 ? "Allow location" : "Weather unavailable";
   }, { maximumAge: WEATHER_CACHE_MS, timeout: 8000 });
 }
+$("#weatherButton").addEventListener("click", () => void updateWeather(true));
 void updateWeather();
 
 /* ------------------------------------------------ mode switcher */
@@ -624,45 +926,169 @@ chrome.storage.local.get({ homeworkSet: null, homeworkHistory: [] }).then(({ hom
 
 /* ------------------------------------------------ nuclear mode on home */
 let nukeUntil = 0;
+let nuclearQuoteTimer = 0;
+let nuclearSessionActive = false;
 function paintNuke() {
   const live = nukeUntil > Date.now();
   $("#nukeHud").classList.toggle("hidden", !live);
-  document.querySelectorAll(".nchip").forEach((c) => { c.disabled = live; c.style.opacity = live ? ".4" : ""; });
-  if (live) $("#nukeLeft").textContent = mmss(nukeUntil - Date.now());
+  $("#startNuclear").disabled = live;
+  if (live) {
+    const remaining = nukeUntil - Date.now();
+    $("#nukeLeft").textContent = mmss(remaining);
+    $("#nuclearCountdown").textContent = mmss(remaining);
+  } else if (nuclearSessionActive) {
+    setNuclearExperience(false);
+  }
 }
-async function refreshNuke() {
-  const s = await chrome.runtime.sendMessage({ type: "nuclear.status" }).catch(() => null);
-  nukeUntil = Number(s?.until) || 0; paintNuke();
+function setNuclearExperience(active, showQuote = false) {
+  clearTimeout(nuclearQuoteTimer);
+  nuclearSessionActive = active;
+  document.body.classList.toggle("nuclear-active", active);
+  $("#nuclearExperience").classList.toggle("hidden", !active);
+  $("#nuclearSitesPanel").classList.add("hidden");
+  if (!active) {
+    $("#nuclearQuote").classList.remove("hidden");
+    $("#nuclearQuote").classList.remove("fading");
+    $("#nuclearTimerView").classList.add("hidden");
+    return;
+  }
+  if (showQuote) {
+    $("#nuclearQuote").classList.remove("hidden");
+    $("#nuclearQuote").classList.remove("fading");
+    $("#nuclearTimerView").classList.add("hidden");
+    nuclearQuoteTimer = setTimeout(() => {
+      $("#nuclearQuote").classList.add("fading");
+      nuclearQuoteTimer = setTimeout(() => {
+        $("#nuclearQuote").classList.add("hidden");
+        $("#nuclearTimerView").classList.remove("hidden");
+      }, 2000);
+    }, 1200);
+  } else {
+    $("#nuclearQuote").classList.add("hidden");
+    $("#nuclearQuote").classList.remove("fading");
+    $("#nuclearTimerView").classList.remove("hidden");
+  }
+  void paintNuclearSites();
 }
-// Tap once to arm, tap again to lock. Native confirm() dialogs get swallowed on new tab pages.
-let armed = null, armTimer = 0;
+async function refreshNuke(showQuote = false) {
+  const status = await chrome.runtime.sendMessage({ type: "nuclear.status" }).catch(() => null);
+  nukeUntil = Number(status?.until) || 0;
+  paintNuke();
+  setNuclearExperience(nukeUntil > Date.now(), showQuote && nukeUntil > Date.now());
+}
 const nukeMsg = (t) => { const el = $("#nukeMsg"); if (el) el.textContent = t || ""; };
-document.querySelectorAll(".nchip").forEach((b) => {
-  b.dataset.label = b.textContent;
-  b.addEventListener("click", async () => {
-    if (b.disabled) return;
-    if (armed !== b) {
-      document.querySelectorAll(".nchip").forEach((c) => { c.classList.remove("armed"); c.textContent = c.dataset.label; });
-      armed = b; b.classList.add("armed"); b.textContent = "Tap to lock";
-      nukeMsg(`Blocks your distraction list for ${b.dataset.label}. It can't be stopped.`);
-      clearTimeout(armTimer);
-      armTimer = setTimeout(() => { armed = null; b.classList.remove("armed"); b.textContent = b.dataset.label; nukeMsg(""); }, 4000);
-      return;
-    }
-    clearTimeout(armTimer); armed = null; b.classList.remove("armed"); b.textContent = b.dataset.label;
-    nukeMsg("Starting...");
-    const r = await chrome.runtime.sendMessage({ type: "nuclear.start", minutes: Number(b.dataset.min) }).catch(() => null);
-    if (!r || r.ok === false) {
-      nukeMsg({ empty: "Add sites to your block list first.", active: "Nuclear Mode is already running.", rules: "Chrome refused the block rules. Reload the extension." }[r?.reason] || "Couldn't start. Reload the extension and try again.");
-      return;
-    }
-    nukeMsg(""); chime(); nukeUntil = Number(r.until) || 0; paintNuke();
-    $("#nukeModal").classList.add("hidden");
-    $("#hwBackdrop").classList.add("hidden");
-  });
+function setNuclearDuration(minutes) {
+  $("#nukeHours").value = String(Math.floor(minutes / 60));
+  $("#nukeMinutes").value = String(minutes % 60);
+}
+document.querySelectorAll(".nuke-preset").forEach((button) => {
+  button.addEventListener("click", () => setNuclearDuration(Number(button.dataset.min)));
 });
-chrome.storage.onChanged.addListener((c) => { if (c.nuclearUntil) { nukeUntil = Number(c.nuclearUntil.newValue) || 0; paintNuke(); } });
-setInterval(paintNuke, 1000);
+$("#startNuclear").addEventListener("click", async () => {
+  const hours = Number($("#nukeHours").value);
+  const minutes = Number($("#nukeMinutes").value);
+  const duration = hours * 60 + minutes;
+  if (!Number.isInteger(hours) || !Number.isInteger(minutes) || hours < 0 || hours > 24 || minutes < 0 || minutes > 59 || duration < 1 || duration > 1440) {
+    nukeMsg("Choose a duration between 1 minute and 24 hours.");
+    return;
+  }
+  $("#startNuclear").disabled = true;
+  nukeMsg("Starting...");
+  const result = await chrome.runtime.sendMessage({ type: "nuclear.start", minutes: duration }).catch(() => null);
+  if (!result || result.ok === false) {
+    $("#startNuclear").disabled = false;
+    nukeMsg({
+      empty: "Add sites to your block list first.",
+      active: "Nuclear Mode is already running.",
+      rules: "Chrome refused the block rules. Reload the extension.",
+    }[result?.reason] || "Couldn't start. Reload the extension and try again.");
+    return;
+  }
+  nukeMsg("");
+  chime();
+  nukeUntil = Number(result.until) || 0;
+  paintNuke();
+  setNuclearExperience(true, true);
+  $("#nukeModal").classList.add("hidden");
+  $("#hwBackdrop").classList.add("hidden");
+});
+
+async function paintNuclearSites(sites) {
+  if (!sites) {
+    const saved = await chrome.storage.local.get({ nuclearSites: [], blockedSites: [] });
+    sites = nuclearSessionActive ? saved.nuclearSites : saved.blockedSites;
+  }
+  const list = $("#nuclearSitesList");
+  if (!Array.isArray(sites) || sites.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "nuclear-site-empty";
+    empty.textContent = "No sites added yet.";
+    list.replaceChildren(empty);
+    return;
+  }
+  list.replaceChildren(...sites.map((site) => {
+    const item = document.createElement("li");
+    const label = document.createElement("span");
+    label.textContent = site;
+    const lock = document.createElement("span");
+    lock.className = "site-lock";
+    lock.textContent = "Locked";
+    item.append(label, lock);
+    return item;
+  }));
+}
+function setNuclearSitesOpen(open) {
+  $("#nuclearSitesPanel").classList.toggle("hidden", !open);
+  if (open) {
+    $("#nuclearSiteMessage").textContent = "";
+    $("#nuclearSiteInput").focus();
+    void paintNuclearSites();
+  }
+}
+$("#manageNuclearSites").addEventListener("click", () => setNuclearSitesOpen(true));
+$("#closeNuclearSites").addEventListener("click", () => setNuclearSitesOpen(false));
+$("#nuclearSiteForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const host = normalizeDomain($("#nuclearSiteInput").value);
+  if (!host) {
+    $("#nuclearSiteMessage").textContent = "Enter a site like example.com.";
+    return;
+  }
+  const button = $("#nuclearSiteForm button");
+  button.disabled = true;
+  $("#nuclearSiteMessage").textContent = "Adding site...";
+  const result = await chrome.runtime.sendMessage({ type: "nuclear.addSite", site: host }).catch(() => null);
+  button.disabled = false;
+  if (!result?.ok) {
+    $("#nuclearSiteMessage").textContent = {
+      invalid: "That site address isn't valid.",
+      inactive: "Nuclear Mode is no longer active.",
+      limit: "The active block list is full.",
+    }[result?.reason] || "Couldn't apply that block rule. It will retry with the next sync.";
+    return;
+  }
+  $("#nuclearSiteInput").value = "";
+  $("#nuclearSiteMessage").textContent = result.duplicate ? "That site is already blocked." : `${host} is now locked until the session ends.`;
+  await paintNuclearSites(result.sites);
+});
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  if (changes.nuclearUntil) {
+    const nextUntil = Number(changes.nuclearUntil.newValue) || 0;
+    const started = nextUntil > Date.now() && Number(changes.nuclearUntil.oldValue) <= Date.now();
+    nukeUntil = nextUntil;
+    paintNuke();
+    setNuclearExperience(nukeUntil > Date.now(), started);
+    if (focusStatsOpen) void paintFocusStats();
+  }
+  if (changes.nuclearSites && !$("#nuclearSitesPanel").classList.contains("hidden")) {
+    void paintNuclearSites(changes.nuclearSites.newValue);
+  }
+});
+setInterval(() => {
+  paintNuke();
+  if (focusStatsOpen || nukeUntil > Date.now() || hw.qStart) void paintFocusStats();
+}, 1000);
 void refreshNuke();
 
 /* ------------------------------------------------ floating frosted dock: habits & tasks */
@@ -973,11 +1399,13 @@ function paintSearchDisplay() {
   });
   $("#wallpaperAuto").checked = wpAuto;
   $("#clock24h").checked = use24h;
+  $("#clock24hToggle").checked = use24h;
 }
 $("#settingsEngines").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-settings-engine]"); if (!b) return;
   searchEngine = b.dataset.settingsEngine;
   void chrome.storage.local.set({ [ENGINE_KEY]: searchEngine });
+  paintSearchEngine();
   paintSearchDisplay();
 });
 $("#wallpaperAuto").addEventListener("change", (e) => {
@@ -987,6 +1415,7 @@ $("#wallpaperAuto").addEventListener("change", (e) => {
 });
 $("#clock24h").addEventListener("change", (e) => {
   use24h = e.target.checked;
+  $("#clock24hToggle").checked = use24h;
   void chrome.storage.local.set({ [CLOCK_24H_KEY]: use24h });
   tick();
 });
@@ -1024,6 +1453,7 @@ chrome.storage.local.get({ [LIMIT_KEY]: [], [CLEAN_KEY]: CLEAN_DEFAULTS, [WALLPA
   cleanBrowsing = { ...CLEAN_DEFAULTS, ...saved[CLEAN_KEY] };
   wpAuto = saved[WALLPAPER_AUTO_KEY] !== false;
   use24h = saved[CLOCK_24H_KEY] === true;
+  paintSearchDisplay();
   tick();
   scheduleWallpaper();
 });
@@ -1198,15 +1628,36 @@ document.addEventListener("pointerdown", (e) => {
   )
     setSearchOpen(false);
   if (($("#linksPopover").classList.contains("open") || $("#focusPopover").classList.contains("open")) && !e.target.closest(".control-popover, .top-controls")) setTopPopover(null);
+  if (focusStatsOpen && !e.target.closest("#focusStats, #focusSummary, #photoStatsButton")) setFocusStatsOpen(false);
+  if ($("#nuclearSitesPanel").classList.contains("hidden") === false && !e.target.closest("#nuclearSitesPanel, #manageNuclearSites")) setNuclearSitesOpen(false);
+  for (const [popoverId, buttonId] of [["clockPopover", "clockMenuButton"], ["greetingPopover", "greetingMenuButton"], ["goalPopover", "goalMenuButton"]]) {
+    if ($(`#${popoverId}`).classList.contains("open") && !e.target.closest(`#${popoverId}, #${buttonId}`)) openInlinePopover(popoverId, buttonId, false);
+  }
+  if ($("#searchEngineMenu").classList.contains("open") && !e.target.closest("#searchEngineMenu, #searchEngineButton")) {
+    $("#searchEngineMenu").classList.remove("open");
+    $("#searchEngineMenu").setAttribute("aria-hidden", "true");
+    $("#searchEngineButton").setAttribute("aria-expanded", "false");
+  }
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
+  if (!$("#nuclearSitesPanel").classList.contains("hidden")) { setNuclearSitesOpen(false); e.stopPropagation(); }
+  if (focusStatsOpen) { setFocusStatsOpen(false); e.stopPropagation(); }
   if ($("#photoMenu").classList.contains("open")) {
     setPhotoMenu(false);
     e.stopPropagation();
   }
   if ($("#searchPopover").classList.contains("open")) {
     setSearchOpen(false);
+    e.stopPropagation();
+  }
+  for (const [popoverId, buttonId] of [["clockPopover", "clockMenuButton"], ["greetingPopover", "greetingMenuButton"], ["goalPopover", "goalMenuButton"]]) {
+    if ($(`#${popoverId}`).classList.contains("open")) { openInlinePopover(popoverId, buttonId, false); e.stopPropagation(); }
+  }
+  if ($("#searchEngineMenu").classList.contains("open")) {
+    $("#searchEngineMenu").classList.remove("open");
+    $("#searchEngineMenu").setAttribute("aria-hidden", "true");
+    $("#searchEngineButton").setAttribute("aria-expanded", "false");
     e.stopPropagation();
   }
   if ($("#linksPopover").classList.contains("open") || $("#focusPopover").classList.contains("open")) { setTopPopover(null); e.stopPropagation(); }

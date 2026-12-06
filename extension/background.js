@@ -151,12 +151,28 @@ async function syncDistractionVisit() {
 /* ------------------------------------------------------------ nuclear mode */
 
 async function clearNuclearRules() {
-  const { nuclearUntil = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
+  const { nuclearUntil = 0, nuclearSession = null, nuclearHistory = [] } = await chrome.storage.local.get({
+    nuclearUntil: 0,
+    nuclearSession: null,
+    nuclearHistory: [],
+  });
   if (nuclearUntil > Date.now()) return;
   const rules = await chrome.declarativeNetRequest.getDynamicRules();
   const ids = rules.filter((rule) => rule.id >= 1000 && rule.id < 2000).map((rule) => rule.id);
   if (ids.length) await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: ids });
-  await chrome.storage.local.set({ nuclearUntil: 0, nuclearSites: [] });
+  const history = Array.isArray(nuclearHistory) ? nuclearHistory : [];
+  const completed = nuclearSession?.id && !history.some((entry) => entry.id === nuclearSession.id)
+    ? [{
+      id: nuclearSession.id,
+      startedAt: nuclearSession.startedAt,
+      endedAt: nuclearSession.until,
+      durationSeconds: Math.max(0, Math.round((nuclearSession.until - nuclearSession.startedAt) / 1000)),
+      minutes: nuclearSession.minutes,
+      siteCount: Number(nuclearSession.initialSiteCount || 0) + Number(nuclearSession.additionalSiteCount || 0),
+      status: "completed",
+    }, ...history].slice(0, 100)
+    : history;
+  await chrome.storage.local.set({ nuclearUntil: 0, nuclearSites: [], nuclearSession: null, nuclearHistory: completed });
 }
 
 /* ------------------------------------------------------------ daily limits */
@@ -490,17 +506,53 @@ async function beginNuclear(minutes) {
   const nuclearSites = [...new Set(blockedSites.map(cleanHost).filter(Boolean))];
   if (!nuclearSites.length) return { ok: false, reason: "empty" };
   const safeMinutes = Math.min(24 * 60, Math.max(1, Math.round(Number(minutes) || 0)));
-  const nuclearUntil = Date.now() + safeMinutes * 60_000;
-  await chrome.storage.local.set({ nuclearUntil, nuclearSites });
+  const startedAt = Date.now();
+  const nuclearUntil = startedAt + safeMinutes * 60_000;
+  const nuclearSession = {
+    id: crypto.randomUUID(),
+    startedAt,
+    until: nuclearUntil,
+    minutes: safeMinutes,
+    initialSiteCount: nuclearSites.length,
+    additionalSiteCount: 0,
+  };
+  await chrome.storage.local.set({ nuclearUntil, nuclearSites, nuclearSession });
   try {
     await syncNuclear({ slam: true });
   } catch {
-    await chrome.storage.local.set({ nuclearUntil: 0, nuclearSites: [] });
+    await chrome.storage.local.set({ nuclearUntil: 0, nuclearSites: [], nuclearSession: null });
     await clearNuclearRules();
     return { ok: false, reason: "rules" };
   }
   notify("Nuclear Mode started", `Distracting sites are locked for ${safeMinutes} minute${safeMinutes === 1 ? "" : "s"}.`);
   return { ok: true, until: nuclearUntil };
+}
+
+function addNuclearSite(value) {
+  const queued = nuclearSync.then(async () => {
+    const host = cleanHost(value);
+    if (!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(host)) {
+      return { ok: false, reason: "invalid" };
+    }
+    const { nuclearUntil = 0, nuclearSites = [], nuclearSession = null } = await chrome.storage.local.get({
+      nuclearUntil: 0,
+      nuclearSites: [],
+      nuclearSession: null,
+    });
+    if (nuclearUntil <= Date.now()) return { ok: false, reason: "inactive" };
+    const currentSites = Array.isArray(nuclearSites) ? nuclearSites : [];
+    const sites = [...new Set([...currentSites, host])];
+    if (sites.length === currentSites.length) return { ok: true, duplicate: true, sites };
+    if (sites.length > 900) return { ok: false, reason: "limit" };
+    const session = nuclearSession
+      ? { ...nuclearSession, additionalSiteCount: Number(nuclearSession.additionalSiteCount || 0) + 1 }
+      : null;
+    await chrome.storage.local.set({ nuclearSites: sites, ...(session ? { nuclearSession: session } : {}) });
+    await syncNuclearNow({ slam: true });
+    return { ok: true, sites };
+  });
+  nuclearSync = queued.catch(() => {});
+  return queued;
 }
 
 /** How airtight the setup is: incognito coverage is the usual escape hatch. */
@@ -594,6 +646,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   switch (message?.type) {
     case "nuclear.start":
       return reply(beginNuclear(message.minutes));
+    case "nuclear.addSite":
+      return reply(addNuclearSite(message.site));
     case "nuclear.status":
       return reply(syncNuclear());
     case "usage.report":
