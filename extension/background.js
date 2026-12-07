@@ -69,7 +69,7 @@ function resetMinutes(resetTime) {
 
 function studyDayKey(resetTime, at = new Date()) {
   const day = new Date(at);
-  if (at.getHours() * 60 + at.getMinutes() > resetMinutes(resetTime))
+  if (at.getHours() * 60 + at.getMinutes() >= resetMinutes(resetTime))
     day.setDate(day.getDate() + 1);
   return day.toLocaleDateString("en-CA");
 }
@@ -331,7 +331,15 @@ async function slamOpenTabs(hosts) {
   }
 }
 
-async function syncLimitRules({ slam = true } = {}) {
+let limitRulesQueue = Promise.resolve();
+
+function enqueueLimitRules(work) {
+  const result = limitRulesQueue.then(work, work);
+  limitRulesQueue = result.catch(() => {});
+  return result;
+}
+
+async function syncLimitRulesUnlocked({ slam = true } = {}) {
   if (!(await settingOn("limitsEnabled"))) {
     await clearLimitRules();
     return;
@@ -379,7 +387,11 @@ async function syncLimitRules({ slam = true } = {}) {
   chrome.alarms.create("studypilot-reset", { when: resetAt + 2000 });
 }
 
-async function applyDailyReset() {
+function syncLimitRules(options = {}) {
+  return enqueueLimitRules(() => syncLimitRulesUnlocked(options));
+}
+
+async function applyDailyResetUnlocked() {
   const resetTime = await getResetTime();
   const now = Date.now();
   const { limitLocks = {} } = await chrome.storage.local.get({ limitLocks: {} });
@@ -387,8 +399,13 @@ async function applyDailyReset() {
     Object.entries(limitLocks).filter(([, until]) => Number(until) > now),
   );
   await chrome.storage.local.set({ limitLocks: live, limitNotified: {} });
-  await syncLimitRules({ slam: false });
+  await clearLimitRules();
+  await syncLimitRulesUnlocked({ slam: false });
   chrome.alarms.create("studypilot-reset", { when: nextResetAt(resetTime) + 2000 });
+}
+
+function applyDailyReset() {
+  return enqueueLimitRules(applyDailyResetUnlocked);
 }
 /* ----------------------------------------------------- second-level usage */
 

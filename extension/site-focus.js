@@ -60,12 +60,22 @@
       const rules = [];
       if (clean.instagramReels)
         rules.push(`
-        a[href*="/reels/"], nav a[href*="/reels"], div[role="tablist"] a[href*="/reels"],
-        svg[aria-label="Reels"] { display: none !important; pointer-events: none !important; }
+        main [role="tablist"] a[href^="/reels/"]:not([href*="/stories/highlights/"]),
+        main [role="grid"] a[href^="/reel/"]:not([href*="/stories/highlights/"]) {
+          display: none !important;
+          pointer-events: none !important;
+        }
+      `);
+      rules.push(`
+        a[href*="/stories/highlights/"] {
+          display: revert !important;
+          pointer-events: auto !important;
+        }
       `);
       if (clean.instagramExplore)
         rules.push(`
-        a[href*="/explore/"], nav a[href*="/explore"], div[role="tablist"] a[href*="/explore"],
+        nav a[href="/explore"], nav a[href="/explore/"],
+        div[role="tablist"] a[href="/explore"], div[role="tablist"] a[href="/explore/"],
         svg[aria-label="Explore"] { display: none !important; pointer-events: none !important; }
       `);
       if (clean.instagramFeed)
@@ -212,7 +222,8 @@
       location.replace("https://www.instagram.com/direct/inbox/");
       return true;
     }
-    if (IS_IG && clean.instagramExplore && path.startsWith("/explore")) {
+    const isExploreSearch = /^\/explore\/search(?:\/|$)/.test(path);
+    if (IS_IG && clean.instagramExplore && path.startsWith("/explore") && !isExploreSearch) {
       location.replace("https://www.instagram.com/direct/inbox/");
       return true;
     }

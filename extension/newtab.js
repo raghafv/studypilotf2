@@ -404,7 +404,7 @@ scrim?.addEventListener("click", () => {
 });
 
 /* Wallpaper rotation */
-const wallpapers = [
+const LOCAL_WALLPAPERS = [
   {
     file: "1.jpg",
     location: "Cuiping, Yangshuo, China",
@@ -443,7 +443,10 @@ const wallpapers = [
     licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
   },
 ];
+let wallpapers = LOCAL_WALLPAPERS;
 const wallpaperLayers = [$("#bgA"), $("#bgB")];
+const wallpaperObjectUrls = [null, null];
+const WALLPAPER_CACHE = "studypilot-wallpapers-v1";
 const FAVORITE_PHOTO_KEY = "studypilot_favorite_photo";
 let favoritePhoto = null;
 let currentWp = 0,
@@ -454,15 +457,24 @@ let currentWp = 0,
 const WALLPAPER_INTERVAL_MS = 25_000;
 
 function paintPhotoCredit() {
-  const credit = $("#photoCreditText");
   const meta = wallpapers[currentWp];
+  if (!meta) return;
+  const credit = $("#photoCreditText");
+  const photoKey = meta.id ?? meta.file;
   if (credit) credit.textContent = meta.location;
-  $("#photoTitle").textContent = meta.location;
-  $("#photoAuthor").href = meta.wikiUrl;
-  $("#photoAuthor").textContent = meta.author || "View location";
+  $("#photoTitle").textContent = meta.title || meta.description || meta.location;
+  $("#photoAuthor").href = meta.commonsUrl || meta.wikiUrl;
+  $("#photoAuthor").textContent = meta.photographer || meta.author || "View photo";
   $("#photoLicense").href = meta.licenseUrl;
   $("#photoLicense").textContent = meta.license;
-  const isFav = favoritePhoto === meta.file;
+  const locationAttribution = $("#locationAttribution");
+  if (locationAttribution) {
+    locationAttribution.href =
+      meta.locationAttributionUrl || "https://www.openstreetmap.org/copyright";
+    locationAttribution.textContent = meta.locationAttribution || "Map data";
+    locationAttribution.hidden = !meta.locationAttribution;
+  }
+  const isFav = favoritePhoto === photoKey;
   $("#favoritePhoto").classList.toggle("is-favorite", isFav);
   $("#favoritePhoto").setAttribute("aria-pressed", String(isFav));
   $("#favoritePhoto span").textContent = isFav ? "Favorited" : "Favorite photo";
@@ -471,32 +483,98 @@ function paintPhotoCredit() {
 function scheduleWallpaper() {
   clearTimeout(wpTimer);
   if (!wpAuto || document.visibilityState !== "visible") return;
-  wpTimer = setTimeout(() => setWallpaper(currentWp + 1), WALLPAPER_INTERVAL_MS);
+  wpTimer = setTimeout(() => void setWallpaper(currentWp + 1), WALLPAPER_INTERVAL_MS);
 }
 
-function setWallpaper(idx, instant = false) {
-  if (!wallpaperLayers.every(Boolean)) return;
+async function wallpaperSource(meta) {
+  if (!meta.imageUrl) return `wallpapers/${meta.file}`;
+  const cache = await caches.open(WALLPAPER_CACHE);
+  let response = await cache.match(meta.imageUrl);
+  if (!response) {
+    response = await fetch(meta.imageUrl, { mode: "cors", credentials: "omit" });
+    if (!response.ok) throw new Error(`Wallpaper request failed: ${response.status}`);
+    await cache.put(meta.imageUrl, response.clone());
+  }
+  return URL.createObjectURL(await response.blob());
+}
+
+async function setWallpaper(idx, instant = false) {
+  if (!wallpaperLayers.every(Boolean) || !wallpapers.length) return;
   const nextWp = (idx + wallpapers.length) % wallpapers.length;
+  const meta = wallpapers[nextWp];
   const request = ++wpRequest;
+  let source;
+  try {
+    source = await wallpaperSource(meta);
+  } catch (error) {
+    console.error("Could not load the Wikimedia wallpaper; using the bundled fallback.", error);
+    if (meta.imageUrl) {
+      wallpapers = LOCAL_WALLPAPERS;
+      currentWp = 0;
+      void setWallpaper(0, true);
+    }
+    return;
+  }
   const img = new Image();
   img.onload = () => {
-    if (request !== wpRequest) return;
-    const incoming = instant ? wallpaperLayers[0] : wallpaperLayers[1 - activeWpLayer];
-    const outgoing = instant ? wallpaperLayers[1] : wallpaperLayers[activeWpLayer];
-    incoming.style.backgroundImage = `url("wallpapers/${wallpapers[nextWp].file}")`;
-    incoming.classList.add("is-active");
-    if (instant) {
-      outgoing.classList.remove("is-active");
-      activeWpLayer = 0;
-    } else {
-      outgoing.classList.remove("is-active");
-      activeWpLayer = 1 - activeWpLayer;
+    if (request !== wpRequest) {
+      if (source.startsWith("blob:")) URL.revokeObjectURL(source);
+      return;
     }
+    const incomingIndex = instant ? 0 : 1 - activeWpLayer;
+    const outgoingIndex = instant ? 1 : activeWpLayer;
+    const previousUrl = wallpaperObjectUrls[incomingIndex];
+    const outgoingUrl = wallpaperObjectUrls[outgoingIndex];
+    const incoming = wallpaperLayers[incomingIndex];
+    const outgoing = wallpaperLayers[outgoingIndex];
+    incoming.style.backgroundImage = `url(${JSON.stringify(source)})`;
+    incoming.classList.add("is-active");
+    outgoing.classList.remove("is-active");
+    activeWpLayer = incomingIndex;
+    wallpaperObjectUrls[incomingIndex] = source.startsWith("blob:") ? source : null;
+    wallpaperObjectUrls[outgoingIndex] = null;
+    if (previousUrl) URL.revokeObjectURL(previousUrl);
+    if (outgoingUrl) setTimeout(() => URL.revokeObjectURL(outgoingUrl), instant ? 0 : 700);
     currentWp = nextWp;
     paintPhotoCredit();
     scheduleWallpaper();
   };
-  img.src = `wallpapers/${wallpapers[nextWp].file}`;
+  img.onerror = () => {
+    if (source.startsWith("blob:")) URL.revokeObjectURL(source);
+    console.error(`Could not decode wallpaper: ${meta.imageUrl || meta.file}`);
+    if (meta.imageUrl) {
+      wallpapers = LOCAL_WALLPAPERS;
+      currentWp = 0;
+      void setWallpaper(0, true);
+    }
+  };
+  img.src = source;
+}
+
+async function loadWallpaperCatalog() {
+  try {
+    const response = await fetch("wallpapers.json");
+    if (!response.ok) throw new Error(`Wallpaper catalog request failed: ${response.status}`);
+    const catalog = await response.json();
+    if (
+      !Array.isArray(catalog) ||
+      catalog.length !== 198 ||
+      catalog.some(
+        (item) => !item.imageUrl || !item.location || !item.photographer || !item.commonsUrl,
+      )
+    ) {
+      throw new Error("Wallpaper catalog is missing required entries or metadata.");
+    }
+    wallpapers = catalog;
+    await setWallpaper(Math.floor(Math.random() * wallpapers.length), true);
+  } catch (error) {
+    console.error(
+      "Could not load the Wikimedia wallpaper catalog; using bundled wallpapers.",
+      error,
+    );
+    wallpapers = LOCAL_WALLPAPERS;
+    await setWallpaper(Math.floor(Math.random() * wallpapers.length), true);
+  }
 }
 
 document.addEventListener("keydown", (e) => {
@@ -509,18 +587,18 @@ document.addEventListener("keydown", (e) => {
     return;
   if (e.key === "ArrowLeft") {
     e.preventDefault();
-    setWallpaper(currentWp - 1);
+    void setWallpaper(currentWp - 1);
   }
   if (e.key === "ArrowRight") {
     e.preventDefault();
-    setWallpaper(currentWp + 1);
+    void setWallpaper(currentWp + 1);
   }
 });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") scheduleWallpaper();
   else clearTimeout(wpTimer);
 });
-setWallpaper(Math.floor(Math.random() * wallpapers.length), true);
+void loadWallpaperCatalog();
 
 function setPhotoMenu(open) {
   if (open) {
@@ -536,7 +614,10 @@ $("#photoCredit").addEventListener("click", () =>
   setPhotoMenu(!$("#photoMenu").classList.contains("open")),
 );
 $("#favoritePhoto").addEventListener("click", async () => {
-  favoritePhoto = favoritePhoto === wallpapers[currentWp].file ? null : wallpapers[currentWp].file;
+  const meta = wallpapers[currentWp];
+  if (!meta) return;
+  const photoKey = meta.id ?? meta.file;
+  favoritePhoto = favoritePhoto === photoKey ? null : photoKey;
   if (favoritePhoto) await chrome.storage.local.set({ [FAVORITE_PHOTO_KEY]: favoritePhoto });
   else await chrome.storage.local.remove(FAVORITE_PHOTO_KEY);
   paintPhotoCredit();
