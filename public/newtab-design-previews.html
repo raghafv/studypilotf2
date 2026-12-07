@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>StudyPilot New Tab — Design Directions</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI",
+          sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-width: 320px;
+        min-height: 100vh;
+        color: #fff;
+        background: #101318;
+      }
+
+      .picker {
+        position: fixed;
+        z-index: 5;
+        top: 22px;
+        left: 50%;
+        display: flex;
+        gap: 5px;
+        padding: 5px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 999px;
+        background: rgba(15, 18, 22, 0.76);
+        backdrop-filter: blur(18px);
+        transform: translateX(-50%);
+      }
+
+      .picker button {
+        padding: 10px 15px;
+        border: 0;
+        border-radius: 999px;
+        color: rgba(255, 255, 255, 0.76);
+        background: transparent;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      .picker button[aria-pressed="true"] {
+        color: #15171a;
+        background: #fff;
+      }
+
+      .frame {
+        display: none;
+        position: relative;
+        min-height: 100vh;
+        overflow: hidden;
+        isolation: isolate;
+      }
+
+      .frame.active {
+        display: flex;
+      }
+
+      .photo {
+        position: absolute;
+        z-index: -2;
+        inset: 0;
+        background:
+          linear-gradient(180deg, rgba(7, 11, 12, 0.28), rgba(7, 11, 12, 0.12) 45%, rgba(7, 11, 12, 0.58)),
+          url("/extension-preview/wallpapers/1.jpg") center 48% / cover;
+      }
+
+      .grain {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        background: radial-gradient(ellipse at center, transparent 20%, rgba(0, 0, 0, 0.32));
+        pointer-events: none;
+      }
+
+      .topline {
+        position: absolute;
+        top: 36px;
+        right: 42px;
+        left: 42px;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+      }
+
+      .actions {
+        display: flex;
+        gap: 25px;
+      }
+
+      .action,
+      .stat {
+        display: grid;
+        justify-items: center;
+        gap: 7px;
+        color: rgba(255, 255, 255, 0.86);
+        font-size: 12px;
+        text-shadow: 0 1px 8px #111;
+      }
+
+      .action b {
+        font-size: 21px;
+        font-weight: 400;
+      }
+
+      .stats {
+        display: flex;
+        gap: 24px;
+        text-align: right;
+      }
+
+      .stat {
+        justify-items: end;
+        font-size: 11px;
+      }
+
+      .stat strong {
+        font-size: 22px;
+        font-weight: 500;
+      }
+
+      .hero {
+        width: min(900px, calc(100% - 40px));
+        margin: auto;
+        text-align: center;
+        transform: translateY(3vh);
+      }
+
+      .time {
+        font-size: clamp(88px, 13vw, 170px);
+        font-weight: 500;
+        letter-spacing: -0.075em;
+        line-height: 0.95;
+        text-shadow: 0 5px 35px rgba(0, 0, 0, 0.36);
+      }
+
+      .greeting {
+        margin-top: 16px;
+        font-size: clamp(24px, 3vw, 38px);
+        font-weight: 400;
+        letter-spacing: -0.025em;
+      }
+
+      .goal-label {
+        margin-top: 48px;
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 17px;
+      }
+
+      .goal-line {
+        width: min(390px, 80%);
+        margin: 12px auto 0;
+        padding: 10px 4px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.7);
+        color: #fff;
+        font-size: 19px;
+      }
+
+      .foot {
+        position: absolute;
+        right: 42px;
+        bottom: 30px;
+        left: 42px;
+        display: flex;
+        justify-content: space-between;
+        align-items: end;
+        color: rgba(255, 255, 255, 0.86);
+        font-size: 13px;
+        text-shadow: 0 1px 8px #111;
+      }
+
+      .foot .quote {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      .task-icon {
+        font-size: 20px;
+        text-align: center;
+      }
+
+      /* Direction 2: a more structured study dashboard. */
+      .dashboard {
+        align-items: center;
+        justify-content: center;
+        padding: 110px 7vw 70px;
+        background: linear-gradient(135deg, #151a22, #202a32);
+      }
+
+      .dashboard .photo {
+        opacity: 0.22;
+        filter: saturate(0.65);
+      }
+
+      .dash-wrap {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(260px, 0.8fr);
+        gap: 18px;
+        width: min(1040px, 100%);
+      }
+
+      .dash-main,
+      .dash-side,
+      .dash-card {
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(18, 23, 29, 0.72);
+        backdrop-filter: blur(22px);
+      }
+
+      .dash-main {
+        min-height: 460px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: clamp(30px, 6vw, 72px);
+        border-radius: 28px;
+      }
+
+      .eyebrow {
+        color: #a7c7b5;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      .dashboard .time {
+        margin-top: 16px;
+        font-size: clamp(82px, 10vw, 132px);
+        text-align: left;
+      }
+
+      .dashboard .greeting {
+        margin-top: 10px;
+        font-size: 27px;
+      }
+
+      .dashboard .goal-label {
+        margin-top: 42px;
+        font-size: 14px;
+      }
+
+      .dashboard .goal-line {
+        width: 100%;
+        margin: 8px 0 0;
+        color: rgba(255, 255, 255, 0.92);
+        font-size: 18px;
+      }
+
+      .dash-side {
+        display: grid;
+        align-content: center;
+        gap: 14px;
+        padding: 18px;
+        border-radius: 28px;
+      }
+
+      .dash-card {
+        padding: 22px;
+        border-radius: 20px;
+      }
+
+      .dash-card h2 {
+        margin: 0 0 16px;
+        color: rgba(255, 255, 255, 0.62);
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .focus-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+
+      .focus-row strong {
+        font-size: 34px;
+        font-weight: 500;
+      }
+
+      .task-row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 12px 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 14px;
+      }
+
+      .check {
+        width: 18px;
+        height: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.55);
+        border-radius: 6px;
+      }
+
+      .dashboard .topline {
+        top: 30px;
+        right: 7vw;
+        left: 7vw;
+      }
+
+      .dashboard .foot {
+        right: 7vw;
+        bottom: 24px;
+        left: 7vw;
+      }
+
+      /* Direction 3: calm editorial typography and a single focus prompt. */
+      .editorial {
+        align-items: center;
+        padding: 100px 10vw 80px;
+        background: #d7d4cb;
+        color: #17201c;
+      }
+
+      .editorial .photo {
+        opacity: 0.18;
+        filter: grayscale(0.7) sepia(0.18);
+      }
+
+      .editorial .grain {
+        background: linear-gradient(90deg, rgba(226, 224, 215, 0.96), rgba(226, 224, 215, 0.64) 58%, rgba(17, 26, 21, 0.1));
+      }
+
+      .editorial .topline {
+        top: 38px;
+        right: 10vw;
+        left: 10vw;
+      }
+
+      .editorial .action,
+      .editorial .stat,
+      .editorial .foot {
+        color: #17201c;
+        text-shadow: none;
+      }
+
+      .editorial .action b {
+        color: #557766;
+      }
+
+      .editorial .stats {
+        gap: 22px;
+      }
+
+      .editorial .hero {
+        width: min(900px, 100%);
+        margin: 0;
+        text-align: left;
+        transform: none;
+      }
+
+      .editorial .eyebrow {
+        color: #557766;
+      }
+
+      .editorial .time {
+        margin-top: 15px;
+        color: #17201c;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(94px, 14vw, 178px);
+        font-weight: 400;
+        letter-spacing: -0.09em;
+        text-shadow: none;
+      }
+
+      .editorial .greeting {
+        margin-top: 12px;
+        color: #34493e;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(26px, 3vw, 38px);
+      }
+
+      .editorial .goal-label {
+        margin-top: 55px;
+        color: #34493e;
+      }
+
+      .editorial .goal-line {
+        width: min(440px, 100%);
+        margin: 12px 0 0;
+        border-color: rgba(23, 32, 28, 0.5);
+        color: #17201c;
+        text-align: left;
+      }
+
+      .editorial .foot {
+        right: 10vw;
+        bottom: 34px;
+        left: 10vw;
+      }
+
+      .editorial .task-icon {
+        color: #557766;
+      }
+
+      @media (max-width: 700px) {
+        .picker {
+          top: 12px;
+          max-width: calc(100vw - 20px);
+        }
+
+        .picker button {
+          padding: 9px 10px;
+          font-size: 11px;
+        }
+
+        .topline {
+          top: 86px;
+          right: 20px;
+          left: 20px;
+        }
+
+        .actions {
+          gap: 12px;
+        }
+
+        .stats {
+          gap: 12px;
+        }
+
+        .foot {
+          right: 20px;
+          bottom: 18px;
+          left: 20px;
+        }
+
+        .foot .quote {
+          display: none;
+        }
+
+        .dashboard {
+          padding: 130px 18px 78px;
+        }
+
+        .dash-wrap {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+
+        .dash-main {
+          min-height: 340px;
+          padding: 28px;
+          border-radius: 22px;
+        }
+
+        .dash-side {
+          grid-template-columns: 1fr 1fr;
+          padding: 10px;
+          border-radius: 22px;
+        }
+
+        .dash-card {
+          padding: 15px;
+        }
+
+        .dash-card h2 {
+          margin-bottom: 10px;
+          font-size: 10px;
+        }
+
+        .dashboard .topline,
+        .dashboard .foot,
+        .editorial .topline,
+        .editorial .foot {
+          right: 20px;
+          left: 20px;
+        }
+
+        .editorial {
+          padding: 145px 24px 90px;
+        }
+
+        .editorial .hero {
+          align-self: flex-start;
+          margin-top: 7vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="picker" aria-label="Choose a design direction">
+      <button type="button" data-show="momentum" aria-pressed="true">01 · Momentum</button>
+      <button type="button" data-show="dashboard" aria-pressed="false">02 · Study desk</button>
+      <button type="button" data-show="editorial" aria-pressed="false">03 · Quiet focus</button>
+    </nav>
+
+    <main>
+      <section class="frame momentum active" data-design="momentum" aria-label="Momentum canvas">
+        <div class="photo"></div>
+        <div class="grain"></div>
+        <header class="topline">
+          <div class="actions">
+            <div class="action"><b>↗</b><span>Links</span></div>
+            <div class="action"><b>◉</b><span>Focus</span></div>
+            <div class="action"><b>⌕</b><span>Search</span></div>
+          </div>
+          <div class="stats">
+            <div class="stat"><strong>0m</strong><span>Focused Today</span></div>
+            <div class="stat"><strong>☼</strong><span>Weather nearby</span></div>
+          </div>
+        </header>
+        <div class="hero">
+          <div class="time">3:20</div>
+          <div class="greeting">Good afternoon, Rag</div>
+          <div class="goal-label">What will be your goal for today?</div>
+          <div class="goal-line">Your main goal for today</div>
+        </div>
+        <footer class="foot">
+          <span>Cuiping, Yangshuo, China</span>
+          <span class="quote">Go forth and make awesomeness.</span>
+          <span><span class="task-icon">☑</span><br />Tasks</span>
+        </footer>
+      </section>
+
+      <section class="frame dashboard" data-design="dashboard" aria-label="Study desk dashboard">
+        <div class="photo"></div>
+        <div class="grain"></div>
+        <header class="topline">
+          <div class="actions">
+            <div class="action"><b>↗</b><span>Links</span></div>
+            <div class="action"><b>◉</b><span>Focus</span></div>
+            <div class="action"><b>⌕</b><span>Search</span></div>
+          </div>
+          <div class="stats">
+            <div class="stat"><strong>0m</strong><span>Focused Today</span></div>
+            <div class="stat"><strong>☼</strong><span>Weather nearby</span></div>
+          </div>
+        </header>
+        <div class="dash-wrap">
+          <section class="dash-main">
+            <span class="eyebrow">Monday · Your study day</span>
+            <div class="time">3:20</div>
+            <div class="greeting">Good afternoon, Rag</div>
+            <div class="goal-label">TODAY'S MAIN GOAL</div>
+            <div class="goal-line">Your main goal for today</div>
+          </section>
+          <aside class="dash-side">
+            <section class="dash-card">
+              <h2>Focus today</h2>
+              <div class="focus-row"><strong>0m</strong><span>of 4h goal</span></div>
+            </section>
+            <section class="dash-card">
+              <h2>Next tasks</h2>
+              <div class="task-row"><span class="check"></span><span>Plan a focused session</span></div>
+              <div class="task-row"><span class="check"></span><span>Review today's notes</span></div>
+            </section>
+          </aside>
+        </div>
+        <footer class="foot">
+          <span>Cuiping, Yangshuo, China</span>
+          <span class="quote">Go forth and make awesomeness.</span>
+          <span>☑ &nbsp;Tasks</span>
+        </footer>
+      </section>
+
+      <section class="frame editorial" data-design="editorial" aria-label="Quiet focus editorial design">
+        <div class="photo"></div>
+        <div class="grain"></div>
+        <header class="topline">
+          <div class="actions">
+            <div class="action"><b>↗</b><span>Links</span></div>
+            <div class="action"><b>◉</b><span>Focus</span></div>
+            <div class="action"><b>⌕</b><span>Search</span></div>
+          </div>
+          <div class="stats">
+            <div class="stat"><strong>0m</strong><span>Focused Today</span></div>
+            <div class="stat"><strong>☼</strong><span>Weather nearby</span></div>
+          </div>
+        </header>
+        <div class="hero">
+          <span class="eyebrow">Make room for what matters</span>
+          <div class="time">3:20</div>
+          <div class="greeting">Good afternoon, Rag</div>
+          <div class="goal-label">What would make today feel meaningful?</div>
+          <div class="goal-line">Your main goal for today</div>
+        </div>
+        <footer class="foot">
+          <span>Cuiping, Yangshuo, China</span>
+          <span class="quote">Go forth and make awesomeness.</span>
+          <span><span class="task-icon">☑</span><br />Tasks</span>
+        </footer>
+      </section>
+    </main>
+    <script>
+      const buttons = [...document.querySelectorAll("[data-show]")];
+      const frames = [...document.querySelectorAll("[data-design]")];
+
+      buttons.forEach((button) => {
+        button.addEventListener("click", () => {
+          buttons.forEach((item) =>
+            item.setAttribute("aria-pressed", String(item === button)),
+          );
+          frames.forEach((frame) =>
+            frame.classList.toggle("active", frame.dataset.design === button.dataset.show),
+          );
+        });
+      });
+    </script>
+  </body>
+</html>
