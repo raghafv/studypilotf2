@@ -600,6 +600,12 @@ function chosenMinutes() {
   return Math.min(1440, Math.max(1, Number($("#customMinutes").value) || selectedMinutes));
 }
 async function startNuclear() {
+  const studyContract = $("#studyContractInput").value.trim();
+  if (!studyContract) {
+    toast("Enter what you will study before starting");
+    $("#studyContractInput").focus();
+    return;
+  }
   // Ask for site access (Firefox) without awaiting, so a refusal never blocks the start.
   try {
     chrome.permissions.request({ origins: ["<all_urls>"] }).catch(() => {});
@@ -608,10 +614,13 @@ async function startNuclear() {
   }
   const result = await new Promise((resolve) => {
     try {
-      chrome.runtime.sendMessage({ type: "nuclear.start", minutes: chosenMinutes() }, (r) => {
+      chrome.runtime.sendMessage(
+        { type: "nuclear.start", minutes: chosenMinutes(), studyContract },
+        (r) => {
         void chrome.runtime.lastError;
         resolve(r);
-      });
+        },
+      );
     } catch {
       resolve(null);
     }
@@ -624,11 +633,14 @@ async function startNuclear() {
           ? "Add distracting sites in settings first"
           : result?.reason === "active"
             ? "Nuclear Mode is already running"
+              : result?.reason === "contract"
+                ? "Enter what you will study before starting"
             : "Could not start Nuclear Mode, reload the extension",
     );
     return;
   }
   $("#warningDialog").close();
+  $("#studyContractInput").value = "";
   toast("Nuclear Mode started");
   paintNuclear();
 }
@@ -1001,6 +1013,7 @@ document.querySelectorAll(".duration").forEach((button) => {
 $("#customMinutes").oninput = () =>
   document.querySelectorAll(".duration").forEach((node) => node.classList.remove("active"));
 $("#nuclearStart").onclick = () => {
+  $("#studyContractInput").value = "";
   $("#warningText").textContent =
     `Your distracting sites will be locked for ${chosenMinutes()} minutes. You cannot end this session from StudyPilot.`;
   $("#warningDialog").showModal();

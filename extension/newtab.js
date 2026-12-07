@@ -18,6 +18,16 @@ function tick() {
   const greetingName = $("#greetingName") || $(".greeting-name-input");
   greetingName?.classList.toggle("hidden", !includeName);
 }
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  if (
+    changes.activeStudyContract ||
+    changes.nuclearUntil ||
+    changes.nuclearSession ||
+    changes.youtubeStudyMode
+  )
+    void refreshNuke();
+});
 tick();
 setInterval(tick, 10_000);
 
@@ -1222,6 +1232,8 @@ const closeHw = () => {
   $("#hwBackdrop").classList.add("hidden");
   $(".hwset").classList.add("hidden");
   $("#nukeModal").classList.add("hidden");
+  $("#studyContractModal").classList.add("hidden");
+  pendingStudyAction = null;
   $("#modeSeg")
     .querySelectorAll("button")
     .forEach((button) => button.classList.remove("on"));
@@ -1235,6 +1247,9 @@ document.addEventListener("keydown", (e) => {
 /* ------------------------------------------------ homework set: question-by-question timer */
 // state: { subject, qStart (ms|null), splits: [ms] } persisted so new tabs keep the run
 let hw = { subject: "Physics", qStart: null, splits: [] };
+let studyContractDraft = null;
+let pendingStudyAction = null;
+let activeStudyContract = null;
 const hms = (ms) => {
   const t = Math.max(0, Math.floor(ms / 1000));
   return [Math.floor(t / 3600), Math.floor((t % 3600) / 60), t % 60]
@@ -1280,9 +1295,19 @@ $("#hwSubjects").addEventListener("click", (e) => {
   saveHw();
   paintHw();
 });
-$("#hwNext").addEventListener("click", () => {
+$("#hwNext").addEventListener("click", async () => {
+  const starting = !hw.qStart && !hw.splits.length;
   if (hw.qStart) hw.splits.push(Date.now() - hw.qStart);
   hw.qStart = Date.now();
+  if (starting && studyContractDraft?.text) {
+    activeStudyContract = {
+      text: studyContractDraft.text,
+      source: "homework",
+      startedAt: Date.now(),
+      active: true,
+    };
+    await chrome.storage.local.set({ activeStudyContract });
+  }
   saveHw();
   paintHw();
   chime();
@@ -1295,7 +1320,18 @@ $("#hwFinish").addEventListener("click", async () => {
     ? `${hw.subject} set complete: ${n} question${n === 1 ? "" : "s"} in ${Math.round(total / 60000)}m (avg ${short(total / n)}).`
     : "";
   if (n) {
-    const entry = { subject: hw.subject, count: n, total, at: Date.now(), splits: [...hw.splits] };
+    const entry = {
+      subject: hw.subject,
+      count: n,
+      questions: n,
+      total,
+      duration: total,
+      avgSpeed: total / n,
+      fastest: Math.min(...hw.splits),
+      slowest: Math.max(...hw.splits),
+      at: Date.now(),
+      splits: [...hw.splits],
+    };
     const { homeworkHistory = [] } = await chrome.storage.local.get("homeworkHistory");
     homeworkHistory.unshift(entry);
     await chrome.storage.local.set({ homeworkHistory: homeworkHistory.slice(0, 50) });
@@ -1323,6 +1359,8 @@ $("#hwFinish").addEventListener("click", async () => {
     }
     showSummary(entry);
   }
+  activeStudyContract = null;
+  await chrome.storage.local.set({ activeStudyContract: null });
   const subject = hw.subject;
   hw = { subject, qStart: null, splits: [] };
   saveHw();
@@ -1397,8 +1435,21 @@ function paintHistory(rows) {
       head.append(subject, when);
       const meta = document.createElement("div");
       meta.className = "hw-history-meta";
-      const avg = entry.count ? entry.total / entry.count : 0;
-      meta.textContent = `${entry.count} question${entry.count === 1 ? "" : "s"} · ${short(entry.total)} · ${short(avg)} per question`;
+      const count = Number(entry.questions ?? entry.count) || 0;
+      const duration = Number(entry.duration ?? entry.total) || 0;
+      const avg = Number(entry.avgSpeed) || (count ? duration / count : 0);
+      const splits = Array.isArray(entry.splits) ? entry.splits : [];
+      const fastest = Number.isFinite(entry.fastest)
+        ? entry.fastest
+        : splits.length
+          ? Math.min(...splits)
+          : 0;
+      const slowest = Number.isFinite(entry.slowest)
+        ? entry.slowest
+        : splits.length
+          ? Math.max(...splits)
+          : 0;
+      meta.textContent = `${count} question${count === 1 ? "" : "s"} · ${short(duration)} duration · ${short(avg)} avg · ${short(fastest)} fastest · ${short(slowest)} slowest`;
       li.append(head, meta);
       return li;
     }),
@@ -1412,6 +1463,8 @@ $("#hwClearHistory").addEventListener("click", async () => {
 });
 
 $("#hwNewSet").addEventListener("click", () => {
+  activeStudyContract = null;
+  void chrome.storage.local.set({ activeStudyContract: null });
   hw = { subject: hw.subject, qStart: null, splits: [] };
   saveHw();
   paintHw();
@@ -1436,6 +1489,7 @@ let nuclearSessionActive = false;
 function paintNuke() {
   const live = nukeUntil > Date.now();
   $("#nukeHud").classList.toggle("hidden", !live);
+  $("#nukeContract").textContent = live ? activeStudyContract?.text || "" : "";
   $("#startNuclear").disabled = live;
   if (live) {
     const remaining = nukeUntil - Date.now();
@@ -1476,7 +1530,12 @@ function setNuclearExperience(active, showQuote = false) {
   void paintNuclearSites();
 }
 async function refreshNuke(showQuote = false) {
-  const status = await chrome.runtime.sendMessage({ type: "nuclear.status" }).catch(() => null);
+  const [status, saved] = await Promise.all([
+    chrome.runtime.sendMessage({ type: "nuclear.status" }).catch(() => null),
+    chrome.storage.local.get({ activeStudyContract: null }),
+  ]);
+  activeStudyContract =
+    saved.activeStudyContract?.active === true ? saved.activeStudyContract : null;
   nukeUntil = Number(status?.until) || 0;
   paintNuke();
   setNuclearExperience(nukeUntil > Date.now(), showQuote && nukeUntil > Date.now());
@@ -1512,7 +1571,11 @@ $("#startNuclear").addEventListener("click", async () => {
   $("#startNuclear").disabled = true;
   nukeMsg("Starting...");
   const result = await chrome.runtime
-    .sendMessage({ type: "nuclear.start", minutes: duration })
+    .sendMessage({
+      type: "nuclear.start",
+      minutes: duration,
+      studyContract: studyContractDraft?.text,
+    })
     .catch(() => null);
   if (!result || result.ok === false) {
     $("#startNuclear").disabled = false;
@@ -1520,6 +1583,7 @@ $("#startNuclear").addEventListener("click", async () => {
       {
         empty: "Add sites to your block list first.",
         active: "Nuclear Mode is already running.",
+        contract: "Enter what you will study before starting.",
         rules: "Chrome refused the block rules. Reload the extension.",
       }[result?.reason] || "Couldn't start. Reload the extension and try again.",
     );
@@ -1530,6 +1594,8 @@ $("#startNuclear").addEventListener("click", async () => {
   nukeUntil = Number(result.until) || 0;
   paintNuke();
   setNuclearExperience(true, true);
+  studyContractDraft = null;
+  void chrome.storage.local.remove("studyContractDraft");
   $("#nukeModal").classList.add("hidden");
   $("#hwBackdrop").classList.add("hidden");
 });
@@ -2079,6 +2145,7 @@ async function refreshSettingsState() {
     limitsEnabled: true,
     instagramFocus: true,
     youtubeFocus: true,
+    youtubeStudyMode: true,
     nuclearUntil: 0,
     hiddenUsageSites: [],
     trackAudibleTabs: true,
@@ -2108,6 +2175,7 @@ async function refreshSettingsState() {
     limitsEnabled: snapshot?.enabled !== false && saved.limitsEnabled !== false,
     instagramFocus: saved.instagramFocus !== false,
     youtubeFocus: saved.youtubeFocus !== false,
+    youtubeStudyMode: saved.youtubeStudyMode !== false,
   };
   otherPlatformFocus = Object.fromEntries(
     OTHER_PLATFORM_FOCUS_KEYS.map((key) => [key, saved[key] === true]),
@@ -2135,6 +2203,7 @@ function paintProtection() {
   $("#limitResetTime").disabled = locked;
   $("#saveResetTime").disabled = locked;
   $("#distractionMode").value = focusMode;
+  $("#youtubeStudyMode").checked = protectionSettings.youtubeStudyMode;
 }
 
 function paintInAppBlocking() {
@@ -2303,6 +2372,7 @@ async function saveProtectionSettings() {
     limitsEnabled: $("#limitsEnabled").checked,
     instagramFocus: $("#instagramFocus").checked,
     youtubeFocus: $("#youtubeFocus").checked,
+    youtubeStudyMode: $("#youtubeStudyMode").checked,
   };
   const snapshot = await sendBackgroundMessage({ type: "limits.snapshot" });
   activeLimitLocks = Object.fromEntries(
@@ -2492,6 +2562,14 @@ $(".settings-panels").addEventListener("change", async (event) => {
     $("#settingsSyncMessage").textContent = "Saved on this device; site filters could not refresh.";
   await syncPlannerPrefs({ extensionSettings: { ...protectionSettings, ...otherPlatformFocus } });
 });
+$(".settings-panels").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-app-block-toggle]");
+  if (!button) return;
+  const panel = document.getElementById(button.getAttribute("aria-controls"));
+  const opening = button.getAttribute("aria-expanded") !== "true";
+  button.setAttribute("aria-expanded", String(opening));
+  panel.hidden = !opening;
+});
 $("#wallpaperAuto").addEventListener("change", (e) => {
   wpAuto = e.target.checked;
   void chrome.storage.local.set({ [WALLPAPER_AUTO_KEY]: wpAuto });
@@ -2503,7 +2581,14 @@ $("#clock24h").addEventListener("change", (e) => {
   void chrome.storage.local.set({ [CLOCK_24H_KEY]: use24h });
   tick();
 });
-["guardEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus", "notificationsEnabled"].forEach(
+[
+  "guardEnabled",
+  "limitsEnabled",
+  "instagramFocus",
+  "youtubeFocus",
+  "youtubeStudyMode",
+  "notificationsEnabled",
+].forEach(
   (id) => {
     $(`#${id}`).addEventListener("change", () => void saveProtectionSettings());
   },
@@ -3001,6 +3086,38 @@ function openNuclearModal() {
   $("#hwBackdrop").classList.remove("hidden");
 }
 
+function openStudyContract(action) {
+  pendingStudyAction = action;
+  $("#hwBackdrop").classList.remove("hidden");
+  $("#studyContractInput").value = "";
+  $("#studyContractModal").classList.remove("hidden");
+  setTimeout(() => $("#studyContractInput").focus(), 0);
+}
+
+function closeStudyContract() {
+  pendingStudyAction = null;
+  $("#studyContractModal").classList.add("hidden");
+  $("#hwBackdrop").classList.add("hidden");
+}
+
+$("#studyContractForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const text = $("#studyContractInput").value.trim();
+  if (!text) {
+    $("#studyContractInput").focus();
+    return;
+  }
+  studyContractDraft = { text: text.slice(0, 160), source: pendingStudyAction };
+  void chrome.storage.local.set({ studyContractDraft });
+  const action = pendingStudyAction;
+  pendingStudyAction = null;
+  $("#studyContractModal").classList.add("hidden");
+  if (action === "homework") openHomeworkModal();
+  if (action === "nuclear") openNuclearModal();
+});
+$("#studyContractClose").addEventListener("click", closeStudyContract);
+$("#studyContractCancel").addEventListener("click", closeStudyContract);
+
 function openSettingsModal() {
   openSettings();
 }
@@ -3008,8 +3125,7 @@ function openSettingsModal() {
 document.querySelectorAll("#focusPopover [data-focus-action]").forEach((btn) => {
   btn.addEventListener("click", () => {
     setTopPopover(null);
-    if (btn.dataset.focusAction === "homework") openHomeworkModal();
-    else openNuclearModal();
+    openStudyContract(btn.dataset.focusAction === "homework" ? "homework" : "nuclear");
   });
 });
 $("#nukeClose").addEventListener("click", closeHw);

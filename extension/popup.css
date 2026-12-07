@@ -200,6 +200,9 @@ dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(6px)}
 dialog h2{margin:6px 0 8px;font-size:19px}
 dialog p:not(.eyebrow){margin:0;color:var(--muted);font-size:12px}
 .dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.study-contract-field{display:flex;flex-direction:column;gap:7px;margin-top:16px;color:var(--muted);font-size:11px}
+.study-contract-field input{width:100%;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#111214;color:var(--text);font:inherit;font-size:13px}
+.study-contract-field input:focus{border-color:var(--line-strong);outline:none}
 .toast{
   position:fixed;left:50%;bottom:14px;z-index:10;max-width:340px;
   transform:translate(-50%,18px) scale(.96);

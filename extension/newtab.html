@@ -34,7 +34,7 @@
   </header>
 
   <main class="center">
-    <div id="nukeHud" class="nuke-hud hidden"><span class="dot"></span><span>Nuclear Mode</span><strong id="nukeLeft">--:--</strong></div>
+    <div id="nukeHud" class="nuke-hud hidden"><span class="dot"></span><span>Nuclear Mode</span><span id="nukeContract"></span><strong id="nukeLeft">--:--</strong></div>
     <div class="clock-group">
       <div id="clock" class="clock">--:--</div>
       <button id="clockMenuButton" class="inline-menu-button" type="button" aria-label="Clock settings" aria-expanded="false" aria-controls="clockPopover">•••</button>
@@ -126,10 +126,10 @@
 
   <footer class="bottom">
     <div class="photo-controls">
-      <button id="photoCredit" class="photo-credit" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="photoMenu"><span id="photoCreditText">Bosco Nordio, Italy</span></button>
       <button id="settingsButton" class="photo-settings-button" type="button" aria-label="Open settings" title="Settings">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3"/><path d="M2 14h4m4-6h4m4 8h4"/></svg>
       </button>
+      <button id="photoCredit" class="photo-credit" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="photoMenu"><span id="photoCreditText">Bosco Nordio, Italy</span></button>
     </div>
     <button id="quoteButton" class="quote" type="button">Go forth and make awesomeness.</button>
     <div id="dock" class="dock">
@@ -202,6 +202,17 @@
     <div class="nuke-presets"><button class="nuke-preset" data-min="25" type="button">25 min</button><button class="nuke-preset" data-min="50" type="button">50 min</button><button class="nuke-preset" data-min="90" type="button">1.5 hours</button></div>
     <button id="startNuclear" class="nuke-start" type="button">Start Nuclear Mode</button>
     <p id="nukeMsg" class="nuke-msg"></p>
+  </section>
+  <section id="studyContractModal" class="study-contract-modal hidden" role="dialog" aria-modal="true" aria-labelledby="studyContractTitle">
+    <button id="studyContractClose" class="nuke-close" type="button" aria-label="Close study intention">×</button>
+    <span class="study-contract-eyebrow">STUDY SESSION</span>
+    <h2 id="studyContractTitle">What will you study in this session?</h2>
+    <p class="nuke-description">Your intention will guide YouTube Study Mode while this session is active.</p>
+    <form id="studyContractForm">
+      <label for="studyContractInput">Study intention</label>
+      <input id="studyContractInput" class="study-contract-input" type="text" maxlength="160" placeholder="For example, rotational motion" required autocomplete="off" />
+      <div class="study-contract-actions"><button id="studyContractCancel" class="ghost" type="button">Cancel</button><button class="nuke-start" type="submit">Continue</button></div>
+    </form>
   </section>
 
   <section id="nuclearExperience" class="nuclear-experience hidden" aria-live="polite">
@@ -304,23 +315,86 @@
           </section>
           <section class="settings-panel" data-settings-panel="inapp" hidden aria-labelledby="panelInAppTitle">
             <h3 id="panelInAppTitle">In-App Blocking</h3>
-            <p class="settings-lede">Hide distracting sections while keeping the rest of each site available. Select a site to pause its feed or use the controls below for finer Instagram and YouTube filters.</p>
-            <div class="setting-list">
-              <label class="setting-row"><span class="setting-text"><strong>YouTube study mode</strong><small>Apply the filters below while keeping direct videos available.</small></span><input id="youtubeFocus" class="switch" type="checkbox" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>Instagram focus</strong><small>Apply the filters below while keeping messaging and profiles available.</small></span><input id="instagramFocus" class="switch" type="checkbox" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>TikTok: Pause video feed</strong><small>Hide the For You video feed and live entry points.</small></span><input class="switch" type="checkbox" data-platform-focus="tiktokFocus" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>Facebook: Pause News Feed</strong><small>Hide the central feed while leaving messages and profiles available.</small></span><input class="switch" type="checkbox" data-platform-focus="facebookFocus" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>X: Pause timeline</strong><small>Hide timeline posts and trends while keeping search and messages available.</small></span><input class="switch" type="checkbox" data-platform-focus="xFocus" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>Snapchat: Pause Spotlight &amp; Discover</strong><small>Hide Spotlight and Discover content.</small></span><input class="switch" type="checkbox" data-platform-focus="snapchatFocus" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>Instagram: Hide Stories</strong><small>Hide the Stories tray at the top of the home feed.</small></span><input class="switch" type="checkbox" data-clean="instagramStories" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>Instagram: Pause the home feed</strong><small>Hide the scrolling post feed while keeping messaging and profiles available.</small></span><input class="switch" type="checkbox" data-clean="instagramFeed" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>Instagram: Hide Reels</strong><small>Hide Reels links and redirect the Reels page.</small></span><input class="switch" type="checkbox" data-clean="instagramReels" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>Instagram: Hide Explore</strong><small>Hide Explore links and redirect the Explore page.</small></span><input class="switch" type="checkbox" data-clean="instagramExplore" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>Instagram: Hide comments</strong><small>Hide comment threads on posts.</small></span><input class="switch" type="checkbox" data-clean="instagramComments" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>Instagram: Hide suggested posts</strong><small>Hide suggested content in the home feed.</small></span><input class="switch" type="checkbox" data-clean="instagramSuggested" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>Instagram: Black &amp; white mode</strong><small>Remove color from Instagram pages.</small></span><input class="switch" type="checkbox" data-clean="instagramGrayscale" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>YouTube: Hide Shorts</strong><small>Hide Shorts shelves and direct Shorts pages.</small></span><input class="switch" type="checkbox" data-clean="youtubeShorts" /></label>
-              <label class="setting-row"><span class="setting-text"><strong>YouTube: Hide recommendations &amp; comments</strong><small>Remove the sidebar recommendations and comment threads.</small></span><input class="switch" type="checkbox" data-clean="youtubeRecommendations" /></label>
+            <p class="settings-lede">Choose a service to tune its in-app filters. These controls hide feeds and features without blocking the whole site.</p>
+            <div class="app-block-list">
+              <article class="app-block-card">
+                <div class="app-block-heading">
+                  <button class="app-block-open" type="button" data-app-block-toggle="youtube" aria-expanded="false" aria-controls="appBlockYoutube">
+                    <span class="app-block-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></span>
+                    <span class="app-block-copy"><strong>YouTube</strong><small>Hide Shorts, feeds, and recommendations.</small></span>
+                    <span class="app-block-chevron" aria-hidden="true">›</span>
+                  </button>
+                  <label class="app-master-toggle"><span class="sr-only">Enable YouTube focus</span><input id="youtubeFocus" class="switch" type="checkbox" /></label>
+                </div>
+                <div id="appBlockYoutube" class="app-block-details" hidden>
+                  <label class="setting-row"><span class="setting-text"><strong>Allow YouTube in Nuclear Study Mode</strong><small>Keep YouTube open and enforce study-only video access.</small></span><input id="youtubeStudyMode" class="switch" type="checkbox" /></label>
+                  <label class="setting-row"><span class="setting-text"><strong>Hide Shorts</strong><small>Redirect Shorts pages to study search.</small></span><input class="switch" type="checkbox" data-clean="youtubeShorts" /></label>
+                  <label class="setting-row"><span class="setting-text"><strong>Hide feeds and recommendations</strong><small>Hide Home, Trending, sidebar recommendations, and comments.</small></span><input class="switch" type="checkbox" data-clean="youtubeRecommendations" /></label>
+                </div>
+              </article>
+              <article class="app-block-card">
+                <div class="app-block-heading">
+                  <button class="app-block-open" type="button" data-app-block-toggle="instagram" aria-expanded="false" aria-controls="appBlockInstagram">
+                    <span class="app-block-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="18" cy="6" r="1"/></svg></span>
+                    <span class="app-block-copy"><strong>Instagram</strong><small>Hide Reels, posts, Stories, and suggestions.</small></span>
+                    <span class="app-block-chevron" aria-hidden="true">›</span>
+                  </button>
+                  <label class="app-master-toggle"><span class="sr-only">Enable Instagram focus</span><input id="instagramFocus" class="switch" type="checkbox" /></label>
+                </div>
+                <div id="appBlockInstagram" class="app-block-details" hidden>
+                  <label class="setting-row"><span class="setting-text"><strong>Hide Stories</strong><small>Hide the Stories tray on the home feed.</small></span><input class="switch" type="checkbox" data-clean="instagramStories" /></label>
+                  <label class="setting-row"><span class="setting-text"><strong>Pause home feed</strong><small>Keep messaging and profiles available.</small></span><input class="switch" type="checkbox" data-clean="instagramFeed" /></label>
+                  <label class="setting-row"><span class="setting-text"><strong>Hide Reels</strong><small>Preserve profile story highlights.</small></span><input class="switch" type="checkbox" data-clean="instagramReels" /></label>
+                  <label class="setting-row"><span class="setting-text"><strong>Hide Explore</strong><small>Keep Explore search available.</small></span><input class="switch" type="checkbox" data-clean="instagramExplore" /></label>
+                  <label class="setting-row"><span class="setting-text"><strong>Hide comments</strong><small>Hide comment threads on posts.</small></span><input class="switch" type="checkbox" data-clean="instagramComments" /></label>
+                  <label class="setting-row"><span class="setting-text"><strong>Hide suggested posts</strong><small>Hide suggested content in the home feed.</small></span><input class="switch" type="checkbox" data-clean="instagramSuggested" /></label>
+                  <label class="setting-row"><span class="setting-text"><strong>Black and white</strong><small>Remove color from Instagram pages.</small></span><input class="switch" type="checkbox" data-clean="instagramGrayscale" /></label>
+                </div>
+              </article>
+              <article class="app-block-card">
+                <div class="app-block-heading">
+                  <button class="app-block-open" type="button" data-app-block-toggle="tiktok" aria-expanded="false" aria-controls="appBlockTiktok">
+                    <span class="app-block-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 4v10.5a4 4 0 1 1-3-3.87"/><path d="M14 4c.5 3 2.2 4.7 5 5"/></svg></span>
+                    <span class="app-block-copy"><strong>TikTok</strong><small>Pause the video feed and live entry points.</small></span>
+                    <span class="app-block-chevron" aria-hidden="true">›</span>
+                  </button>
+                  <label class="app-master-toggle"><span class="sr-only">Enable TikTok focus</span><input class="switch" type="checkbox" data-platform-focus="tiktokFocus" /></label>
+                </div>
+                <div id="appBlockTiktok" class="app-block-details" hidden><p>When enabled, the For You feed and live entry points are hidden.</p></div>
+              </article>
+              <article class="app-block-card">
+                <div class="app-block-heading">
+                  <button class="app-block-open" type="button" data-app-block-toggle="facebook" aria-expanded="false" aria-controls="appBlockFacebook">
+                    <span class="app-block-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 21v-8h3l.5-4H14V7c0-1.2.4-2 2-2h1.7V1.5C17 1.3 16 1.2 14.5 1.2 11 1.2 9 3.3 9 7v2H6v4h3v8z"/></svg></span>
+                    <span class="app-block-copy"><strong>Facebook</strong><small>Pause the central feed and Reels.</small></span>
+                    <span class="app-block-chevron" aria-hidden="true">›</span>
+                  </button>
+                  <label class="app-master-toggle"><span class="sr-only">Enable Facebook focus</span><input class="switch" type="checkbox" data-platform-focus="facebookFocus" /></label>
+                </div>
+                <div id="appBlockFacebook" class="app-block-details" hidden><p>When enabled, the news feed, Reels, and Stories are hidden.</p></div>
+              </article>
+              <article class="app-block-card">
+                <div class="app-block-heading">
+                  <button class="app-block-open" type="button" data-app-block-toggle="x" aria-expanded="false" aria-controls="appBlockX">
+                    <span class="app-block-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 3h4.5l11.5 18h-4.5z"/><path d="m20 3-6.5 7M4 21l6.5-7"/></svg></span>
+                    <span class="app-block-copy"><strong>X</strong><small>Pause the timeline and trending sidebar.</small></span>
+                    <span class="app-block-chevron" aria-hidden="true">›</span>
+                  </button>
+                  <label class="app-master-toggle"><span class="sr-only">Enable X focus</span><input class="switch" type="checkbox" data-platform-focus="xFocus" /></label>
+                </div>
+                <div id="appBlockX" class="app-block-details" hidden><p>When enabled, timeline posts and Explore trends are hidden.</p></div>
+              </article>
+              <article class="app-block-card">
+                <div class="app-block-heading">
+                  <button class="app-block-open" type="button" data-app-block-toggle="snapchat" aria-expanded="false" aria-controls="appBlockSnapchat">
+                    <span class="app-block-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3c-3 0-4.5 2.2-4.5 5.3 0 1.1.2 2.4.2 3.2-.8.8-1.9 1.5-3.4 1.8-.6.1-.7.8-.2 1.1.8.5 1.6.7 2.3.8-.3.8-1 1.5-2 2-.5.3-.3 1 .3 1.1.8.2 1.6.1 2.3-.2.5.8 1.4 1.2 2.4 1.2h5.2c1 0 1.9-.4 2.4-1.2.7.3 1.5.4 2.3.2.6-.1.8-.8.3-1.1-1-.5-1.7-1.2-2-2 .7-.1 1.5-.3 2.3-.8.5-.3.4-1-.2-1.1-1.5-.3-2.6-1-3.4-1.8 0-.8.2-2.1.2-3.2C16.5 5.2 15 3 12 3z"/></svg></span>
+                    <span class="app-block-copy"><strong>Snapchat</strong><small>Hide Spotlight and Discover.</small></span>
+                    <span class="app-block-chevron" aria-hidden="true">›</span>
+                  </button>
+                  <label class="app-master-toggle"><span class="sr-only">Enable Snapchat focus</span><input class="switch" type="checkbox" data-platform-focus="snapchatFocus" /></label>
+                </div>
+                <div id="appBlockSnapchat" class="app-block-details" hidden><p>When enabled, Spotlight and Discover content are hidden.</p></div>
+              </article>
             </div>
           </section>
           <section class="settings-panel" data-settings-panel="distractions" hidden aria-labelledby="panelDistractionsTitle">

@@ -212,10 +212,12 @@ async function clearNuclearRules() {
     nuclearUntil = 0,
     nuclearSession = null,
     nuclearHistory = [],
+    activeStudyContract = null,
   } = await chrome.storage.local.get({
     nuclearUntil: 0,
     nuclearSession: null,
     nuclearHistory: [],
+    activeStudyContract: null,
   });
   if (nuclearUntil > Date.now()) return;
   const rules = await chrome.declarativeNetRequest.getDynamicRules();
@@ -246,6 +248,10 @@ async function clearNuclearRules() {
     nuclearUntil: 0,
     nuclearSites: [],
     nuclearSession: null,
+    activeStudyContract:
+      activeStudyContract?.source === "homework" && activeStudyContract.active
+        ? activeStudyContract
+        : null,
     nuclearHistory: completed,
   });
 }
@@ -670,7 +676,15 @@ async function syncNuclearNow({ slam = false } = {}) {
     nuclearUntil = 0,
     blockedSites = DEFAULT_BLOCKED,
     nuclearSites,
-  } = await chrome.storage.local.get(["nuclearUntil", "blockedSites", "nuclearSites"]);
+    nuclearSession = null,
+    youtubeStudyMode = true,
+  } = await chrome.storage.local.get([
+    "nuclearUntil",
+    "blockedSites",
+    "nuclearSites",
+    "nuclearSession",
+    "youtubeStudyMode",
+  ]);
   if (!nuclearUntil || nuclearUntil <= Date.now()) {
     await clearNuclearRules();
     return { active: false, until: 0 };
@@ -681,11 +695,15 @@ async function syncNuclearNow({ slam = false } = {}) {
       (Array.isArray(nuclearSites) ? nuclearSites : blockedSites).map(cleanHost).filter(Boolean),
     ),
   ];
+  const enforcedHosts =
+    youtubeStudyMode && nuclearSession?.youtubeStudyMode !== false
+      ? hosts.filter((host) => !hostMatches(host, "youtube.com"))
+      : hosts;
   const current = await chrome.declarativeNetRequest.getDynamicRules();
   const removeRuleIds = current
     .filter((rule) => rule.id >= 1000 && rule.id < 2000)
     .map((rule) => rule.id);
-  const addRules = hosts.slice(0, 900).map((host, index) => ({
+  const addRules = enforcedHosts.slice(0, 900).map((host, index) => ({
     id: 1000 + index,
     priority: 1,
     action: { type: "redirect", redirect: { extensionPath: "/blocked.html" } },
@@ -702,22 +720,25 @@ async function syncNuclearNow({ slam = false } = {}) {
   if (!unchanged)
     await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
   chrome.alarms.create("nuclear-end", { when: nuclearUntil });
-  if (slam) await slamOpenTabs(hosts);
+  if (slam) await slamOpenTabs(enforcedHosts);
   return { active: true, until: nuclearUntil };
 }
 
-async function beginNuclear(minutes) {
+async function beginNuclear(minutes, studyContract) {
   // Redirect rules work without host access, so never block the start on it.
   const { nuclearUntil: runningUntil = 0 } = await chrome.storage.local.get({ nuclearUntil: 0 });
   if (runningUntil > Date.now()) return { ok: false, reason: "active", until: runningUntil };
+  const intention = String(studyContract || "").trim().slice(0, 160);
+  if (!intention) return { ok: false, reason: "contract" };
   // Read the account's latest saved list before starting, then make it immutable for this session.
   try {
     await pullAccountSettings();
   } catch {
     /* use the locally saved list offline */
   }
-  const { blockedSites = DEFAULT_BLOCKED } = await chrome.storage.local.get({
+  const { blockedSites = DEFAULT_BLOCKED, youtubeStudyMode = true } = await chrome.storage.local.get({
     blockedSites: DEFAULT_BLOCKED,
+    youtubeStudyMode: true,
   });
   const nuclearSites = [...new Set(blockedSites.map(cleanHost).filter(Boolean))];
   if (!nuclearSites.length) return { ok: false, reason: "empty" };
@@ -729,14 +750,31 @@ async function beginNuclear(minutes) {
     startedAt,
     until: nuclearUntil,
     minutes: safeMinutes,
+    studyContract: intention,
+    youtubeStudyMode: youtubeStudyMode !== false,
     initialSiteCount: nuclearSites.length,
     additionalSiteCount: 0,
   };
-  await chrome.storage.local.set({ nuclearUntil, nuclearSites, nuclearSession });
+  await chrome.storage.local.set({
+    nuclearUntil,
+    nuclearSites,
+    nuclearSession,
+    activeStudyContract: {
+      text: intention,
+      source: "nuclear",
+      startedAt,
+      active: true,
+    },
+  });
   try {
     await syncNuclear({ slam: true });
   } catch {
-    await chrome.storage.local.set({ nuclearUntil: 0, nuclearSites: [], nuclearSession: null });
+    await chrome.storage.local.set({
+      nuclearUntil: 0,
+      nuclearSites: [],
+      nuclearSession: null,
+      activeStudyContract: null,
+    });
     await clearNuclearRules();
     return { ok: false, reason: "rules" };
   }
@@ -808,11 +846,17 @@ async function incognitoAllowed() {
 /* ------------------------------------------------------------------ events */
 
 chrome.runtime.onInstalled.addListener(async () => {
-  const state = await chrome.storage.local.get(["blockedSites", "focusMode", "resetTime"]);
+  const state = await chrome.storage.local.get([
+  "blockedSites",
+  "focusMode",
+  "resetTime",
+  "youtubeStudyMode",
+  ]);
   await chrome.storage.local.set({
     blockedSites: Array.isArray(state.blockedSites) ? state.blockedSites : DEFAULT_BLOCKED,
     focusMode: ["off", "pause", "subtract"].includes(state.focusMode) ? state.focusMode : "pause",
     resetTime: /^\d{1,2}:\d{2}$/.test(state.resetTime || "") ? state.resetTime : DEFAULT_RESET,
+    youtubeStudyMode: state.youtubeStudyMode !== false,
   });
   chrome.alarms.create("studypilot-maintenance", { periodInMinutes: 1 });
   await registerBadge();
@@ -880,7 +924,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   };
   switch (message?.type) {
     case "nuclear.start":
-      return reply(beginNuclear(message.minutes));
+      return reply(beginNuclear(message.minutes, message.studyContract));
     case "nuclear.addSite":
       return reply(addNuclearSite(message.site));
     case "nuclear.status":
@@ -1009,6 +1053,8 @@ async function pullAccountSettings() {
       limitsEnabled: locked ? true : stored.limitsEnabled !== false,
       instagramFocus: stored.instagramFocus !== false,
       youtubeFocus: stored.youtubeFocus !== false,
+      youtubeStudyMode:
+        typeof stored.youtubeStudyMode === "boolean" ? stored.youtubeStudyMode : true,
       tiktokFocus: stored.tiktokFocus === true,
       facebookFocus: stored.facebookFocus === true,
       xFocus: stored.xFocus === true,
