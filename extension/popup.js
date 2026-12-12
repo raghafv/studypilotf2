@@ -69,8 +69,10 @@ async function confirmLoosen(what) {
     box.focus();
   });
 }
+
 const API = globalThis.STUDYPILOT_CONFIG;
 const APP_ORIGIN = API.appOrigin;
+const CLEAN_KEY = "settingsCleanBrowsing";
 const DEFAULT_BLOCKED = [
   "youtube.com",
   "instagram.com",
@@ -93,16 +95,34 @@ const DEFAULT_SETTINGS = {
   instagramFocus: true,
   youtubeFocus: true,
 };
-const SITE_FOCUS_KEYS = ["tiktokFocus", "facebookFocus", "xFocus", "snapchatFocus"];
+const DEFAULT_CLEAN = {
+  hideHome: true,
+  hideTrending: true,
+  hideRecommendations: true,
+  hideComments: true,
+  hideEndCredits: true,
+  youtubeBlackAndWhite: false,
+  youtubeShorts: true,
+  youtubeRecommendations: true,
+  instagramFeed: true,
+  instagramStories: false,
+  instagramReels: true,
+  instagramExplore: true,
+  instagramComments: false,
+  instagramSuggested: false,
+  instagramGrayscale: false,
+};
+const SITE_FOCUS_KEYS = ["tiktokFocus", "facebookFocus", "xFocus", "snapchatFocus", "redditFocus"];
 const $ = (selector) => document.querySelector(selector);
 
 let session = null;
 let profile = null;
-let timer = null; // { subject, base, startedAt, firstStartedAt } | null
+let timer = null;
 let selectedMinutes = 25;
-let busy = false; // a timer action is in flight
-let lastLocalWrite = 0; // ms, suppress remote refresh right after our own write
+let busy = false;
+let lastLocalWrite = 0;
 let settings = { ...DEFAULT_SETTINGS };
+let cleanSettings = { ...DEFAULT_CLEAN };
 
 async function applyTimerControlPreference() {
   const { hideTimerControls = false } = await chrome.storage.local.get({
@@ -234,13 +254,18 @@ async function syncSettingsFromProfile() {
     instagramFocus: stored.instagramFocus !== false,
     youtubeFocus: stored.youtubeFocus !== false,
   };
+  const localClean = (await chrome.storage.local.get({ [CLEAN_KEY]: DEFAULT_CLEAN }))[CLEAN_KEY];
+  cleanSettings = {
+    ...DEFAULT_CLEAN,
+    ...(localClean || {}),
+    ...(prefs.cleanBrowsing && typeof prefs.cleanBrowsing === "object" ? prefs.cleanBrowsing : {}),
+  };
   const blockedSites = Array.isArray(prefs.blockedSites) ? prefs.blockedSites : DEFAULT_BLOCKED;
   const focusMode = ["off", "pause", "subtract"].includes(prefs.distractionMode)
     ? prefs.distractionMode
     : "pause";
   const remote =
     prefs.dailySiteLimits && typeof prefs.dailySiteLimits === "object" ? prefs.dailySiteLimits : {};
-  // Locked sites keep their local limit, the website cannot loosen them either.
   const snap = await chrome.runtime.sendMessage({ type: "limits.snapshot" }).catch(() => null);
   const locks = snap?.locks || {};
   const local = (await chrome.storage.local.get({ dailyLimits: {} })).dailyLimits;
@@ -254,7 +279,7 @@ async function syncSettingsFromProfile() {
   if (!locked && /^\d{1,2}:\d{2}$/.test(prefs.limitResetTime || ""))
     extra.resetTime = prefs.limitResetTime;
   const localSiteFocus = await chrome.storage.local.get(
-    Object.fromEntries(SITE_FOCUS_KEYS.map((key) => [key, false])),
+    Object.fromEntries(SITE_FOCUS_KEYS.map((key) => [key, key === "redditFocus"])),
   );
   const siteFocus = Object.fromEntries(
     SITE_FOCUS_KEYS.map((key) => [
@@ -271,6 +296,7 @@ async function syncSettingsFromProfile() {
       nuclearUntil > Date.now() ? [...new Set([...blockedSites, ...nuclearSites])] : blockedSites,
     focusMode,
     dailyLimits,
+    [CLEAN_KEY]: cleanSettings,
     ...settings,
     ...siteFocus,
     ...extra,
@@ -296,7 +322,7 @@ function paintApp() {
   });
   if (timer?.subject && subjects().includes(timer.subject)) select.value = timer.subject;
   paintTimer();
-  paintNuclear();
+  void paintNuclear();
   void paintUsage();
   void paintExam();
   void paintPomodoro();
@@ -347,8 +373,8 @@ async function paintPomodoro() {
         "active",
         Boolean(
           active &&
-          Number(node.dataset.work) === state.work &&
-          Number(node.dataset.brk) === state.brk,
+            Number(node.dataset.work) === state.work &&
+            Number(node.dataset.brk) === state.brk,
         ),
       ),
     );
@@ -386,7 +412,7 @@ async function paintNuclear() {
     ? format(Math.ceil((status.until - Date.now()) / 1000))
     : "Lock distractions";
   $("#nuclearCopy").textContent = active
-    ? "Distracting sites are blocked. This session cannot be stopped from StudyPilot."
+    ? "Distracting sites and non-study YouTube are locked. Session runs until the countdown ends."
     : "Choose a duration. Once started, the session cannot be stopped inside StudyPilot.";
 }
 
@@ -484,7 +510,6 @@ function saveTimer() {
   });
 }
 
-/** Pull the timer the web app may have changed, unless we just wrote it. */
 async function refreshTimerFromAccount() {
   if (!session || busy || Date.now() - lastLocalWrite < 4000) return;
   try {
@@ -498,7 +523,7 @@ async function refreshTimerFromAccount() {
       paintTimer();
     }
   } catch {
-    /* offline, keep showing local state */
+    /* offline */
   }
 }
 
@@ -599,14 +624,35 @@ async function paintUsage() {
 function chosenMinutes() {
   return Math.min(1440, Math.max(1, Number($("#customMinutes").value) || selectedMinutes));
 }
+
+function syncNuclearConfirmState() {
+  const typed = String($("#nuclearConfirmInput").value || "")
+    .trim()
+    .toLowerCase();
+  const topic = String($("#studyContractInput").value || "").trim();
+  $("#warningConfirm").disabled = typed !== "i understand" || !topic;
+}
+
+function closeNuclearDialog() {
+  $("#warningDialog").close();
+  $("#popupShell").classList.remove("blurred");
+}
+
 async function startNuclear() {
   const studyContract = $("#studyContractInput").value.trim();
+  const typed = String($("#nuclearConfirmInput").value || "")
+    .trim()
+    .toLowerCase();
   if (!studyContract) {
     toast("Enter what you will study before starting");
     $("#studyContractInput").focus();
     return;
   }
-  // Ask for site access (Firefox) without awaiting, so a refusal never blocks the start.
+  if (typed !== "i understand") {
+    toast('Type "I understand" to confirm');
+    $("#nuclearConfirmInput").focus();
+    return;
+  }
   try {
     chrome.permissions.request({ origins: ["<all_urls>"] }).catch(() => {});
   } catch (_) {
@@ -617,8 +663,8 @@ async function startNuclear() {
       chrome.runtime.sendMessage(
         { type: "nuclear.start", minutes: chosenMinutes(), studyContract },
         (r) => {
-        void chrome.runtime.lastError;
-        resolve(r);
+          void chrome.runtime.lastError;
+          resolve(r);
         },
       );
     } catch {
@@ -633,32 +679,62 @@ async function startNuclear() {
           ? "Add distracting sites in settings first"
           : result?.reason === "active"
             ? "Nuclear Mode is already running"
-              : result?.reason === "contract"
-                ? "Enter what you will study before starting"
-            : "Could not start Nuclear Mode, reload the extension",
+            : result?.reason === "contract"
+              ? "Enter what you will study before starting"
+              : "Could not start Nuclear Mode, reload the extension",
     );
     return;
   }
-  $("#warningDialog").close();
+  closeNuclearDialog();
   $("#studyContractInput").value = "";
+  $("#nuclearConfirmInput").value = "";
+  syncNuclearConfirmState();
   toast("Nuclear Mode started");
-  paintNuclear();
+  void paintNuclear();
 }
 
 /* ------------------------------------------------------------- settings */
+
+function readCleanToggles() {
+  return {
+    ...DEFAULT_CLEAN,
+    ...cleanSettings,
+    hideHome: Boolean($("#cleanHideHome")?.checked),
+    hideTrending: Boolean($("#cleanHideTrending")?.checked),
+    hideRecommendations: Boolean($("#cleanHideRecommendations")?.checked),
+    hideComments: Boolean($("#cleanHideComments")?.checked),
+    hideEndCredits: Boolean($("#cleanHideEndCredits")?.checked),
+    youtubeBlackAndWhite: Boolean($("#cleanYoutubeBlackAndWhite")?.checked),
+    instagramFeed: Boolean($("#cleanHideHome")?.checked),
+    instagramReels: Boolean($("#cleanHideTrending")?.checked),
+    instagramExplore: Boolean($("#cleanHideTrending")?.checked),
+    instagramComments: Boolean($("#cleanHideComments")?.checked),
+    instagramSuggested: Boolean($("#cleanHideRecommendations")?.checked),
+    youtubeShorts: Boolean($("#cleanHideTrending")?.checked),
+    youtubeRecommendations: Boolean($("#cleanHideRecommendations")?.checked),
+  };
+}
 
 async function paintSettings() {
   const state = await chrome.storage.local.get({
     blockedSites: DEFAULT_BLOCKED,
     focusMode: "pause",
     dailyLimits: {},
+    [CLEAN_KEY]: DEFAULT_CLEAN,
     ...DEFAULT_SETTINGS,
   });
+  cleanSettings = { ...DEFAULT_CLEAN, ...(state[CLEAN_KEY] || {}) };
   $("#guardEnabled").checked = state.guardEnabled;
   $("#notificationsEnabled").checked = state.notificationsEnabled;
   $("#limitsEnabled").checked = state.limitsEnabled;
   $("#instagramFocus").checked = state.instagramFocus !== false;
   $("#youtubeFocus").checked = state.youtubeFocus !== false;
+  $("#cleanHideHome").checked = cleanSettings.hideHome !== false;
+  $("#cleanHideTrending").checked = cleanSettings.hideTrending !== false;
+  $("#cleanHideRecommendations").checked = cleanSettings.hideRecommendations !== false;
+  $("#cleanHideComments").checked = cleanSettings.hideComments !== false;
+  $("#cleanHideEndCredits").checked = cleanSettings.hideEndCredits !== false;
+  $("#cleanYoutubeBlackAndWhite").checked = Boolean(cleanSettings.youtubeBlackAndWhite);
   $("#focusMode").value = state.focusMode;
   $("#focusMode").disabled = !state.guardEnabled;
 
@@ -686,7 +762,7 @@ async function paintSettings() {
       await chrome.storage.local.set({
         blockedSites: state.blockedSites.filter((site) => site !== host),
       });
-      paintSettings();
+      void paintSettings();
     };
     chip.append(remove);
     list.append(chip);
@@ -740,7 +816,7 @@ async function paintSettings() {
       const result = await chrome.runtime.sendMessage({ type: "limits.remove", host });
       if (!result?.ok) toast("Locked until the daily reset");
       else await persistSettings({ quiet: true });
-      paintSettings();
+      void paintSettings();
     };
     row.append(name, amount, remove);
     limits.append(row);
@@ -757,18 +833,19 @@ function readToggles() {
   };
 }
 
-/** Persist the current settings view. Toggles apply the moment they change. */
 async function persistSettings({ quiet = false } = {}) {
   const next = readToggles();
+  const nextClean = readCleanToggles();
   const focusMode = $("#focusMode").value;
   settings = next;
-  await chrome.storage.local.set({ focusMode, ...next });
+  cleanSettings = nextClean;
+  await chrome.storage.local.set({ focusMode, [CLEAN_KEY]: nextClean, ...next });
   chrome.runtime.sendMessage({ type: "settings.changed" });
-  paintNuclear();
+  void paintNuclear();
 
   const state = await chrome.storage.local.get({ blockedSites: DEFAULT_BLOCKED, dailyLimits: {} });
   const siteFocus = await chrome.storage.local.get(
-    Object.fromEntries(SITE_FOCUS_KEYS.map((key) => [key, false])),
+    Object.fromEntries(SITE_FOCUS_KEYS.map((key) => [key, key === "redditFocus"])),
   );
   const prefs = {
     ...(profile?.planner_prefs || {}),
@@ -776,6 +853,7 @@ async function persistSettings({ quiet = false } = {}) {
     distractionMode: focusMode,
     autoPauseDistractions: focusMode !== "off" && next.guardEnabled,
     dailySiteLimits: state.dailyLimits,
+    cleanBrowsing: nextClean,
     extensionSettings: {
       ...(profile?.planner_prefs?.extensionSettings || {}),
       ...siteFocus,
@@ -793,16 +871,22 @@ async function persistSettings({ quiet = false } = {}) {
 }
 
 async function onToggleChanged(id) {
-  const label = {
+  const labels = {
     guardEnabled: "Distraction guard",
     notificationsEnabled: "Notifications",
     limitsEnabled: "Daily limits",
     instagramFocus: "Instagram cleanser",
     youtubeFocus: "YouTube study mode",
-  }[id];
-  const on = $(`#${id}`).checked;
+    cleanHideHome: "Hide home page",
+    cleanHideTrending: "Hide trending / explore",
+    cleanHideRecommendations: "Hide recommendations",
+    cleanHideComments: "Hide comments",
+    cleanHideEndCredits: "Hide end screen & next cards",
+    cleanYoutubeBlackAndWhite: "YouTube black & white",
+  };
+  const on = $(`#${id}`)?.checked;
   const synced = await persistSettings({ quiet: true });
-  toast(`${label} ${on ? "on" : "off"}${synced ? "" : " (this device only)"}`);
+  toast(`${labels[id] || "Setting"} ${on ? "on" : "off"}${synced ? "" : " (this device only)"}`);
 }
 
 async function saveSettings() {
@@ -853,7 +937,7 @@ async function boot() {
   setInterval(() => {
     if (!session) return;
     paintTimer();
-    paintNuclear();
+    void paintNuclear();
     void paintPomodoro();
   }, 1000);
   setInterval(() => void refreshTimerFromAccount(), 5000);
@@ -938,14 +1022,22 @@ async function applySessionLock() {
   box.append(t, s);
   view.querySelector(".view-title").after(box);
 }
+
 $(".back").onclick = () => show("#appView");
+
 const PROTECTIVE = {
   guardEnabled: "the distraction guard",
   limitsEnabled: "daily limits",
   instagramFocus: "the Instagram cleanser",
   youtubeFocus: "YouTube study mode",
+  cleanHideHome: "hiding the home page",
+  cleanHideTrending: "hiding trending and explore",
+  cleanHideRecommendations: "hiding recommendations",
+  cleanHideComments: "hiding comments",
+  cleanHideEndCredits: "hiding end screen and next cards",
 };
-["guardEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus"].forEach((id) => {
+
+Object.keys(PROTECTIVE).forEach((id) => {
   $(`#${id}`)?.addEventListener(
     "change",
     async (event) => {
@@ -965,19 +1057,31 @@ const PROTECTIVE = {
     { capture: true },
   );
 });
-["guardEnabled", "notificationsEnabled", "limitsEnabled", "instagramFocus", "youtubeFocus"].forEach(
-  (id) => {
-    const el = $(`#${id}`);
-    if (!el) return;
-    el.onchange = () => {
-      if (id === "guardEnabled") $("#focusMode").disabled = !$("#guardEnabled").checked;
-      if (id === "limitsEnabled" && $("#limitsEnabled").checked) {
-        chrome.permissions.request({ origins: ["<all_urls>"] }).catch(() => false);
-      }
-      onToggleChanged(id).catch((error) => toast(error.message));
-    };
-  },
-);
+
+[
+  "guardEnabled",
+  "notificationsEnabled",
+  "limitsEnabled",
+  "instagramFocus",
+  "youtubeFocus",
+  "cleanHideHome",
+  "cleanHideTrending",
+  "cleanHideRecommendations",
+  "cleanHideComments",
+  "cleanHideEndCredits",
+  "cleanYoutubeBlackAndWhite",
+].forEach((id) => {
+  const el = $(`#${id}`);
+  if (!el) return;
+  el.onchange = () => {
+    if (id === "guardEnabled") $("#focusMode").disabled = !$("#guardEnabled").checked;
+    if (id === "limitsEnabled" && $("#limitsEnabled").checked) {
+      chrome.permissions.request({ origins: ["<all_urls>"] }).catch(() => false);
+    }
+    onToggleChanged(id).catch((error) => toast(error.message));
+  };
+});
+
 if ($("#focusMode")) $("#focusMode").onchange = () => void persistSettings({ quiet: true });
 $("#timerStart").onclick = () => startTimer();
 $("#timerPause").onclick = () => pauseTimer();
@@ -1012,14 +1116,23 @@ document.querySelectorAll(".duration").forEach((button) => {
 });
 $("#customMinutes").oninput = () =>
   document.querySelectorAll(".duration").forEach((node) => node.classList.remove("active"));
+
 $("#nuclearStart").onclick = () => {
   $("#studyContractInput").value = "";
+  $("#nuclearConfirmInput").value = "";
+  $("#warningConfirm").disabled = true;
   $("#warningText").textContent =
     `Your distracting sites will be locked for ${chosenMinutes()} minutes. You cannot end this session from StudyPilot.`;
+  $("#popupShell").classList.add("blurred");
   $("#warningDialog").showModal();
+  $("#studyContractInput").focus();
 };
-$("#warningCancel").onclick = () => $("#warningDialog").close();
+$("#studyContractInput").addEventListener("input", syncNuclearConfirmState);
+$("#nuclearConfirmInput").addEventListener("input", syncNuclearConfirmState);
+$("#warningCancel").onclick = () => closeNuclearDialog();
+$("#warningDialog").addEventListener("cancel", () => closeNuclearDialog());
 $("#warningConfirm").onclick = () => startNuclear();
+
 $("#siteAdd").onclick = async () => {
   const host = cleanHost($("#siteInput").value);
   if (!host) return;
@@ -1027,7 +1140,7 @@ $("#siteAdd").onclick = async () => {
   await chrome.storage.local.set({ blockedSites: [...new Set([...state.blockedSites, host])] });
   await persistSettings({ quiet: true });
   $("#siteInput").value = "";
-  paintSettings();
+  void paintSettings();
 };
 $("#limitAdd").onclick = async () => {
   const host = cleanHost($("#limitSite").value);
@@ -1045,7 +1158,7 @@ $("#limitAdd").onclick = async () => {
   await persistSettings({ quiet: true });
   $("#limitSite").value = "";
   $("#limitMinutes").value = "";
-  paintSettings();
+  void paintSettings();
 };
 $("#resetSave").onclick = async () => {
   const result = await chrome.runtime.sendMessage({
