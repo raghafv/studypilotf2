@@ -7,141 +7,241 @@
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <header class="topbar">
-      <div><div class="brand">Study<span>Pilot</span></div><div id="identity" class="muted">Focus extension</div></div>
-      <button id="settingsButton" class="icon" title="Focus settings" aria-label="Focus settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
-    </header>
-
-    <main id="loginView" class="view">
-      <section class="intro">
-        <p class="eyebrow">One account, everywhere</p>
-        <h1>Welcome back.</h1>
-        <p>Sign in with the same StudyPilot account you use on the website.</p>
-      </section>
-      <section class="panel stack">
-        <button id="googleSignIn" class="button wide" type="button">Continue with Google</button>
-        <button id="browserSignIn" class="button wide" type="button">Sign in to StudyPilot in the browser</button>
-        <p class="settings-copy">We open StudyPilot in a tab. Sign in there and the extension connects itself.</p>
-        <p id="handoffNote" class="muted hidden">Waiting for the browser tab… keep this popup closed while you sign in, then open it again.</p>
-      </section>
-      <div class="divider"><span></span>or<span></span></div>
-      <form id="loginForm" class="panel stack">
-        <label>Email<input id="email" type="email" autocomplete="email" required /></label>
-        <label>Password
-          <span class="pw">
-            <input id="password" type="password" autocomplete="current-password" minlength="6" required />
-            <button id="togglePassword" class="reveal" type="button" aria-label="Show password" title="Show password"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
-          </span>
-        </label>
-        <button id="loginButton" class="button primary" type="submit">Sign in</button>
-        <button id="forgotPassword" class="text-button" type="button">Forgot password?</button>
-        <button id="openHome" class="text-button" type="button">Create account on StudyPilot</button>
-        <p id="loginError" class="error"></p>
-      </form>
-    </main>
-
-    <main id="appView" class="view hidden">
-      <section id="examCard" class="panel exam-card hidden">
-        <div class="section-head"><span class="eyebrow">Next target exam</span><span id="examTag" class="status">-</span></div>
-        <h2 id="examName">-</h2>
-        <div class="exam-count"><strong id="examDays">-</strong><small id="examDate"></small></div>
-      </section>
-
-      <section id="nuclearCard" class="nuclear panel">
-        <div class="nuclear-head"><div><p class="eyebrow">Nuclear Mode</p><h2 id="nuclearTitle">Lock distractions</h2></div><span id="nuclearStatus" class="status">Ready</span></div>
-        <p id="nuclearCopy">Choose a duration. Once started, the session cannot be stopped inside StudyPilot.</p>
-        <div id="durationRow" class="duration-row">
-          <button class="duration active" data-minutes="25">25m</button>
-          <button class="duration" data-minutes="50">50m</button>
-          <button class="duration" data-minutes="90">90m</button>
-          <input id="customMinutes" type="number" min="1" max="1440" placeholder="Custom" aria-label="Custom minutes" />
-        </div>
-        <button id="nuclearStart" class="button danger wide">Start Nuclear Mode</button>
-      </section>
-
-      <section class="panel timer-panel">
-        <div class="section-head"><span class="eyebrow">Count up</span><select id="subject" aria-label="Subject"></select></div>
-        <div id="clock" class="clock">00:00:00</div>
-        <div class="actions">
-          <button id="timerStart" class="button primary">Start</button>
-          <button id="timerPause" class="button">Pause</button>
-          <button id="timerSave" class="button">Save</button>
-          <button id="timerReset" class="icon" title="Reset timer" aria-label="Reset timer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
-        </div>
-        <p id="timerNote" class="muted">Synced to your StudyPilot account.</p>
-        <div class="pomo-row">
-          <button class="pomo" data-work="25" data-brk="5">25 / 5</button>
-          <button class="pomo" data-work="50" data-brk="10">50 / 10</button>
-          <button id="pomoStop" class="pomo ghost">Off</button>
-          <span id="pomoState" class="pomo-state"></span>
-        </div>
-      </section>
-
-      <section class="panel usage-panel">
-        <div class="section-head">
-          <span class="eyebrow">Screen time today</span>
-          <span id="usageTotal" class="status">0m</span>
-        </div>
-        <div class="stat-row">
-          <div class="stat"><span id="studyToday">0m</span><small>Studied</small></div>
-          <div class="stat"><span id="distractToday">0m</span><small>Distracting</small></div>
-          <div class="stat"><span id="siteCount">0</span><small>Sites</small></div>
-        </div>
-        <div id="usageList" class="usage-list"></div>
-        <div class="week"><p class="eyebrow">Last 7 days</p><div id="weekBars" class="week-bars"></div></div>
-        <p id="usageNote" class="muted">Tracked only while a tab is in focus. Nothing leaves your browser.</p>
-      </section>
-
-      <section class="panel">
-
-        <p class="eyebrow">Open in StudyPilot</p>
-        <div class="link-grid">
-          <button data-path="/dashboard">Dashboard</button><button data-path="/planner">Planner</button>
-          <button data-path="/track">Track time</button><button data-path="/canvas">Canvas</button>
-          <button data-path="/minitools">Minitools</button><button data-path="/competitions">Competitions</button>
-        </div>
-      </section>
-      <button id="signOut" class="text-button footer-action">Sign out of extension</button>
-    </main>
-
-    <main id="settingsView" class="view hidden">
-      <div class="view-title"><button class="icon back" aria-label="Back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h2>Focus settings</h2></div>
-      <section class="panel stack">
-        <div class="toggle-list">
-                   <label class="toggle-row"><span><strong>Instagram cleanser</strong><small>No Reels, Explore, or distraction feed</small></span><input id="instagramFocus" type="checkbox" /></label>
-          <label class="toggle-row"><span><strong>YouTube study mode</strong><small>No Shorts, recommendations or comments</small></span><input id="youtubeFocus" type="checkbox" /></label>
-          <label class="toggle-row"><span><strong>Browser notifications</strong><small>Timer and limit updates</small></span><input id="notificationsEnabled" type="checkbox" /></label>
-        </div>
-
-
-        <div><p class="eyebrow">Distracting websites</p><div id="siteList" class="sites"></div></div>
-        <div class="inline"><input id="siteInput" placeholder="instagram.com" /><button id="siteAdd" class="button">Add</button></div>
+    <div id="popupShell" class="popup-shell">
+      <header class="topbar">
         <div>
-          <p class="eyebrow">Daily site limits</p>
-          <p class="settings-copy">Count active use and block a site after its daily allowance.</p>
-          <div id="limitList" class="limits"></div>
+          <div class="brand">Study<span>Pilot</span></div>
+          <div id="identity" class="muted">Focus extension</div>
         </div>
-        <div class="limit-add">
-          <input id="limitSite" placeholder="youtube.com" aria-label="Website for daily limit" />
-          <input id="limitMinutes" type="number" min="1" max="1440" placeholder="Minutes" aria-label="Daily minutes" />
-          <button id="limitAdd" class="button">Add</button>
+        <button id="settingsButton" class="icon" title="Focus settings" aria-label="Focus settings" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" />
+          </svg>
+        </button>
+      </header>
+
+      <main id="loginView" class="view">
+        <section class="intro">
+          <p class="eyebrow">One account, everywhere</p>
+          <h1>Welcome back.</h1>
+          <p>Sign in with the same StudyPilot account you use on the website.</p>
+        </section>
+        <section class="panel stack">
+          <button id="googleSignIn" class="button wide" type="button">Continue with Google</button>
+          <button id="browserSignIn" class="button wide" type="button">Sign in to StudyPilot in the browser</button>
+          <p class="settings-copy">We open StudyPilot in a tab. Sign in there and the extension connects itself.</p>
+          <p id="handoffNote" class="muted hidden">Waiting for the browser tab… keep this popup closed while you sign in, then open it again.</p>
+        </section>
+        <div class="divider"><span></span>or<span></span></div>
+        <form id="loginForm" class="panel stack">
+          <label>Email<input id="email" type="email" autocomplete="email" required /></label>
+          <label>Password
+            <span class="pw">
+              <input id="password" type="password" autocomplete="current-password" minlength="6" required />
+              <button id="togglePassword" class="reveal" type="button" aria-label="Show password" title="Show password">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </span>
+          </label>
+          <button id="loginButton" class="button primary" type="submit">Sign in</button>
+          <button id="forgotPassword" class="text-button" type="button">Forgot password?</button>
+          <button id="openHome" class="text-button" type="button">Create account on StudyPilot</button>
+          <p id="loginError" class="error"></p>
+        </form>
+      </main>
+
+      <main id="appView" class="view hidden">
+        <section id="examCard" class="panel exam-card hidden">
+          <div class="section-head"><span class="eyebrow">Next target exam</span><span id="examTag" class="status">-</span></div>
+          <h2 id="examName">-</h2>
+          <div class="exam-count"><strong id="examDays">-</strong><small id="examDate"></small></div>
+        </section>
+
+        <section id="nuclearCard" class="nuclear panel">
+          <div class="nuclear-head">
+            <div>
+              <p class="eyebrow">Nuclear Mode</p>
+              <h2 id="nuclearTitle">Lock distractions</h2>
+            </div>
+            <span id="nuclearStatus" class="status">Ready</span>
+          </div>
+          <p id="nuclearCopy">Choose a duration. Once started, the session cannot be stopped inside StudyPilot.</p>
+          <div id="durationRow" class="duration-row">
+            <button class="duration active" data-minutes="25" type="button">25m</button>
+            <button class="duration" data-minutes="50" type="button">50m</button>
+            <button class="duration" data-minutes="90" type="button">90m</button>
+            <input id="customMinutes" type="number" min="1" max="1440" placeholder="Custom" aria-label="Custom minutes" />
+          </div>
+          <button id="nuclearStart" class="button danger wide" type="button">Start Nuclear Mode</button>
+        </section>
+
+        <section class="panel timer-panel">
+          <div class="section-head"><span class="eyebrow">Count up</span><select id="subject" aria-label="Subject"></select></div>
+          <div id="clock" class="clock">00:00:00</div>
+          <div class="actions">
+            <button id="timerStart" class="button primary" type="button">Start</button>
+            <button id="timerPause" class="button" type="button">Pause</button>
+            <button id="timerSave" class="button" type="button">Save</button>
+            <button id="timerReset" class="icon" title="Reset timer" aria-label="Reset timer" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+            </button>
+          </div>
+          <p id="timerNote" class="muted">Synced to your StudyPilot account.</p>
+          <div class="pomo-row">
+            <button class="pomo" data-work="25" data-brk="5" type="button">25 / 5</button>
+            <button class="pomo" data-work="50" data-brk="10" type="button">50 / 10</button>
+            <button id="pomoStop" class="pomo ghost" type="button">Off</button>
+            <span id="pomoState" class="pomo-state"></span>
+          </div>
+        </section>
+
+        <section class="panel usage-panel">
+          <div class="section-head">
+            <span class="eyebrow">Screen time today</span>
+            <span id="usageTotal" class="status">0m</span>
+          </div>
+          <div class="stat-row">
+            <div class="stat"><span id="studyToday">0m</span><small>Studied</small></div>
+            <div class="stat"><span id="distractToday">0m</span><small>Distracting</small></div>
+            <div class="stat"><span id="siteCount">0</span><small>Sites</small></div>
+          </div>
+          <div id="usageList" class="usage-list"></div>
+          <div class="week"><p class="eyebrow">Last 7 days</p><div id="weekBars" class="week-bars"></div></div>
+          <p id="usageNote" class="muted">Tracked only while a tab is in focus. Nothing leaves your browser.</p>
+        </section>
+
+        <section class="panel">
+          <p class="eyebrow">Open in StudyPilot</p>
+          <div class="link-grid">
+            <button data-path="/dashboard" type="button">Dashboard</button>
+            <button data-path="/planner" type="button">Planner</button>
+            <button data-path="/track" type="button">Track time</button>
+            <button data-path="/canvas" type="button">Canvas</button>
+            <button data-path="/minitools" type="button">Minitools</button>
+            <button data-path="/competitions" type="button">Competitions</button>
+          </div>
+        </section>
+        <button id="signOut" class="text-button footer-action" type="button">Sign out of extension</button>
+      </main>
+
+      <main id="settingsView" class="view hidden">
+        <div class="view-title">
+          <button class="icon back" aria-label="Back" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+          <h2>Focus settings</h2>
         </div>
-        <div>
-          <p class="eyebrow">Daily reset</p>
-          <p class="settings-copy">Limits refill at this time each day. Locked while any site is out of time.</p>
-          <div class="inline"><input id="resetTime" type="time" value="23:59" aria-label="Daily reset time" /><button id="resetSave" class="button">Set</button></div>
-        </div>
-        <div id="strictPanel" class="settings-copy"></div>
-        <button id="settingsSave" class="button primary wide">Save settings</button>
-      </section>
-    </main>
+        <section class="panel stack">
+          <div class="toggle-list">
+            <label class="toggle-row">
+              <span><strong>Distraction guard</strong><small>Pause or subtract distraction time during study</small></span>
+              <input id="guardEnabled" type="checkbox" />
+            </label>
+            <label class="toggle-row">
+              <span><strong>Daily limits</strong><small>Enforce daily allowances on tracked sites</small></span>
+              <input id="limitsEnabled" type="checkbox" />
+            </label>
+            <label class="toggle-row">
+              <span><strong>Instagram cleanser</strong><small>Block Reels, blank feed grid, keep search &amp; highlights</small></span>
+              <input id="instagramFocus" type="checkbox" />
+            </label>
+            <label class="toggle-row">
+              <span><strong>YouTube study mode</strong><small>Topic shield + clean distraction-free playback</small></span>
+              <input id="youtubeFocus" type="checkbox" />
+            </label>
+            <label class="toggle-row">
+              <span><strong>Hide home page</strong><small>Blank home feeds on social &amp; video sites</small></span>
+              <input id="cleanHideHome" type="checkbox" />
+            </label>
+            <label class="toggle-row">
+              <span><strong>Hide trending / explore</strong><small>Hide Shorts, Reels, Explore, Spotlight &amp; Discover</small></span>
+              <input id="cleanHideTrending" type="checkbox" />
+            </label>
+            <label class="toggle-row">
+              <span><strong>Hide recommendations</strong><small>Hide watch sidebars, related posts &amp; suggestions</small></span>
+              <input id="cleanHideRecommendations" type="checkbox" />
+            </label>
+            <label class="toggle-row">
+              <span><strong>Hide comments</strong><small>Hide comment threads across supported sites</small></span>
+              <input id="cleanHideComments" type="checkbox" />
+            </label>
+            <label class="toggle-row">
+              <span><strong>Hide end screen &amp; next cards</strong><small>Hide YouTube end-of-video cards &amp; overlays</small></span>
+              <input id="cleanHideEndCredits" type="checkbox" />
+            </label>
+            <label class="toggle-row">
+              <span><strong>YouTube black &amp; white</strong><small>Grayscale filter on YouTube to reduce visual pull</small></span>
+              <input id="cleanYoutubeBlackAndWhite" type="checkbox" />
+            </label>
+            <label class="toggle-row">
+              <span><strong>Browser notifications</strong><small>Timer and limit updates</small></span>
+              <input id="notificationsEnabled" type="checkbox" />
+            </label>
+          </div>
+
+          <label>
+            Distraction mode
+            <select id="focusMode" aria-label="Distraction mode">
+              <option value="pause">Pause timer on distraction</option>
+              <option value="subtract">Subtract distraction time</option>
+              <option value="off">Off</option>
+            </select>
+          </label>
+
+          <div><p class="eyebrow">Distracting websites</p><div id="siteList" class="sites"></div></div>
+          <div class="inline">
+            <input id="siteInput" placeholder="instagram.com" />
+            <button id="siteAdd" class="button" type="button">Add</button>
+          </div>
+          <div>
+            <p class="eyebrow">Daily site limits</p>
+            <p class="settings-copy">Count active use and block a site after its daily allowance.</p>
+            <div id="limitList" class="limits"></div>
+          </div>
+          <div class="limit-add">
+            <input id="limitSite" placeholder="youtube.com" aria-label="Website for daily limit" />
+            <input id="limitMinutes" type="number" min="1" max="1440" placeholder="Minutes" aria-label="Daily minutes" />
+            <button id="limitAdd" class="button" type="button">Add</button>
+          </div>
+          <div>
+            <p class="eyebrow">Daily reset</p>
+            <p class="settings-copy">Limits refill at this time each day. Locked while any site is out of time.</p>
+            <div class="inline">
+              <input id="resetTime" type="time" value="23:59" aria-label="Daily reset time" />
+              <button id="resetSave" class="button" type="button">Set</button>
+            </div>
+          </div>
+          <div id="strictPanel" class="settings-copy"></div>
+          <button id="settingsSave" class="button primary wide" type="button">Save settings</button>
+        </section>
+      </main>
+    </div>
 
     <dialog id="warningDialog">
       <p class="eyebrow">Final warning</p>
       <h2>There is no stop button.</h2>
       <p id="warningText">Distracting sites will be locked until this session ends.</p>
-      <label class="study-contract-field" for="studyContractInput">What will you study in this session?<input id="studyContractInput" type="text" maxlength="160" required autocomplete="off" placeholder="For example, rotational motion" /></label>
-      <div class="dialog-actions"><button id="warningCancel" class="button">Go back</button><button id="warningConfirm" class="button danger">I understand, start</button></div>
+      <label class="study-contract-field" for="studyContractInput">
+        What will you study in this session?
+        <input id="studyContractInput" type="text" maxlength="160" required autocomplete="off" placeholder="For example, rotational motion" />
+      </label>
+      <label class="study-contract-field" for="nuclearConfirmInput">
+        Type <strong>I understand</strong> to confirm
+        <input id="nuclearConfirmInput" type="text" maxlength="40" required autocomplete="off" placeholder="I understand" />
+      </label>
+      <div class="dialog-actions">
+        <button id="warningCancel" class="button" type="button">Go back</button>
+        <button id="warningConfirm" class="button danger" type="button" disabled>Start session</button>
+      </div>
     </dialog>
     <div id="toast" class="toast"></div>
     <script src="config.js"></script>
